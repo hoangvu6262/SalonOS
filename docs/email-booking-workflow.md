@@ -44,7 +44,11 @@ Do not infer missing email fields without an explicit rule.
 | Duplicate email or notification | Avoid duplicate appointments and chat messages |
 | Unknown branch | Hold for review. Never assign a branch arbitrarily |
 
-Recording an appointment internally does not change the booking on Hot Pepper or Nailie. Syncing changes back to booking platforms falls outside the confirmed scope. The external platform may already have confirmed the booking, so conflicts require human review.
+## Outbound synchronization
+
+V1 must synchronize appointment changes back to external booking platforms. Confirm supported operations and authorized write access for each target platform early. Receiving email alone does not provide write access.
+
+Proposed workflow: link each appointment to its source account and external booking reference. Queue local changes after commit, track provider confirmation separately from the local save, and prevent echoed emails from triggering another update. Reconcile uncertain results before retrying. Route conflicts and failed updates to a manager for review.
 
 For example, Nailie sends a booking for Mai to get gel nails with Linh at 14:00. If the details are valid, SalonOS creates the appointment and posts “@Linh, Mai has an appointment with you at 14:00 for gel nails, booked through Nailie.”
 
@@ -68,7 +72,7 @@ Pub/Sub notifications omit the full email. The backend must retrieve changes and
 
 ## Proposed pilot
 
-Choose one source and collect redacted sample emails for new bookings, changes, and cancellations. Verify fields and mappings, then implement that source before adding others.
+Collect redacted samples for new bookings, changes, and cancellations from each selected source. Pilot one source first, then repeat the tests for the remaining sources. V1 requires multiple working sources.
 
 ## References
 

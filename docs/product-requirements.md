@@ -9,6 +9,9 @@
 - Remove the Dashboard page for all three roles. Retain Statistics.
 - Combine appointment booking and tasks into **Appointments / Tasks**.
 - Keep features independent of roles. Roles and scopes determine access.
+- V1 must process booking emails from multiple platforms, synchronize appointment changes back to external booking platforms, and provide advanced reports.
+
+AWS deployment and a dedicated mobile app are deferred until after V1. See the [V1 plan](v1-plan.md).
 
 ## Initial feature priorities
 
@@ -33,7 +36,7 @@ These are initial priorities. The final permission matrix remains open, and role
 | Customer sources | Provide a management page and remove the Product Type field |
 | Shared group notifications | SalonOS automatically posts new appointments to one shared group and tags the assigned employee when known. Members can read notifications. User messages, replies, and real-time delivery are outside V1. |
 | Payroll management | Initial CEO priority. Formulas and detailed workflows remain open |
-| Statistics | Initial CEO priority. Specific metrics remain open |
+| Statistics | V1 includes advanced reports. Specific metrics and breakdowns remain open |
 
 ## Future expansion
 

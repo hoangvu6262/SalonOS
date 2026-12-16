@@ -24,7 +24,8 @@ The following items remain unresolved. Do not treat them as approved requirement
 
 - Whether to use Apps Script or Gmail API/Pub/Sub. No Gmail account is connected yet.
 - Whether each branch has a Gmail account or shares an inbox with routing rules.
-- The first email source and templates for new bookings, changes, and cancellations.
+- Which booking platforms V1 will support, sample emails for each event type, and which accounts can authorize outbound updates.
+- Supported outbound operations per platform, conflict resolution, and recovery when a provider rejects a change.
 - Rules for matching customers, services, and employee names.
 - Service durations, buffers between appointments, chairs, rooms, and shared resources.
 - How to prioritize employees when the customer has no preference.
@@ -36,7 +37,7 @@ The following items remain unresolved. Do not treat them as approved requirement
 - Payroll formulas, codes, pay periods, and approval procedures.
 - Timekeeping, adjustment, and confirmation rules.
 - Expense fields, supporting documents, and approval workflow.
-- Statistics and report contents.
+- Advanced report metrics, formulas, comparison periods, filters, and export formats for V1.
 - Features specific to each salon type.
 
 ## Technology and deployment
@@ -53,4 +54,4 @@ The following items remain unresolved. Do not treat them as approved requirement
 
 ## Current status
 
-The React/.NET foundation, PostgreSQL in Compose, SQL migrator, health checks, and worker host are in place. Business tables, Gmail connectivity, and permission enforcement are still pending. The stack and frontend library choices are documented, with open decisions listed above. The development schedule and full scope of the first release remain open.
+The React/.NET foundation, PostgreSQL in Compose, SQL migrator, health checks, and worker host are in place. Business tables, Gmail connectivity, and permission enforcement are still pending. The [V1 plan](v1-plan.md) targets six sprints. Delivery dates depend on platform access and the decisions above.

@@ -1,6 +1,6 @@
 # SalonOS documentation
 
-Last updated December 15, 2026.
+Last updated December 16, 2026.
 
 SalonOS — The Operating System for Salons. SalonOS supports multiple independent salon businesses. Each organization can operate multiple branches offering nail, hair, lash, and spa services.
 
@@ -9,6 +9,7 @@ SalonOS — The Operating System for Salons. SalonOS supports multiple independe
 | File | Topics |
 | --- | --- |
 | [product-requirements.md](product-requirements.md) | Product scope, features, and priorities discussed so far |
+| [v1-plan.md](v1-plan.md) | Six-sprint target, integration dependencies, and V1 release criteria |
 | [mockup-analysis.md](mockup-analysis.md) | Nail Studio V1 screens, reusable components, proposed tables, and open questions |
 | [organizations-and-branches.md](organizations-and-branches.md) | Organizations, branches, shared data, and settings |
 | [roles-and-permissions.md](roles-and-permissions.md) | Default and custom roles, permission scopes, and disabling features |
