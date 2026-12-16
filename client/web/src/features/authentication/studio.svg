@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 540" fill="none">
+  <defs>
+    <linearGradient id="glass" x2=".8" y2="1">
+      <stop stop-color="#c2d6ca"/><stop offset="1" stop-color="#f4efde"/>
+    </linearGradient>
+    <linearGradient id="velvet">
+      <stop stop-color="#0e403a"/><stop offset=".8" stop-color="#276655"/><stop offset="1" stop-color="#48836c"/>
+    </linearGradient>
+    <linearGradient id="brass">
+      <stop stop-color="#9e653c"/><stop offset=".5" stop-color="#f2cf89"/><stop offset="1" stop-color="#ab7643"/>
+    </linearGradient>
+    <clipPath id="mirror"><path d="M117 308V162a113 113 0 0 1 226 0v146Z"/></clipPath>
+    <pattern id="flutes" width="9" height="8" patternUnits="userSpaceOnUse">
+      <rect width="9" height="8" fill="#bf8861"/><path d="M1 0v8" stroke="#936342" stroke-width="2"/>
+      <path d="M4 0v8" stroke="#daab7a" stroke-width="3"/>
+    </pattern>
+    <path id="leaf" d="M0 0Q-30-13-20-57Q6-37 0 0Z"/>
+  </defs>
+  <path fill="#e5d4bc" d="M0 115 112 0h52L0 190zm0 101L195 0h89L0 319z" opacity=".4"/>
+  <path fill="#e1c9ad" d="M0 403h460v137H0z"/>
+  <path fill="#f6e3c7" d="m0 540 278-137h81L147 540zm211 0 176-137h73L340 540z"/>
+  <path fill="#cda877" opacity=".4" d="M97 323V165a127 127 0 0 1 254 0v158Z"/>
+  <path stroke="url(#brass)" stroke-width="10" d="M112 310V162a118 118 0 0 1 236 0v148Z"/>
+  <g clip-path="url(#mirror)">
+    <path fill="url(#glass)" d="M110 40h240v272H110z"/>
+    <circle cx="256" cy="132" r="47" fill="#ffefd1"/>
+    <path fill="#a9c3b1" d="M110 209q74-55 146 0t98-39v146H110z"/>
+    <path fill="#86a998" d="M110 231q47 21 125-17t119-10v112H110z"/>
+    <path fill="#fffdf6" opacity=".35" d="m106 203 140-166h35L106 248zm0 68L297 43h16L106 296z"/>
+    <path fill="#487969" d="M164 304v-28q0-24 65-24t65 24v28Z"/>
+  </g>
+  <path stroke="#996c44" stroke-width="2" d="M397 0v110"/>
+  <rect x="389" y="96" width="16" height="33" rx="6" fill="url(#brass)"/>
+  <circle cx="397" cy="143" r="33" fill="#fffcf0" stroke="#e8d8bc"/>
+  <rect x="20" y="323" width="420" height="67" rx="5" fill="url(#flutes)"/>
+  <rect x="11" y="307" width="438" height="17" rx="5" fill="#faf5e9"/>
+  <path fill="#a67c4d" d="M18 324h424v4H18z"/>
+  <g stroke="#527762" stroke-width="2">
+    <path d="M76 277q12-52-26-107m24 103q11-50 54-78m-50 80q-18-46-55-57"/>
+  </g>
+  <g fill="#396852">
+    <use href="#leaf" transform="translate(57 184) rotate(-8)"/>
+    <use href="#leaf" transform="translate(79 233) rotate(46)"/>
+    <use href="#leaf" transform="translate(110 209) rotate(73)"/>
+    <use href="#leaf" transform="translate(62 247) rotate(-40)"/>
+    <use href="#leaf" transform="translate(74 213) rotate(-44) scale(.84)"/>
+  </g>
+  <path fill="#c0754b" d="M59 247h34q-10 12 2 22 20 19-2 38H59q-22-19-2-38 12-10 2-22Z"/>
+  <path fill="#e1a170" d="M59 247h16q-9 14-2 24-15 14 0 36H59q-22-19-2-38 12-10 2-22Z"/>
+  <rect x="351" y="265" width="28" height="42" rx="6" fill="#366858"/>
+  <rect x="358" y="252" width="14" height="14" rx="2" fill="url(#brass)"/>
+  <rect x="386" y="277" width="20" height="30" rx="4" fill="#b57147"/>
+  <path stroke="#694732" stroke-width="9" d="M396 277v-15"/>
+  <path stroke="#fbebcb" stroke-width="12" d="M353 286h24m11 7h16"/>
+  <ellipse cx="203" cy="485" rx="157" ry="23" fill="#a0774d" opacity=".22"/>
+  <ellipse cx="230" cy="480" rx="85" ry="14" fill="#87582f"/>
+  <ellipse cx="230" cy="475" rx="85" ry="14" fill="url(#brass)"/>
+  <rect x="214" y="391" width="32" height="86" rx="5" fill="url(#brass)"/>
+  <path fill="#143f36" d="M110 357h240v27q0 38-120 38t-120-38Z"/>
+  <path fill="#4d836d" d="M111 370q-26-45-9-61t58 9h140q41-25 58-9t-9 61Z"/>
+  <path fill="url(#velvet)" d="M94 323q13 12 32 12l-6-53q-3-28 110-28t110 28l-6 53q19 0 32-12l-9 57q-5 30-127 30t-127-30Z"/>
+  <path stroke="#d3ad6d" stroke-width="3" d="M94 323q13 12 32 12l-6-53q-3-28 110-28t110 28l-6 53q19 0 32-12"/>
+  <path stroke="#0f3f35" opacity=".5" stroke-width="2" d="m146 269 10 119m20-125 6 129m20-133 3 135m25-135v136m28-136-3 135m29-131-6 129m36-123-10 119"/>
+  <path stroke="url(#brass)" stroke-width="6" d="M108 383q14 20 122 20t122-20"/>
+</svg>

@@ -5,6 +5,7 @@ export const system = {
   apiTimeoutMs: 10_000,
   emptyApiBaseUrl: '',
   readinessPath: '/health/ready',
+  statusPath: '/status',
   healthyStatus: 'healthy',
 } as const
 
@@ -16,7 +17,6 @@ export const startupMessages = {
   ready: 'Backend và database đã kết nối.',
   unavailable: 'Backend hoặc database chưa sẵn sàng. Kiểm tra cấu hình và dịch vụ đang chạy.',
   retry: 'Kiểm tra lại',
-  scope: 'Đây là bộ khung kỹ thuật. Chưa triển khai đăng nhập hoặc các chức năng nghiệp vụ.',
 } as const
 
 export const serviceStates = {
