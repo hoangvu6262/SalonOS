@@ -16,6 +16,10 @@ Last updated December 15, 2026. The frontend, backend, database, and Docker foun
 | [database/database-first.md](database/database-first.md) | TempoDesk’s SQL First approach, mappings, and scaffolding for reference |
 | [deployment/README.md](deployment/README.md) | Docker, production, and the AWS roadmap |
 
+## Booking integrations
+
+See [Gmail intake](integrations/gmail-integration.md), [provider evidence](integrations/booking-providers.md) and [email parsing](integrations/email-parsing.md).
+
 ## Status
 
 - **Explicit requirements** include React, .NET 10, Docker, and Docker Compose. The frontend uses React Hook Form, Zod, Axios, FullCalendar, regular SCSS, and MUI.
