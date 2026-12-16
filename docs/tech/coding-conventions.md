@@ -1,53 +1,53 @@
-# Quy tắc phát triển bắt buộc
+# Mandatory development rules
 
-Các quy tắc dưới đây do người dùng yêu cầu, áp dụng cho code mới và thay đổi liên quan. Xem thêm [AGENTS.md](../../AGENTS.md).
+The user requires the following rules for new code and related changes. See also [AGENTS.md](../../AGENTS.md).
 
-## Kiểm tra tái sử dụng trước mỗi chức năng
+## Check for reuse before each feature
 
-1. Đọc yêu cầu và xác định các phần UI, form, xử lý dữ liệu và quy tắc cần dùng.
-2. Tìm bằng `rg` trong components, utils, hooks, constants và các feature hiện có; backend kiểm tra use case/helper tương ứng.
-3. Đọc implementation và nơi đang sử dụng, đánh giá mức phù hợp; không chỉ so tên file.
-4. Tái sử dụng phần đã có. Nếu cần mở rộng, giữ tương thích với người dùng hiện tại và kiểm tra các nơi bị ảnh hưởng.
-5. Chỉ tạo mới khi chưa có phần đáp ứng đúng trách nhiệm. Phần dùng chung đặt tại folder dùng chung; phần đặc thù giữ trong feature.
-6. Khi hoàn thành, nêu ngắn phần đã tái sử dụng và lý do tạo phần mới nếu có.
+1. Read the requirements and identify the UI, forms, data processing, and rules needed.
+2. Use `rg` to search existing components, utilities, hooks, constants, and features. Check corresponding backend use cases and helpers.
+3. Read implementations and callers to assess suitability. Filenames alone are insufficient.
+4. Reuse existing code. When extending it, maintain compatibility with existing callers and check affected code.
+5. Create code only when nothing covers the intended responsibility. Put shared code in shared folders and keep feature-specific code within the feature.
+6. On completion, briefly describe what you reused and why any new code was necessary.
 
-Không sao chép rồi sửa tên component/utils để làm chức năng mới. Không ép các chức năng khác bản chất vào abstraction quá nhiều tùy chọn chỉ để dùng chung.
+Do not copy and rename components or utilities for a new feature. Avoid forcing unrelated features into a highly configurable abstraction just to share code.
 
-## Form luôn dùng React Hook Form và Zod
+## Always use React Hook Form and Zod
 
-- Mọi form nhập liệu FE dùng `react-hook-form` và schema Zod kết nối qua `@hookform/resolvers/zod`.
-- Luôn có validation phù hợp yêu cầu: required, độ dài, kiểu, khoảng giá trị và kiểm tra chéo trường khi có quy tắc đó.
-- Suy ra type form từ schema khi phù hợp; validation messages lấy từ messages/constants đã đặt tên.
-- Không triển khai lại state/validation của form bằng bộ useState hoặc submit bỏ qua schema.
-- Không lặp lại quy tắc schema trong từng input. Component form dùng chung phải tương thích với React Hook Form; MUI controlled input dùng Controller/useController khi cần.
-- Các giới hạn nghiệp vụ chưa chốt phải được làm rõ, không tự bịa giá trị để hoàn thành validation.
-- Backend vẫn validation lại dữ liệu và quyền. Kiểm tra async như lịch trống phải được xác minh tại server khi lưu.
+- Every frontend input form must use `react-hook-form` and a Zod schema connected through `@hookform/resolvers/zod`.
+- Validate required fields, lengths, types, ranges, and cross-field rules as specified.
+- Infer form types from schemas where appropriate. Use named messages or constants for validation errors.
+- Do not duplicate form state or validation with useState calls or bypass the schema on submission.
+- Avoid repeating schema rules in individual inputs. Shared form components must support React Hook Form. Use Controller or useController for controlled MUI inputs as needed.
+- Clarify unresolved business limits. Never invent values to complete validation.
+- The backend must revalidate data and permissions. Recheck asynchronous conditions such as appointment availability on the server when saving.
 
-## Không magic number hoặc magic string
+## Avoid magic numbers and strings
 
-Giá trị mang ý nghĩa nghiệp vụ, cấu hình hoặc giao thức phải có tên và nguồn rõ ràng; không rải literal trong điều kiện, phép tính, schema hoặc handler.
+Give business, configuration, and protocol values clear names and sources. Avoid scattering literals across conditions, calculations, schemas, and handlers.
 
-| Giá trị | Vị trí phù hợp |
+| Value | Appropriate location |
 | --- | --- |
-| Mã trạng thái, permission, loại sự kiện | Named constants / enum hoặc typed constant map |
-| Route, API path, query key | Constants hoặc route/API definitions tập trung theo phạm vi |
-| Timeout, page size, retry limit | Config/default có tên, override khi cần |
-| Giới hạn validation | Constants theo feature hoặc metadata từ server |
-| Thông báo lỗi, nhãn UI | Messages/labels có tên hoặc tài nguyên i18n |
-| Màu, khoảng cách, font | MUI Theme và SCSS tokens |
-| Chuỗi định dạng ngày và quy đổi đơn vị | Constants có tên hoặc utility chuyên trách |
+| Status codes, permissions, event types | Named constants, enums, or typed constant maps |
+| Routes, API paths, query keys | Constants or centralized route and API definitions within the relevant scope |
+| Timeouts, page sizes, retry limits | Named settings or defaults with overrides as needed |
+| Validation limits | Feature constants or server metadata |
+| Error messages, UI labels | Named messages and labels or i18n resources |
+| Colors, spacing, fonts | MUI Theme and SCSS tokens |
+| Date format strings and unit conversions | Named constants or dedicated utilities |
 
-Dùng `src/constants` cho phần dùng chung; `features/<feature>/constants` cho phần riêng. Backend đặt constants trong module sở hữu hoặc dùng framework constants/options cho HTTP/configuration. Không tạo một file constants khổng lồ chứa mọi domain.
+Use `src/constants` for shared values and `features/<feature>/constants` for feature-specific ones. On the backend, place constants in the owning module or use framework constants and options for HTTP and configuration. Avoid one large constants file spanning every domain.
 
-Ví dụ: dùng `AppointmentStatus.Confirmed` thay chuỗi trạng thái trong phép so sánh; dùng `PaginationDefaults.PageSize` thay số trang mặc định vô danh. Giá trị khởi tạo một named constant và literal có ý nghĩa cú pháp hiển nhiên không phải magic value. Không thay mọi số 0/1 hoặc key cấu trúc dữ liệu bằng hằng số vô nghĩa.
+For example, compare against `AppointmentStatus.Confirmed` and use `PaginationDefaults.PageSize` for the default page size. Literals that initialize named constants or have an obvious syntactic purpose are acceptable. Avoid meaningless constants for every 0, 1, or data structure key.
 
-Giá trị tenant cấu hình được hoặc dữ liệu danh mục như nguồn khách, phương thức thanh toán, mã lương và role tùy chỉnh phải lấy từ backend; không đóng cứng thành enum/constants FE. Permission identifiers kỹ thuật có thể là constants nhưng role name không được dùng làm điều kiện phân quyền.
+Fetch tenant settings and catalog data such as customer sources, payment methods, payroll codes, and custom roles from the backend. Never hard-code them as frontend enums or constants. Technical permission identifiers may be constants. Never authorize by role name.
 
-## Kiểm tra trước khi hoàn thành
+## Completion checklist
 
-- Đúng folder và chiều phụ thuộc đã quy định.
-- Đã tìm và tái sử dụng component/utils hiện có.
-- Form dùng React Hook Form + Zod và hiển thị lỗi phù hợp.
-- Không có magic values mang ý nghĩa nghiệp vụ/cấu hình.
-- SCSS thường, class có phạm vi tên rõ ràng; không CSS Modules.
-- Chạy kiểm tra type/lint/build và test phù hợp với phần thay đổi khi source/tooling đã tồn tại.
+- Check folder placement and dependency direction.
+- Verify that existing components and utilities were considered and reused where appropriate.
+- Ensure forms use React Hook Form and Zod and display appropriate errors.
+- Check for business and configuration magic values.
+- Use regular SCSS with clearly scoped class names. Avoid CSS Modules.
+- Run relevant type checks, linting, builds, and tests when the source and tooling exist.

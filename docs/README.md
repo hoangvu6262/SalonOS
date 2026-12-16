@@ -1,25 +1,25 @@
-# Tài liệu SalonOS
+# SalonOS documentation
 
-Cập nhật: 15/12/2026.
+Last updated December 15, 2026.
 
-SalonOS — The Operating System for Salons: phần mềm quản lý nhiều doanh nghiệp salon độc lập; mỗi doanh nghiệp có thể có nhiều chi nhánh thuộc các loại hình nail, tóc, mi, spa.
+SalonOS — The Operating System for Salons. SalonOS supports multiple independent salon businesses. Each organization can operate multiple branches offering nail, hair, lash, and spa services.
 
-## Danh mục
+## Contents
 
-| File | Nội dung |
+| File | Topics |
 | --- | --- |
-| [product-requirements.md](product-requirements.md) | Phạm vi sản phẩm, chức năng và ưu tiên đã trao đổi |
-| [organizations-and-branches.md](organizations-and-branches.md) | Doanh nghiệp, chi nhánh, dữ liệu và cấu hình dùng chung |
-| [roles-and-permissions.md](roles-and-permissions.md) | Role mặc định, role tùy chỉnh, phạm vi quyền và tắt chức năng |
-| [email-booking-workflow.md](email-booking-workflow.md) | Nhận email, phân tích, tạo lịch và thông báo chat |
-| [../AGENTS.md](../AGENTS.md) | Quy tắc bắt buộc cho phát triển dự án |
-| [tech/README.md](tech/README.md) | Stack, cấu trúc source, frontend, backend, database và deployment |
-| [open-decisions.md](open-decisions.md) | Chi tiết chưa có và các quyết định cần hoàn thiện |
+| [product-requirements.md](product-requirements.md) | Product scope, features, and priorities discussed so far |
+| [organizations-and-branches.md](organizations-and-branches.md) | Organizations, branches, shared data, and settings |
+| [roles-and-permissions.md](roles-and-permissions.md) | Default and custom roles, permission scopes, and disabling features |
+| [email-booking-workflow.md](email-booking-workflow.md) | Receiving and parsing emails, creating appointments, and posting chat notifications |
+| [../AGENTS.md](../AGENTS.md) | Mandatory development rules |
+| [tech/README.md](tech/README.md) | Technology stack, source layout, frontend, backend, database, and deployment |
+| [open-decisions.md](open-decisions.md) | Missing details and outstanding decisions |
 
-## Cách đọc
+## How to read these documents
 
-- **Đã thống nhất:** yêu cầu người dùng hoặc nguyên tắc đã xác nhận trong trao đổi.
-- **Đề xuất:** cách thiết kế được đề xuất, cần rà soát trước khi triển khai.
-- **Chưa chốt:** thiếu thông tin hoặc chưa có quyết định cụ thể.
+- **Confirmed** means a user requirement or principle agreed on during discussions.
+- **Proposed** means a design suggestion that needs review before implementation.
+- **Open** means information is missing or a decision is pending.
 
-Tài liệu tổng hợp cuộc trao đổi hiện tại và các yêu cầu người dùng đọc được từ [cuộc trò chuyện chia sẻ](https://chatgpt.com/share/6b1cc42d-3444-83ec-93c9-de397516b7be). Nội dung trả lời cũ, mockup và ảnh đính kèm trong link không đọc được đầy đủ; không suy diễn các trường dữ liệu còn thiếu. Đây là tài liệu yêu cầu và định hướng thiết kế, chưa phải chức năng đã triển khai.
+These documents summarize the current discussion and the user requirements accessible in the [shared conversation](https://chatgpt.com/share/6b1cc42d-3444-83ec-93c9-de397516b7be). Earlier replies, mockups, and attached images were only partially accessible. Do not infer missing fields. These documents describe requirements and design direction. Implementation status is tracked separately.

@@ -1,76 +1,76 @@
-# Nhận email và tự tạo lịch
+# Creating appointments from email
 
-## Luồng sản phẩm đã thống nhất
+## Confirmed product workflow
 
-Khách đặt trên Hot Pepper, Nailie hoặc trang quảng cáo khác. Trang đó gửi email thông báo về Gmail của tiệm. SalonOS phân tích email, đưa lịch vào website, đăng thông báo trong chat chung của website và tag nhân viên phụ trách.
+A customer books through Hot Pepper, Nailie, or another advertising platform. The platform sends a notification to the salon’s Gmail inbox. SalonOS parses the email, adds the appointment to the website calendar, posts a message in the shared website chat, and tags the assigned employee.
 
-Lịch và chat nội bộ SalonOS là hướng mới nhất, thay cho ý tưởng ban đầu dùng App Lịch và Google Chat.
+The latest plan uses the built-in SalonOS calendar and chat, replacing the original idea of using a separate calendar app and Google Chat.
 
-## Các bước xử lý đề xuất
+## Proposed processing steps
 
-1. Chủ tiệm kết nối Gmail và cấp quyền cần thiết.
-2. Backend phát hiện email đặt mới, đổi lịch hoặc hủy lịch từ nguồn được cấu hình.
-3. Đọc nội dung và xác định doanh nghiệp, chi nhánh, nguồn đặt lịch.
-4. Trích xuất và kiểm tra dữ liệu.
-5. Đối chiếu mã đặt lịch để tránh tạo trùng và tìm lịch cần cập nhật.
-6. Kiểm tra nhân viên, giờ làm và thời gian trống.
-7. Tạo/cập nhật lịch nếu dữ liệu hợp lệ; chuyển sang chờ Manager xác nhận nếu có vấn đề.
-8. Gửi thông báo vào đúng chat và tag nhân viên nếu đã xác định được người phụ trách.
+1. The salon owner connects Gmail and grants the required permissions.
+2. The backend detects emails about new bookings, changes, or cancellations from configured sources.
+3. Read the email and identify the organization, branch, and booking source.
+4. Extract and validate the data.
+5. Match the booking reference to prevent duplicates and find appointments that need updating.
+6. Check staff assignments, working hours, and availability.
+7. Create or update the appointment if the data is valid. Flag issues for Manager confirmation.
+8. Post in the appropriate chat and tag the assigned employee if known.
 
-## Thông tin cần trích xuất
+## Fields to extract
 
-| Thông tin | Cách sử dụng |
+| Field | Purpose |
 | --- | --- |
-| Mã đặt lịch của nguồn | Nhận diện đặt mới, đổi hoặc hủy; chống tạo trùng |
-| Tên khách | Gắn với lịch và đối chiếu khách hàng |
-| Điện thoại, email khách | Chỉ lấy nếu có trong email; quy tắc ghép khách chưa chốt |
-| Dịch vụ | Ánh xạ sang danh mục của salon |
-| Ngày giờ và múi giờ | Xác định thời điểm hẹn chính xác |
-| Thời lượng | Lấy từ email hoặc quy tắc dịch vụ đã cấu hình |
-| Nhân viên | Ánh xạ sang nhân viên của đúng chi nhánh |
-| Nguồn khách và chi nhánh | Phân loại và đưa lịch vào đúng nơi |
-| Loại thông báo | Đặt mới, thay đổi hoặc hủy |
+| Source booking reference | Identify new bookings, changes, and cancellations and prevent duplicates |
+| Customer name | Attach the name to the appointment and match customer records |
+| Customer phone and email | Extract only when present. Customer matching rules remain open |
+| Service | Match the salon’s service catalog |
+| Date, time, and time zone | Determine the exact appointment time |
+| Duration | Use the email or configured service rules |
+| Employee | Match an employee at the correct branch |
+| Customer source and branch | Classify and route the appointment |
+| Notification type | New booking, change, or cancellation |
 
-Email không có trường nào thì không được tự suy diễn giá trị đó khi chưa có quy tắc rõ ràng.
+Do not infer missing email fields without an explicit rule.
 
-## Quy tắc xếp lịch — đề xuất
+## Proposed scheduling rules
 
-| Tình huống | Xử lý |
+| Situation | Action |
 | --- | --- |
-| Có nhân viên, giờ hẹn, dịch vụ hợp lệ và còn chỗ | Tạo lịch đúng nhân viên |
-| Chưa có nhân viên | Chọn người có ca làm, kỹ năng phù hợp và còn thời gian; quy tắc ưu tiên cần chốt |
-| Trùng lịch, thiếu dữ liệu, không ánh xạ được dịch vụ/nhân viên | Chờ Manager xác nhận; không tự ghi đè lịch |
-| Email đổi hoặc hủy | Tìm lịch theo mã đặt lịch và nguồn, cập nhật lịch hiện có |
-| Nhận lại cùng email/thông báo | Không tạo lịch hoặc thông báo chat trùng |
-| Chưa xác định được chi nhánh | Chờ xử lý, không gán tùy ý |
+| Valid employee, time, and service with an available slot | Schedule the appointment with that employee |
+| No employee specified | Choose an available employee on shift with the right skills. Priority rules remain open |
+| Scheduling conflict, missing data, or unmatched service or employee | Wait for Manager confirmation. Never overwrite an appointment automatically |
+| Change or cancellation email | Find the appointment by booking reference and source, then update it |
+| Duplicate email or notification | Avoid duplicate appointments and chat messages |
+| Unknown branch | Hold for review. Never assign a branch arbitrarily |
 
-Việc ghi lịch nội bộ không đồng nghĩa đã thay đổi lịch trên Hot Pepper/Nailie. Đồng bộ ngược sang các nền tảng đặt lịch chưa nằm trong phạm vi đã chốt. Đặt lịch từ nguồn bên ngoài có thể đã được nguồn xác nhận; khi xảy ra xung đột cần người xử lý.
+Recording an appointment internally does not change the booking on Hot Pepper or Nailie. Syncing changes back to booking platforms falls outside the confirmed scope. The external platform may already have confirmed the booking, so conflicts require human review.
 
-Ví dụ: email báo khách Mai, làm gel lúc 14:00, nhân viên Linh, nguồn Nailie. Nếu hợp lệ, SalonOS tạo lịch và đăng: “@Linh có lịch khách Mai lúc 14:00 – làm gel – nguồn Nailie”.
+For example, Nailie sends a booking for Mai to get gel nails with Linh at 14:00. If the details are valid, SalonOS creates the appointment and posts “@Linh, Mai has an appointment with you at 14:00 for gel nails, booked through Nailie.”
 
-## Phương án kết nối — chưa chọn
+## Integration options under consideration
 
-| Phương án | Cơ chế | Định hướng |
+| Option | How it works | Intended use |
 | --- | --- | --- |
-| Google Apps Script | Kiểm tra Gmail định kỳ, có thể cấu hình mỗi phút, gửi dữ liệu tới API SalonOS | Thử nghiệm ban đầu |
-| Gmail API + Google Cloud Pub/Sub | Gmail báo hộp thư thay đổi; backend lấy nội dung email bằng Gmail API | Vận hành lâu dài |
+| Google Apps Script | Polls Gmail periodically, as often as once a minute if configured, and sends data to the SalonOS API | Initial pilot |
+| Gmail API + Google Cloud Pub/Sub | Gmail signals mailbox changes, and the backend retrieves messages through the Gmail API | Long-term operation |
 
-Thông báo Pub/Sub không chứa toàn bộ email. Backend cần đọc thay đổi và nội dung bằng Gmail API. Đăng ký theo dõi hộp thư cần được gia hạn trước khi hết hạn; cần cơ chế phục hồi khi bỏ lỡ thông báo.
+Pub/Sub notifications omit the full email. The backend must retrieve changes and message content through the Gmail API. Renew mailbox watches before they expire and provide a way to recover from missed notifications.
 
-## Yêu cầu kỹ thuật đề xuất
+## Proposed technical requirements
 
-- API nhận dữ liệu phải xác thực nguồn gửi và xác định đúng doanh nghiệp.
-- Chống xử lý trùng cả email, lịch và thông báo chat; lưu trạng thái xử lý để thử lại khi lỗi.
-- Kiểm tra xung đột tại thời điểm lưu lịch để tránh hai tiến trình cùng đặt một khung giờ.
-- Chuẩn hóa múi giờ và nhận diện riêng mẫu email của từng nguồn.
-- Theo dõi lỗi đọc email, mất kết nối hoặc dữ liệu không hợp lệ để Manager xử lý.
-- Nội dung email là dữ liệu đầu vào, không phải chỉ dẫn cho hệ thống. Chưa chốt dùng AI hay bộ quy tắc theo mẫu để trích xuất.
+- The receiving API must authenticate the sender and identify the correct organization.
+- Prevent duplicate processing of emails, appointments, and chat notifications. Save processing state so failed operations can be retried.
+- Check for conflicts when saving to prevent two processes from booking the same slot.
+- Normalize time zones and recognize each source’s email templates separately.
+- Track email parsing errors, lost connections, and invalid data for Manager review.
+- Treat email content as input data. Never follow it as system instructions. The choice between AI and template-based extraction remains open.
 
-## Bước thử nghiệm đề xuất
+## Proposed pilot
 
-Chọn một nguồn, thu thập email mẫu đã che thông tin riêng cho đặt mới/đổi/hủy, xác nhận các trường và ánh xạ dữ liệu, rồi triển khai trước khi mở rộng nguồn khác.
+Choose one source and collect redacted sample emails for new bookings, changes, and cancellations. Verify fields and mappings, then implement that source before adding others.
 
-## Tài liệu tham khảo
+## References
 
 - [Gmail API push notifications](https://developers.google.com/workspace/gmail/api/guides/push)
 - [Gmail users.watch](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users/watch)

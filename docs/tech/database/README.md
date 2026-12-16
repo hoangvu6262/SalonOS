@@ -1,46 +1,46 @@
 # Database
 
-## Lựa chọn
+## Database choice
 
-PostgreSQL là phương án ưu tiên đề xuất cho dự án mới. SQL Server vẫn là lựa chọn thay thế do người dùng có kinh nghiệm với hệ sinh thái này. Đã có cấu hình PostgreSQL local và SQL migration foundation cho lịch sử schema; chưa có bảng nghiệp vụ. Người dùng đã chọn Database First theo cách làm hiện tại của TempoDesk.
+PostgreSQL is the preferred proposal for this new project. SQL Server remains an alternative given the user’s experience with its ecosystem. Local PostgreSQL configuration and a foundation migration for schema history are in place. There are no business tables yet. The user selected Database First following TempoDesk’s current workflow.
 
-Đề xuất EF Core với provider Npgsql nếu chọn PostgreSQL; nếu chọn SQL Server dùng provider tương ứng. Không xây lớp hỗ trợ hai database song song ở bản đầu. Chọn phiên bản provider tương thích với EF Core/.NET đã khóa.
+The proposal uses EF Core with Npgsql for PostgreSQL or the corresponding provider for SQL Server. Avoid building support for both databases in the first release. Choose a provider version compatible with the pinned EF Core and .NET versions.
 
-## So sánh theo dự án
+## Project comparison
 
-| Tiêu chí | PostgreSQL | SQL Server |
+| Criterion | PostgreSQL | SQL Server |
 | --- | --- | --- |
-| Phù hợp dữ liệu SalonOS | Có | Có |
-| Kinh nghiệm sẵn có | Cần làm quen công cụ/cú pháp | Người dùng đã quen SSMS/SQL Server |
-| Mac Apple Silicon local | Thuận tiện cho hướng container đa kiến trúc | Container SQL Server được Microsoft hỗ trợ trên Linux Intel/AMD x86-64 |
-| AWS tương lai | Có RDS for PostgreSQL | Có dịch vụ RDS for SQL Server; cần đánh giá edition/license và cấu hình |
+| Suitable for SalonOS data | Yes | Yes |
+| Existing experience | Requires learning tools and syntax | User is familiar with SSMS and SQL Server |
+| Local development on Apple Silicon Macs | Convenient for multi-architecture containers | Microsoft supports SQL Server containers on Intel/AMD x86-64 Linux |
+| Future AWS deployment | RDS for PostgreSQL is available | RDS for SQL Server is available. Evaluate edition, licensing, and configuration |
 
-Không coi database là cơ chế phân quyền hoàn chỉnh. Chọn SQL Server cũng không yêu cầu đổi React hoặc ASP.NET Core.
+The database alone cannot provide complete authorization. Choosing SQL Server would require no changes to React or ASP.NET Core.
 
-## Multi-tenant — đề xuất
+## Proposed multi-tenant design
 
-Ban đầu dùng chung database/schema, bảng nghiệp vụ có OrganizationId và khi cần BranchId. Membership/role assignment lưu scope riêng. Truy vấn, ràng buộc và thao tác ghi đều phải giới hạn đúng doanh nghiệp.
+Start with a shared database and schema. Include OrganizationId on business tables and BranchId where needed. Store scope separately for memberships and role assignments. Restrict queries, constraints, and writes to the correct organization.
 
-- Unique key và foreign key cần ngăn tham chiếu chéo doanh nghiệp, không chỉ dựa vào filter ở ứng dụng.
-- EF query filter có thể hỗ trợ nhưng phải kiểm tra raw SQL, job nền và các đường bỏ qua filter.
-- PostgreSQL Row-Level Security có thể bổ sung lớp bảo vệ. Chỉ bật khi thiết kế rõ session context, connection pooling, vai trò database và kiểm thử; không thay thế quyền nghiệp vụ ở API.
-- Không công khai cổng database ra Internet trong mô hình production đề xuất.
+- Use unique and foreign keys to prevent cross-organization references. Application filters alone are insufficient.
+- EF query filters can help. Review raw SQL, background jobs, and any paths that bypass filters.
+- PostgreSQL Row-Level Security can add protection. Enable it only after defining session context, connection pooling, database roles, and tests. Keep business authorization in the API.
+- Keep database ports off the public internet in the proposed production setup.
 
-## Dữ liệu và thay đổi schema
+## Data and schema changes
 
-- Lưu thời điểm tuyệt đối theo UTC; lưu múi giờ chi nhánh để diễn giải lịch và ngày làm việc. Ngày thuần túy không ép thành timestamp nếu không phù hợp.
-- Tiền dùng decimal/numeric và có quy tắc tiền tệ/làm tròn; không dùng float cho tính lương.
-- Có concurrency control cho sửa lịch/chấm công và transaction cho các thay đổi liên quan.
-- Ràng buộc chống trùng email/booking và chiến lược chống lịch chồng nhau cần thiết kế theo tài nguyên/thời lượng cụ thể.
-- Quản lý schema bằng SQL migration versioned trong source control, chạy qua migrator riêng. Không dùng EF Code First migrations. Production áp dụng SQL một lần bằng bước deployment có kiểm soát; API/worker không tự sửa schema.
-- Sao lưu, retention và phục hồi phải được kiểm tra. Docker volume giữ dữ liệu qua restart nhưng không thay thế backup.
+- Store absolute times in UTC and retain each branch’s time zone to interpret appointments and workdays. Avoid converting date-only values to timestamps unnecessarily.
+- Use decimal or numeric types for money and define currency and rounding rules. Never use floating-point values for payroll.
+- Use concurrency controls for changes to appointments and time records and transactions for related updates.
+- Design constraints to prevent duplicate emails and bookings. Account for specific resources and durations when preventing overlapping appointments.
+- Manage the schema through versioned SQL migrations in source control and a dedicated migrator. Avoid EF Code First migrations. Apply SQL once in a controlled production deployment step. The API and worker must never modify the schema automatically.
+- Test backups, retention, and recovery. Docker volumes preserve data across restarts but cannot replace backups.
 
-## Tham khảo
+## References
 
 - [PostgreSQL Row Security](https://www.postgresql.org/docs/17/ddl-rowsecurity.html)
 - [SQL Server container support](https://learn.microsoft.com/en-us/sql/linux/install-upgrade/setup?view=sql-server-ver17)
 - [Npgsql EF Core provider](https://www.npgsql.org/efcore/)
 
-## Database First theo TempoDesk
+## TempoDesk’s Database First approach
 
-Schema được định nghĩa bằng SQL trước, EF Core ánh xạ schema đã có. Xem [quy trình Database First](database-first.md) để biết cách tổ chức SQL, cập nhật mappings, scaffold tham khảo và kiểm tra thay đổi.
+Define the schema in SQL first, then map it with EF Core. See the [Database First workflow](database-first.md) for SQL organization, mapping updates, reference scaffolding, and change verification.

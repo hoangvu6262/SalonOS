@@ -1,43 +1,43 @@
-# Doanh nghiệp và chi nhánh
+# Organizations and branches
 
-## Mô hình đề xuất
+## Proposed model
 
-| Cấp | Ý nghĩa | Ví dụ |
+| Level | Meaning | Example |
 | --- | --- | --- |
-| Nền tảng SalonOS | Hệ thống phục vụ các doanh nghiệp | Quản lý đăng ký, gói dịch vụ, trạng thái tài khoản |
-| Doanh nghiệp | Đơn vị sở hữu dữ liệu độc lập | Beauty A, Spa B |
-| Chi nhánh | Điểm kinh doanh thuộc một doanh nghiệp | Nail A1, Hair A2 thuộc Beauty A |
-| Thành viên | Người dùng được cấp quyền trong doanh nghiệp và phạm vi cụ thể | Linh là Manager tại A1, Staff tại A2 |
+| SalonOS platform | System serving multiple organizations | Manages registrations, service plans, and account status |
+| Organization | Independent business that owns its data | Beauty A, Spa B |
+| Branch | Business location within an organization | Nail A1 and Hair A2 belong to Beauty A |
+| Member | User with permissions in an organization and a specific scope | Linh is a Manager at A1 and Staff at A2 |
 
-Một doanh nghiệp có thể có nhiều chi nhánh và nhiều loại hình salon. Một tài khoản có thể tham gia nhiều doanh nghiệp; quyền phải được xác định lại theo doanh nghiệp và chi nhánh đang chọn.
+An organization can operate multiple branches and salon types. One account can belong to multiple organizations. Recalculate permissions for the selected organization and branch.
 
-## Ranh giới dữ liệu
+## Data boundaries
 
-- CEO của doanh nghiệp A không được truy cập dữ liệu doanh nghiệp B.
-- Việc đổi doanh nghiệp hoặc chi nhánh không mang theo quyền từ ngữ cảnh trước.
-- Quản trị nền tảng tách khỏi quản trị doanh nghiệp; không mặc định được xem lương, khách hàng và chat của mọi doanh nghiệp.
-- Backend phải kiểm tra quyền trên dữ liệu thực tế; không chỉ ẩn menu hoặc tin vào mã doanh nghiệp do trình duyệt gửi lên.
+- The CEO of organization A must have no access to organization B’s data through that role.
+- Permissions from the previous context must never carry over when switching organizations or branches.
+- Keep platform administration separate from organization administration. Platform administrators have no default access to every organization’s payroll, customer records, or chats.
+- The backend must check permissions against the actual records. Hiding menu items or trusting an organization ID from the browser is insufficient.
 
-## Dữ liệu dùng chung và dữ liệu chi nhánh
+## Shared and branch-specific data
 
-| Dữ liệu | Định hướng phạm vi | Ghi chú |
+| Data | Intended scope | Notes |
 | --- | --- | --- |
-| Nguồn khách hàng | Doanh nghiệp thiết lập, chi nhánh sử dụng | Đã yêu cầu dữ liệu cấp dưới phụ thuộc cấu hình cấp trên |
-| Phương thức thanh toán | Doanh nghiệp thiết lập, chi nhánh sử dụng | Chỉ người có quyền mới được sửa danh mục |
-| Mã lương | Đề xuất doanh nghiệp thiết lập | Khả năng chi nhánh bổ sung chưa chốt |
-| Lịch hẹn / Công việc | Chi nhánh và nhân viên liên quan | CEO có thể xem nhiều chi nhánh khi được cấp quyền |
-| Chấm công, chi tiêu | Chi nhánh và người liên quan | Phạm vi xem, sửa, duyệt được cấp riêng |
-| Chat | Đề xuất theo chi nhánh | Chat toàn doanh nghiệp và thành viên phòng chat chưa chốt |
-| Khách hàng | Có thể dùng chung trong doanh nghiệp | Quyền xem hồ sơ và lịch sử giữa chi nhánh chưa chốt |
-| Kết nối Gmail | Gắn với doanh nghiệp và quy tắc xác định chi nhánh | Phải xác định đúng chi nhánh trước khi tạo lịch |
+| Customer sources | Configured by the organization and used by branches | Lower-level data must follow parent settings |
+| Payment methods | Configured by the organization and used by branches | Only authorized users can edit the catalog |
+| Payroll codes | Organization-level configuration proposed | Whether branches can add codes remains open |
+| Appointments / Tasks | Branch and employees involved | CEOs can view multiple branches when authorized |
+| Timekeeping and expenses | Branch and individuals involved | Grant separate scopes for viewing, editing, and approving |
+| Chat | Branch-level chat proposed | Organization-wide chat and room membership remain open |
+| Customers | Potentially shared across the organization | Cross-branch access to profiles and histories remains open |
+| Gmail connections | Linked to an organization and branch routing rules | Identify the correct branch before creating an appointment |
 
-Ví dụ: Beauty A tạo nguồn khách Nailie và phương thức Chuyển khoản. Manager và Staff tại Nail A1 chọn các giá trị đó khi xử lý công việc. Không tự động dùng danh mục của Spa B.
+For example, Beauty A adds Nailie as a customer source and Bank Transfer as a payment method. Managers and Staff at Nail A1 select those values when handling tasks. Spa B’s catalogs do not apply automatically.
 
-## Định hướng dữ liệu kỹ thuật — đề xuất
+## Proposed data model
 
-- Có thực thể riêng cho Doanh nghiệp, Chi nhánh, Tài khoản, Thành viên, Role, Quyền và Gán role theo phạm vi.
-- Dữ liệu nghiệp vụ mang mã doanh nghiệp; dữ liệu cấp chi nhánh mang thêm mã chi nhánh.
-- Gán role gắn với thành viên và phạm vi, không lưu một role toàn cục duy nhất trên tài khoản.
-- Cấu hình chức năng cấp doanh nghiệp tách khỏi danh sách quyền của role.
+- Define separate entities for organizations, branches, accounts, members, roles, permissions, and scoped role assignments.
+- Include an organization ID on business records and a branch ID on branch-level records.
+- Associate role assignments with a member and a scope. Avoid storing a single global role on an account.
+- Keep organization feature settings separate from role permissions.
 
-Chưa chọn công nghệ, nhà cung cấp xác thực hoặc phương án cơ sở dữ liệu cụ thể.
+The technology, authentication provider, and database approach have yet to be selected.

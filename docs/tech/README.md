@@ -1,29 +1,29 @@
-# Công nghệ SalonOS
+# SalonOS technology
 
-Cập nhật: 15/12/2026. Đã khởi tạo bộ khung FE/BE/database/Docker; các chức năng salon chưa triển khai.
+Last updated December 15, 2026. The frontend, backend, database, and Docker foundations are in place. Salon features are still pending.
 
-## Mục lục
+## Contents
 
-| Tài liệu | Nội dung |
+| Document | Topics |
 | --- | --- |
-| [coding-conventions.md](coding-conventions.md) | Quy tắc tái sử dụng, form bắt buộc và không magic values |
-| [stack.md](stack.md) | Stack và trạng thái quyết định |
-| [project-structure.md](project-structure.md) | Cấu trúc thư mục mã nguồn đề xuất |
-| [frontend/README.md](frontend/README.md) | React, form, lịch, API và SCSS |
-| [backend/clean-architecture.md](backend/clean-architecture.md) | Clean Architecture và cách chia feature/use case theo TempoDesk |
-| [backend/README.md](backend/README.md) | API, phân quyền, realtime và tác vụ nền |
-| [database/README.md](database/README.md) | PostgreSQL, multi-tenant và SQL migration |
-| [database/database-first.md](database/database-first.md) | SQL First theo TempoDesk, mappings và scaffold tham khảo |
-| [deployment/README.md](deployment/README.md) | Docker, production và lộ trình AWS |
+| [coding-conventions.md](coding-conventions.md) | Reuse, mandatory form conventions, and avoiding magic values |
+| [stack.md](stack.md) | Technology stack and decision status |
+| [project-structure.md](project-structure.md) | Proposed source directory layout |
+| [frontend/README.md](frontend/README.md) | React, forms, calendar, API, and SCSS |
+| [backend/clean-architecture.md](backend/clean-architecture.md) | Clean Architecture and TempoDesk-style organization by feature and use case |
+| [backend/README.md](backend/README.md) | API, authorization, real-time updates, and background jobs |
+| [database/README.md](database/README.md) | PostgreSQL, multi-tenancy, and SQL migrations |
+| [database/database-first.md](database/database-first.md) | TempoDesk’s SQL First approach, mappings, and scaffolding for reference |
+| [deployment/README.md](deployment/README.md) | Docker, production, and the AWS roadmap |
 
-## Trạng thái
+## Status
 
-- **Yêu cầu trực tiếp:** React, .NET 10, Docker, Docker Compose; FE dùng React Hook Form, Zod, Axios, FullCalendar, SCSS thường và MUI.
-- **Đã dùng cho bộ khung:** TypeScript, Vite, EF Core và PostgreSQL. SignalR vẫn là hướng cho feature realtime sau.
-- **Đã khóa:** SDK ở global.json, package FE ở package.json/package-lock.json, NuGet trong csproj. Chưa chốt cơ chế đăng nhập, routing/cache, production hosting và AWS cụ thể.
-- **Đã chốt thêm:** backend Clean Architecture theo feature/use case như TempoDesk; Database First / SQL First theo TempoDesk, không dùng EF Code First migrations.
-- SQL Server vẫn là phương án được người dùng cân nhắc; tài liệu lấy PostgreSQL làm phương án ưu tiên, chưa triển khai hỗ trợ đồng thời hai database.
+- **Explicit requirements** include React, .NET 10, Docker, and Docker Compose. The frontend uses React Hook Form, Zod, Axios, FullCalendar, regular SCSS, and MUI.
+- **Already in use** are TypeScript, Vite, EF Core, and PostgreSQL. SignalR remains a candidate for future real-time features.
+- **Pinned versions** appear in global.json for the SDK, package.json and package-lock.json for frontend packages, and csproj files for NuGet packages. Authentication, routing, caching, production hosting, and AWS specifics remain open.
+- **Additional confirmed decisions** include TempoDesk-style backend Clean Architecture organized by feature and use case, and Database First / SQL First without EF Code First migrations.
+- The user is still considering SQL Server. These documents favor PostgreSQL. Support for both databases simultaneously has yet to be implemented.
 
-Các tài liệu nghiệp vụ và phân quyền trong thư mục cha vẫn là căn cứ về hành vi sản phẩm.
+The business and permission documents in the parent directory remain authoritative for product behavior.
 
-Cấu trúc theo TempoDesk và quy tắc FE đã được người dùng xác nhận; áp dụng theo [cấu trúc dự án](project-structure.md) và [coding conventions](coding-conventions.md).
+The user confirmed the TempoDesk layout and frontend rules. Follow the [project structure](project-structure.md) and [coding conventions](coding-conventions.md).

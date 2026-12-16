@@ -1,45 +1,45 @@
 # Backend
 
-## Nền tảng
+## Platform
 
-ASP.NET Core 10 Web API trên .NET 10. Đề xuất EF Core cho truy cập database, SignalR cho realtime và BackgroundService cho tác vụ nền ban đầu.
+The backend uses ASP.NET Core 10 Web API on .NET 10. Proposed components include EF Core for database access, SignalR for real-time updates, and BackgroundService for initial background jobs.
 
-## Kiến trúc đã chốt
+## Confirmed architecture
 
-Dùng **Clean Architecture, tổ chức theo feature/use case trong từng layer như TempoDesk**: Api, Application, Domain, Infrastructure; Worker và DocumentProcessing khi cần. Chiều phụ thuộc và ví dụ tổ chức: [clean-architecture.md](clean-architecture.md).
+Use **Clean Architecture with features and use cases organized within each layer as in TempoDesk**. The layers are Api, Application, Domain, and Infrastructure. Add Worker and DocumentProcessing as needed. See [clean-architecture.md](clean-architecture.md) for dependency direction and layout examples.
 
 ## Database First
 
-Schema quản lý bằng SQL migration; EF Core entities/mappings cập nhật theo database như TempoDesk hiện tại. Scaffold chỉ dùng đối chiếu khi cần. Không dùng EF migrations hoặc để API tự tạo/sửa schema. Chi tiết: [Database First](../database/database-first.md).
+SQL migrations manage the schema. Update EF Core entities and mappings to match the database, following TempoDesk’s current approach. Use scaffolding for comparison only when needed. Do not use EF migrations or allow the API to create or change the schema. See [Database First](../database/database-first.md).
 
-## API và nghiệp vụ
+## API and business logic
 
-- API có hợp đồng DTO rõ ràng, tài liệu OpenAPI và cấu trúc lỗi nhất quán, ưu tiên ProblemDetails.
-- Phân trang và lọc tại server cho danh sách lớn; không tải toàn bộ khách hàng/nhân viên để lọc tại trình duyệt.
-- Backend chịu trách nhiệm validation, tính lương, kiểm tra lịch, chuyển trạng thái và transaction.
-- Xác thực là nhận diện người dùng; phân quyền là quyền hành động trên đúng doanh nghiệp, chi nhánh và dữ liệu.
-- Quyền được kiểm tra theo mã permission và scope; không hard-code tên CEO/Manager/Staff trong nghiệp vụ.
-- Cấu hình bật chức năng được kiểm tra riêng. Tắt role không xóa module hoặc dữ liệu.
-- Ghi nhận người thực hiện và thay đổi quan trọng: gán quyền, sửa chấm công, duyệt lương và đổi/hủy lịch.
+- Define clear DTO contracts, OpenAPI documentation, and a consistent error format, preferably ProblemDetails.
+- Paginate and filter large lists on the server. Avoid loading all customers or employees for browser-side filtering.
+- The backend handles validation, payroll calculations, schedule checks, state transitions, and transactions.
+- Authentication identifies the user. Authorization determines which actions the user can perform on specific organizations, branches, and records.
+- Check permission codes and scopes. Never hard-code CEO, Manager, or Staff names in business logic.
+- Check feature settings separately. Disabling a role preserves modules and data.
+- Audit significant changes and who made them, including permission assignments, time corrections, payroll approvals, rescheduling, and cancellations.
 
-Chi tiết xem [phân quyền](../../roles-and-permissions.md). Cơ chế đăng nhập/identity provider chưa chốt.
+See [roles and permissions](../../roles-and-permissions.md). The sign-in mechanism and identity provider remain open.
 
 ## Realtime
 
-SignalR phục vụ chat và thông báo cập nhật. Membership vào group/hub được backend kiểm tra theo doanh nghiệp, chi nhánh và quyền xem. Client không được tự chọn group để vượt phạm vi.
+SignalR supports chat and update notifications. The backend checks group and hub membership against organization, branch, and viewing permissions. Clients must never bypass scope restrictions by selecting their own groups.
 
-Database lưu chat và trạng thái nghiệp vụ; kết nối realtime chỉ vận chuyển cập nhật. Khi reconnect, client tải lại dữ liệu cần thiết. Khi scale nhiều API instance, cần thiết kế backplane/routing phù hợp và kiểm tra yêu cầu sticky sessions theo cấu hình SignalR; chưa chọn giải pháp cụ thể.
+The database stores chat and business state. Real-time connections only deliver updates. Clients reload required data after reconnecting. Scaling to multiple API instances requires suitable routing or a backplane and a review of sticky session requirements for the SignalR configuration. The specific solution remains open.
 
-## Email và worker
+## Email and worker
 
-- Tác vụ email lưu trạng thái bền vững, chống trùng và có retry/backoff giới hạn.
-- Đặt khóa duy nhất thích hợp cho email và booking nguồn; kiểm tra xung đột lịch trong transaction.
-- Không coi BackgroundService tự cung cấp hàng đợi bền vững. Khi có nhiều instance, cần cơ chế claim/lease hoặc hàng đợi để tránh xử lý đồng thời.
-- Lưu lịch và ghi công việc thông báo trong cùng transaction theo hướng outbox khi cần bảo đảm gửi sau commit.
-- Có thể chạy worker trong API lúc đầu, tách tiến trình khi cần vận hành độc lập.
+- Persist email job state, prevent duplicates, and limit retries and backoff.
+- Define appropriate unique keys for emails and source bookings. Check scheduling conflicts within a transaction.
+- BackgroundService alone provides no durable queue. With multiple instances, use a claim or lease mechanism or a queue to prevent concurrent processing of the same job.
+- When delivery after commit must be guaranteed, use the outbox pattern to save the appointment and notification job in the same transaction.
+- The worker can initially run inside the API. Move it to a separate process when independent operation is needed.
 
-Luồng nghiệp vụ chi tiết: [email booking](../../email-booking-workflow.md). Backend trên AWS vẫn có thể nhận thông báo từ Google Pub/Sub và gọi Gmail API.
+See the [email booking workflow](../../email-booking-workflow.md). A backend hosted on AWS can still receive Google Pub/Sub notifications and call the Gmail API.
 
-## Vận hành đề xuất
+## Proposed operational practices
 
-Health/readiness endpoint, structured logs, correlation ID và graceful shutdown. Không ghi secrets hoặc nguyên nội dung email/khách hàng vào log mặc định. Khi chạy nhiều instance, quản lý khóa bảo vệ cookie và các trạng thái chia sẻ phù hợp với cơ chế xác thực đã chọn.
+Provide health and readiness endpoints, structured logs, correlation IDs, and graceful shutdown. Exclude secrets, full emails, and complete customer records from default logs. Across multiple instances, manage cookie protection keys and shared state according to the chosen authentication mechanism.

@@ -1,76 +1,76 @@
-# Vai trò và phân quyền
+# Roles and permissions
 
-## Nguyên tắc đã thống nhất
+## Confirmed principles
 
-1. Chức năng tồn tại độc lập với role.
-2. CEO, Manager, Staff là role mẫu mặc định.
-3. Doanh nghiệp có thể tạo role riêng, chỉnh quyền hoặc tắt role mặc định.
-4. Role gồm tên, các quyền cụ thể và phạm vi được áp dụng.
-5. Người cấp quyền chỉ được cấp trong thẩm quyền của mình.
-6. Luôn có ít nhất một người còn quyền quản trị doanh nghiệp.
+1. Features exist independently of roles.
+2. CEO, Manager, and Staff are the default role templates.
+3. Organizations can create custom roles, adjust permissions, or disable default roles.
+4. Each role has a name, specific permissions, and a scope.
+5. Users can grant permissions only within their own authority.
+6. At least one person must always retain organization administration rights.
 
-## Các lớp kiểm tra truy cập
+## Access checks
 
-Một thao tác chỉ được cho phép khi đồng thời đáp ứng:
+Allow an operation only when all of the following conditions hold.
 
-- Người dùng là thành viên hợp lệ của doanh nghiệp đang truy cập.
-- Chức năng tương ứng đang được bật cho doanh nghiệp.
-- Người dùng có quyền thực hiện hành động.
-- Dữ liệu nằm trong phạm vi chi nhánh, cá nhân hoặc công việc được cấp.
+- The user is a valid member of the current organization.
+- The organization has enabled the relevant feature.
+- The user has permission to perform the action.
+- The data falls within the authorized branch, personal, or task scope.
 
-Các kiểm tra phải được thực hiện tại backend, kể cả khi gọi API hoặc truy cập đường dẫn trực tiếp. Quyền xem không tự bao gồm quyền sửa, duyệt, xóa hoặc xuất dữ liệu.
+The backend must enforce these checks even for direct API calls and direct URL access. View permission does not automatically grant edit, approval, deletion, or export rights.
 
-## Role mẫu — phạm vi và quyền đề xuất
+## Proposed scopes and permissions for role templates
 
-| Role | Phạm vi mặc định | Quyền chính đề xuất |
+| Role | Default scope | Proposed main permissions |
 | --- | --- | --- |
-| Owner / CEO | Toàn doanh nghiệp | Quản lý chi nhánh, nhân viên, phân quyền, lương, thống kê và danh mục chung |
-| Manager | Chi nhánh được giao | Duyệt chấm công, quản lý lịch, khách hàng, chi tiêu theo quyền được cấp |
-| Staff | Cá nhân và công việc được giao | Chấm công, xem lịch, cập nhật công việc và xem thông tin khách cần phục vụ |
+| Owner / CEO | Entire organization | Manage branches, employees, permissions, payroll, statistics, and shared catalogs |
+| Manager | Assigned branches | Approve time records and manage appointments, customers, and expenses as authorized |
+| Staff | Own records and assigned tasks | Record time, view schedules, update tasks, and view customer details needed to provide services |
 
-Đây là mẫu khởi tạo, không phải quyền bắt buộc gắn vĩnh viễn với tên role. “Owner / CEO” là tên đề xuất; tên hiển thị cuối cùng chưa chốt.
+These templates provide initial settings. Permissions can change independently of role names. “Owner / CEO” is a proposed display name. The final name remains open.
 
-## Quyền chi tiết — danh mục đề xuất
+## Proposed permission catalog
 
-| Nhóm | Các hành động tách riêng |
+| Group | Separately controlled actions |
 | --- | --- |
-| Lịch hẹn / Công việc | Xem cá nhân, xem chi nhánh, tạo, sửa, hủy, xác nhận, phân công |
-| Chấm công | Chấm công cá nhân, xem bảng công, duyệt, điều chỉnh |
-| Lương | Xem lương cá nhân, xem lương người khác, tính, duyệt, xuất báo cáo |
-| Khách hàng | Xem, thêm, sửa, xuất danh sách |
-| Chi tiêu | Tạo đề nghị, xem, duyệt, xem báo cáo |
-| Nhân viên | Xem hồ sơ, thêm, sửa, gán role |
-| Danh mục | Xem, quản lý nguồn khách, phương thức thanh toán, mã lương |
-| Thống kê | Xem báo cáo theo phạm vi, xuất dữ liệu |
-| Quản trị | Quản lý role, thành viên, chi nhánh, cấu hình chức năng |
+| Appointments / Tasks | View own schedule, view branch schedule, create, edit, cancel, confirm, assign |
+| Timekeeping | Record own time, view timesheets, approve, adjust |
+| Payroll | View own pay, view others’ pay, calculate payroll, approve, export reports |
+| Customers | View, add, edit, export lists |
+| Expenses | Submit requests, view, approve, view reports |
+| Employees | View profiles, add, edit, assign roles |
+| Catalogs | View and manage customer sources, payment methods, and payroll codes |
+| Statistics | View reports within scope, export data |
+| Administration | Manage roles, members, branches, and feature settings |
 
-Quyền chat và cấu hình kết nối email cần được xác định thêm. Ma trận quyền đầy đủ cho ba role mẫu chưa được chốt.
+Chat and email connection settings require further permission definitions. The full permission matrix for the three role templates remains open.
 
-## Role tùy chỉnh
+## Custom roles
 
-| Role ví dụ | Quyền ví dụ | Phạm vi |
+| Example role | Example permissions | Scope |
 | --- | --- | --- |
-| Lễ tân | Tạo lịch, xem khách hàng; không xem lương | Chi nhánh A |
-| Kế toán | Xem chi tiêu, tính lương, xuất báo cáo | Toàn doanh nghiệp |
-| Quản lý khu vực | Quản lý lịch, duyệt chấm công | Chi nhánh A và B |
+| Receptionist | Create appointments and view customers, with no payroll access | Branch A |
+| Accountant | View expenses, calculate payroll, export reports | Entire organization |
+| Regional Manager | Manage appointments, approve time records | Branches A and B |
 
-Ví dụ: Linh là Manager tại chi nhánh A1 nhưng là Staff tại A2. Quyền tại A1 không tự áp dụng sang A2. Cách kết hợp nhiều role trùng phạm vi cần được chốt trước khi triển khai.
+For example, Linh is a Manager at branch A1 and Staff at A2. Permissions at A1 do not automatically apply at A2. Decide how to combine roles with overlapping scopes before implementation.
 
-## Tắt role
+## Disabling roles
 
-- Không cho gán role đã tắt cho người mới.
-- Nếu đang có người dùng role, yêu cầu chuyển họ sang role khác trước khi tắt.
-- Không được tắt hoặc thay đổi role làm doanh nghiệp mất người quản trị cuối cùng.
-- Tắt role không xóa chức năng hoặc dữ liệu nghiệp vụ.
+- Prevent new assignments of disabled roles.
+- Reassign existing members to another role before disabling their current role.
+- Never disable or change a role if doing so would remove the organization’s last administrator.
+- Disabling a role preserves features and business data.
 
-Ví dụ: tạo role Chủ salon đủ quyền quản trị, chuyển tài khoản CEO sang Chủ salon rồi tắt role CEO mặc định. Có thể tạo Trưởng tiệm thay Manager; các chức năng duyệt chấm công và quản lý lịch vẫn sử dụng được qua role mới.
+For example, create a Salon Owner role with full administrative rights, move the CEO account to Salon Owner, then disable the default CEO role. A Branch Lead role can replace Manager while retaining time approval and schedule management permissions.
 
-## Tắt chức năng
+## Disabling features
 
-| Thao tác | Ý nghĩa |
+| Action | Effect |
 | --- | --- |
-| Tắt role Manager | Ngừng sử dụng một tập hợp quyền; các chức năng vẫn còn |
-| Bỏ quyền duyệt chấm công khỏi một role | Thành viên không còn được duyệt qua role đó |
-| Tắt chức năng Quản lý lương của doanh nghiệp | Mọi role đều không sử dụng được chức năng đó; giữ dữ liệu cũ |
+| Disable the Manager role | Retire that set of permissions while keeping the features available |
+| Remove time approval from a role | Members can no longer approve time records through that role |
+| Disable Payroll Management for the organization | All roles lose access to the feature. Existing data is retained |
 
-Giao diện nên tách **Vai trò & quyền** và **Cấu hình chức năng**. Quyền chỉ có hiệu lực khi chức năng được bật. Hành vi đối với tác vụ tự động khi tắt chức năng cần được quy định thêm.
+The interface should separate **Roles & Permissions** from **Feature Settings**. Permissions take effect only when the feature is enabled. How disabling a feature affects automated tasks remains open.

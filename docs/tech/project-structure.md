@@ -1,83 +1,83 @@
-# Cấu trúc dự án
+# Project structure
 
-## Quyết định
+## Decision
 
-Người dùng yêu cầu theo cấu trúc TempoDesk: `client/web`, `server/src`, `server/tests`, `server/tools`, `database` và `docker`. Backend dùng Clean Architecture trong modular monolith, tách Api/Application/Domain/Infrastructure và Worker theo trách nhiệm; bên trong mỗi layer chia theo feature/use case.
+The user requested the TempoDesk layout with `client/web`, `server/src`, `server/tests`, `server/tools`, `database`, and `docker`. The backend follows Clean Architecture in a modular monolith. Api, Application, Domain, Infrastructure, and Worker have separate responsibilities. Each layer organizes code by feature and use case.
 
-Điều chỉnh riêng cho SalonOS: component và utils dùng chung nằm trực tiếp tại `client/web/src/components` và `client/web/src/utils`, không nằm trong `shared/` hoặc `ui/components/`. Các quy tắc của SalonOS bên dưới được ưu tiên hơn ví dụ TempoDesk.
+SalonOS places shared components and utilities directly in `client/web/src/components` and `client/web/src/utils`. Avoid `shared/` and `ui/components/` for these folders. The SalonOS rules below take precedence over TempoDesk examples.
 
-Đã đối chiếu thư mục thực tế và README của TempoDesk ngày 15/12/2026. Bộ khung ứng dụng đã được tạo. Các feature nghiệp vụ và project DocumentProcessing chỉ được thêm khi triển khai hành vi tương ứng.
+The actual TempoDesk directories and README were reviewed on December 15, 2026. The application foundation is in place. Add business features and the DocumentProcessing project only when implementing their behavior.
 
-## Cấp repository
+## Repository layout
 
-| Đường dẫn | Trách nhiệm |
+| Path | Purpose |
 | --- | --- |
-| AGENTS.md | Quy tắc bắt buộc cho các lần phát triển |
-| docs/ | Yêu cầu và kỹ thuật |
+| AGENTS.md | Mandatory development rules |
+| docs/ | Requirements and technical documentation |
 | client/web/ | React + TypeScript + Vite |
-| server/SalonOS.sln | Solution backend |
-| server/src/SalonOS.Api/ | HTTP contracts, controllers, authorization, middleware, hubs và bootstrap |
-| server/src/SalonOS.Application/ | Use case, orchestration, interface cho persistence/tích hợp |
-| server/src/SalonOS.Domain/ | Mô hình và quy tắc nghiệp vụ độc lập framework |
-| server/src/SalonOS.Infrastructure/ | EF mappings, repositories, email, storage và adapters |
-| server/src/SalonOS.Worker/ | Host và xử lý tác vụ nền khi triển khai |
-| server/src/SalonOS.DocumentProcessing/ | Tạo/xử lý tài liệu khi có use case thực tế |
-| server/tests/ | Unit/integration/API tests theo phạm vi |
-| server/tools/SalonOS.DatabaseMigrator/ | Runner SQL First riêng |
-| database/ | SQL migrations, functions, views, seeds và scaffold tham khảo |
-| docker/ | Dockerfile và cấu hình triển khai container |
-| infra/aws/ | Hạ tầng AWS khi được triển khai |
-| compose.yaml | Các service local |
-| .env.example | Tên biến và giá trị mẫu không chứa secrets |
+| server/SalonOS.sln | Backend solution |
+| server/src/SalonOS.Api/ | HTTP contracts, controllers, authorization, middleware, hubs, and startup |
+| server/src/SalonOS.Application/ | Use cases, orchestration, and persistence and integration interfaces |
+| server/src/SalonOS.Domain/ | Framework-independent business models and rules |
+| server/src/SalonOS.Infrastructure/ | EF mappings, repositories, email, storage, and adapters |
+| server/src/SalonOS.Worker/ | Background job hosting and processing once implemented |
+| server/src/SalonOS.DocumentProcessing/ | Document generation and processing when a use case requires it |
+| server/tests/ | Unit, integration, and API tests as appropriate |
+| server/tools/SalonOS.DatabaseMigrator/ | Standalone SQL First runner |
+| database/ | SQL migrations, functions, views, seeds, and reference scaffolding |
+| docker/ | Dockerfiles and container deployment settings |
+| infra/aws/ | AWS infrastructure when implemented |
+| compose.yaml | Local services |
+| .env.example | Variable names and sample values without secrets |
 
-Không sao chép module Jira, workspace hoặc các chức năng riêng của TempoDesk sang SalonOS khi không có yêu cầu tương ứng.
+Avoid copying Jira, workspace modules, or other TempoDesk-specific features into SalonOS without corresponding requirements.
 
 ## Frontend
 
-| Đường dẫn dưới client/web/src/ | Nội dung |
+| Path under client/web/src/ | Contents |
 | --- | --- |
 | app/ | Bootstrap, providers, shell |
-| routes/ | Khai báo route và route guard |
-| config/ | Đọc/kiểm tra cấu hình môi trường công khai |
-| api/ | Axios instance và chuẩn hóa lỗi HTTP dùng chung |
-| components/ | Component dùng chung giữa các feature, kể cả input/form wrapper khi cần |
-| utils/ | Hàm tiện ích dùng chung, độc lập UI khi có thể |
-| hooks/ | Hook dùng chung |
-| constants/ | Hằng số, mã, giới hạn và cấu hình tĩnh dùng chung |
-| types/ | Kiểu dữ liệu dùng chung |
+| routes/ | Route definitions and guards |
+| config/ | Reading and validating public environment settings |
+| api/ | Shared Axios instance and HTTP error normalization |
+| components/ | Components shared across features, including input and form wrappers as needed |
+| utils/ | Shared utilities, independent of the UI where possible |
+| hooks/ | Shared hooks |
+| constants/ | Shared constants, codes, limits, and static settings |
+| types/ | Shared data types |
 | theme/ | MUI Theme |
-| styles/ | SCSS toàn cục, tokens và mixins |
-| assets/ | Tài nguyên tĩnh |
-| features/<feature>/pages/ | Trang chức năng |
-| features/<feature>/components/ | Component chỉ phục vụ feature đó |
-| features/<feature>/utils/ | Utils chỉ phục vụ feature đó |
-| features/<feature>/api/ | API và ánh xạ DTO riêng của feature, dùng Axios client chung |
-| features/<feature>/schemas/ | Zod schema cho form |
-| features/<feature>/hooks/ | Hook riêng |
-| features/<feature>/constants/ | Giá trị nghiệp vụ/configuration tĩnh riêng |
-| features/<feature>/types/ | Kiểu dữ liệu riêng |
+| styles/ | Global SCSS, tokens, and mixins |
+| assets/ | Static assets |
+| features/<feature>/pages/ | Feature pages |
+| features/<feature>/components/ | Feature-specific components |
+| features/<feature>/utils/ | Feature-specific utilities |
+| features/<feature>/api/ | Feature API functions and DTO mappings using the shared Axios client |
+| features/<feature>/schemas/ | Zod schemas for forms |
+| features/<feature>/hooks/ | Feature-specific hooks |
+| features/<feature>/constants/ | Static business values and settings for the feature |
+| features/<feature>/types/ | Feature-specific types |
 
-Ví dụ feature: appointments, employees, customers, attendance, payroll, expenses, roles, chat. Không chia source theo CEO/Manager/Staff vì role tùy chỉnh phải dùng lại cùng chức năng.
+Example features include appointments, employees, customers, attendance, payroll, expenses, roles, and chat. Avoid organizing code by CEO, Manager, or Staff because custom roles must reuse the same features.
 
-Component/utils dùng chung được đặt ở folder cấp `src` tương ứng. Component/utils chỉ có ý nghĩa trong một feature giữ tại feature. Không tạo thêm bản sao trong feature khi đã có phần dùng chung phù hợp. Quy trình kiểm tra tái sử dụng và quy tắc form/constants nằm trong [coding conventions](coding-conventions.md).
+Place shared components and utilities in their respective folders under `src`. Keep feature-specific code inside its feature. Reuse suitable shared code without duplicating it in a feature. See the [coding conventions](coding-conventions.md) for reuse checks and rules for forms and constants.
 
-SCSS đặt cạnh component/trang khi phù hợp và vẫn là global CSS sau biên dịch; không dùng `.module.scss`.
+Place SCSS alongside components or pages where appropriate. Compiled CSS remains global. Avoid `.module.scss` files.
 
-## Backend và chiều phụ thuộc
+## Backend dependency direction
 
-| Project | Được phụ thuộc |
+| Project | Allowed dependencies |
 | --- | --- |
-| SalonOS.Domain | Không phụ thuộc project khác, EF hoặc HTTP framework |
+| SalonOS.Domain | No other projects, EF, or HTTP frameworks |
 | SalonOS.Application | Domain |
 | SalonOS.Infrastructure | Application, Domain |
-| SalonOS.Api | Application; Infrastructure tại composition root để đăng ký DI |
-| SalonOS.Worker | Application, Infrastructure; DocumentProcessing khi cần |
-| SalonOS.DocumentProcessing | Application để triển khai interface xuất/xử lý tài liệu |
+| SalonOS.Api | Application, plus Infrastructure at the composition root for DI registration |
+| SalonOS.Worker | Application, Infrastructure, and DocumentProcessing when needed |
+| SalonOS.DocumentProcessing | Application for document export and processing interfaces |
 
-Trong Application, nhóm theo module và use case: ví dụ `Appointments/CreateAppointment/`, `Attendance/ApproveAttendance/`. Controller mỏng, gọi use case và ánh xạ HTTP; không tạo service khổng lồ chứa mọi nghiệp vụ.
+Group Application code by module and use case, such as `Appointments/CreateAppointment/` and `Attendance/ApproveAttendance/`. Keep controllers thin by limiting them to HTTP mapping and use case calls. Avoid large services that contain all business logic.
 
-Domain giữ business invariants; Application điều phối; Infrastructure triển khai persistence/tích hợp. Interface được đặt ở Application, implementation ở Infrastructure. Truy vấn đọc báo cáo có thể có query riêng, không bắt buộc đi qua aggregate repository.
+Domain enforces business invariants. Application coordinates operations. Infrastructure implements persistence and integrations. Define interfaces in Application and implement them in Infrastructure. Reporting queries can use dedicated read paths without going through aggregate repositories.
 
-Database First: entity/mapping persistence được quản lý trong Infrastructure; Domain không phụ thuộc vào scaffold. Chi tiết [Database First](database/database-first.md). Không coi bảng SQL và domain model là bắt buộc ánh xạ một-một. Worker dispatch use case thay vì sao chép logic trong API.
+Under Database First, Infrastructure maintains persistence entities and mappings. Domain stays independent of scaffolding. See [Database First](database/database-first.md). SQL tables and domain models need no one-to-one correspondence. Worker dispatches use cases without duplicating API logic.
 
-Chi tiết bắt buộc về layer, feature và luồng xử lý: [Clean Architecture](backend/clean-architecture.md).
+See [Clean Architecture](backend/clean-architecture.md) for mandatory layer, feature, and processing rules.

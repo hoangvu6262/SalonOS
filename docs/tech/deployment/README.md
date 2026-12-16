@@ -1,49 +1,49 @@
-# Docker, production và AWS
+# Docker, production, and AWS
 
 ## Local
 
-Dùng Docker và Docker Compose cho API, database và các dịch vụ cần thiết. FE có thể chạy Vite trên máy để phát triển nhanh hoặc trong container; đã có compose.yaml và Dockerfile trong docker/.
+Use Docker and Docker Compose for the API, database, and required services. Run Vite locally for fast frontend development or in a container. The repository includes compose.yaml and Dockerfiles under docker/.
 
-Có healthcheck và volume database. Cấu hình đi qua biến môi trường; commit `.env.example`, không commit secrets. Frontend build không được chứa secrets vì mọi biến được nhúng vào JS đều có thể đọc được từ trình duyệt.
+Health checks and a database volume are in place. Configure services through environment variables. Commit `.env.example` and exclude secrets. Keep secrets out of frontend builds because browsers can read every value embedded in JavaScript.
 
-## Production ban đầu — đề xuất
+## Proposed initial production setup
 
-| Thành phần | Cách triển khai |
+| Component | Deployment |
 | --- | --- |
-| React SPA | Build file tĩnh, phục vụ qua hosting/CDN có fallback cho route SPA |
-| ASP.NET Core API | Docker trên một server, có reverse proxy/HTTPS |
-| PostgreSQL | Ưu tiên dịch vụ quản lý riêng, trong mạng riêng |
-| Upload | Object storage hoặc kho file bền vững, tách khỏi container |
-| Worker | Ban đầu cùng API nếu đáp ứng nhu cầu; trạng thái công việc trong database |
+| React SPA | Build static files and serve them through hosting or a CDN with a fallback for SPA routes |
+| ASP.NET Core API | Docker on one server with a reverse proxy and HTTPS |
+| PostgreSQL | Prefer a separate managed service on a private network |
+| Uploads | Object storage or persistent file storage outside the container |
+| Worker | Initially run alongside the API if sufficient. Store job state in the database |
 
-Compose phù hợp vận hành một server ban đầu; không tự cung cấp khả năng chịu lỗi nhiều máy. Server hỏng có thể gây gián đoạn. Deployment cần SQL migrator riêng có kiểm soát (Database First), healthcheck, backup đã thử restore, log/cảnh báo và phương án rollback ứng dụng tương thích schema.
+Compose suits an initial single-server setup. It provides no automatic fault tolerance across hosts, so server failure can cause downtime. Deployment requires a separate controlled SQL migrator for Database First, health checks, backups with tested restores, logs and alerts, and an application rollback plan compatible with the schema.
 
-## AWS tương lai — bản đồ dịch vụ đề xuất
+## Proposed AWS services for future deployment
 
-| Thành phần | Dịch vụ |
+| Component | Service |
 | --- | --- |
-| React | S3 private + CloudFront, cấu hình truy cập origin và SPA routes |
+| React | Private S3 and CloudFront with origin access and SPA routes configured |
 | Docker image | ECR |
-| API / worker | ECS trên Fargate |
-| HTTP/HTTPS và kết nối realtime | Application Load Balancer |
+| API / worker | ECS on Fargate |
+| HTTP/HTTPS and real-time connections | Application Load Balancer |
 | PostgreSQL | RDS for PostgreSQL |
-| Ảnh, hóa đơn, file đính kèm | S3 với kiểm soát truy cập phù hợp |
+| Images, invoices, attachments | S3 with appropriate access controls |
 | Secrets | Secrets Manager |
-| Log, metrics, cảnh báo | CloudWatch |
+| Logs, metrics, alerts | CloudWatch |
 
-Đây là hướng kiến trúc, chưa phê duyệt tài nguyên, region, ngân sách hoặc tạo dịch vụ AWS nào. Chưa cần Kubernetes. Chi phí cần ước tính theo số instance, database, load balancer, network và lưu trữ thực tế.
+This architecture is a proposal. No resources, region, or budget have been approved, and no AWS services have been provisioned. Kubernetes is unnecessary at this stage. Estimate costs based on actual instance counts, database, load balancer, networking, and storage needs.
 
-## Nguyên tắc để chuyển dễ
+## Preparing for migration
 
-- Tái sử dụng Docker image, đổi cấu hình deployment; Compose không tự chuyển thành ECS task/service.
-- Không lưu file, session hoặc trạng thái công việc chỉ trong bộ nhớ/ổ đĩa container.
-- Tách API và worker bằng cấu hình/process khi cần; tác vụ bền vững và chống xử lý trùng.
-- SignalR nhiều replica cần thiết kế chia sẻ thông báo và routing; ALB hỗ trợ WebSocket nhưng điều đó chưa đủ để giải quyết scale-out SignalR.
-- Kiểm tra phiên bản PostgreSQL, extension, SQL migration và restore khi chuyển RDS; Docker không tự di chuyển dữ liệu.
-- Có kế hoạch sao chép dữ liệu, kiểm chứng, cutover và rollback; không hứa chuyển mà không có downtime trước khi thiết kế.
-- Gmail API/Google Pub/Sub vẫn ở phía Google; AWS backend có thể nhận webhook và đọc Gmail sau khi cấu hình xác thực, mạng và OAuth phù hợp.
+- Reuse Docker images and adjust deployment settings. Compose does not automatically convert to ECS tasks or services.
+- Avoid storing files, sessions, or job state exclusively in container memory or on container disks.
+- Separate the API and worker through configuration or separate processes as needed. Persist jobs and prevent duplicate processing.
+- Plan message distribution and routing across SignalR replicas. ALB support for WebSockets alone cannot handle SignalR scale-out.
+- Verify PostgreSQL versions, extensions, SQL migrations, and restores when moving to RDS. Docker does not migrate data automatically.
+- Plan data copying, verification, cutover, and rollback. Avoid promising zero downtime before designing the migration.
+- Gmail API and Google Pub/Sub remain on Google’s side. An AWS backend can receive webhooks and read Gmail once authentication, networking, and OAuth are configured.
 
-## Tham khảo
+## References
 
 - [AWS containerized web architecture](https://docs.aws.amazon.com/solutions/building-a-containerized-and-scalable-web-application-on-aws/)
 - [ECS Fargate](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/AWS_Fargate.html)

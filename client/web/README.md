@@ -1,20 +1,20 @@
 # SalonOS Web
 
-React + TypeScript + Vite, MUI, Axios, React Hook Form, Zod, FullCalendar và Sass. Dependency được khóa trong package-lock.json. Các thư viện form/lịch đã khai báo cho feature sau; chưa tạo form hoặc lịch nghiệp vụ giả.
+The web app uses React, TypeScript, Vite, MUI, Axios, React Hook Form, Zod, FullCalendar, and Sass. `package-lock.json` pins dependencies. The form and calendar libraries are included for future features. There are no placeholder business forms or calendars.
 
-## Chạy
+## Running locally
 
-Từ folder này: `npm ci`, `npm run dev`. API mặc định ở localhost:5023; Vite ở localhost:3000. Cấu hình mẫu trong `.env.example`.
+Run `npm ci` followed by `npm run dev` in this folder. The API defaults to localhost:5023 and Vite to localhost:3000. See `.env.example` for sample settings.
 
-## Quy tắc
+## Rules
 
-- Component chung: src/components; utils chung: src/utils.
-- Trước feature phải tìm component/utils sẵn có, chỉ tạo mới khi chưa phù hợp.
-- Mọi form bắt buộc React Hook Form + Zod qua zodResolver.
-- Dùng src/api/client.ts cho HTTP; không gọi fetch hoặc tạo Axios client riêng trong feature.
-- SCSS thường, không CSS Modules. Theme và constants giữ giá trị có tên, không magic values.
-- FullCalendar chỉ khai báo plugin standard; chưa sử dụng Premium hoặc mua license.
+- Place shared components in `src/components` and shared utilities in `src/utils`.
+- Check existing components and utilities before starting a feature. Create new ones only when none fit.
+- Every form must use React Hook Form with Zod through zodResolver.
+- Use `src/api/client.ts` for HTTP. Do not call fetch or create separate Axios clients in features.
+- Use regular SCSS. Avoid CSS Modules. Define named values in the theme or constants to avoid magic values.
+- Only standard FullCalendar plugins are included. The project has neither used Premium nor purchased a license.
 
-Kiểm tra `npm run typecheck`, `npm run lint`, `npm run build`.
+Run `npm run typecheck`, `npm run lint`, and `npm run build`.
 
-[Chi tiết cấu trúc](../../docs/tech/project-structure.md) và [coding conventions](../../docs/tech/coding-conventions.md).
+See the [project structure](../../docs/tech/project-structure.md) and [coding conventions](../../docs/tech/coding-conventions.md).

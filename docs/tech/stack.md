@@ -1,34 +1,34 @@
-# Stack công nghệ
+# Technology stack
 
-| Lớp | Công nghệ | Trạng thái / vai trò |
+| Layer | Technology | Status and purpose |
 | --- | --- | --- |
-| Frontend | React | Người dùng lựa chọn |
-| Ngôn ngữ FE | TypeScript | Đề xuất cho mô hình dữ liệu và API rõ ràng |
-| Build FE | Vite | Đề xuất cho ứng dụng quản trị dạng SPA |
-| UI | MUI | Người dùng yêu cầu; MUI Icons là bổ sung đề xuất |
-| Form | React Hook Form | Người dùng yêu cầu |
-| Validation FE | Zod + @hookform/resolvers | Zod được yêu cầu; resolver kết nối với React Hook Form |
-| HTTP client | Axios | Người dùng yêu cầu |
-| Lịch | FullCalendar | Người dùng yêu cầu; plugin và license cần chốt |
-| Style | SCSS, biên dịch bằng Sass | Người dùng yêu cầu; không dùng CSS Modules |
-| API | ASP.NET Core 10 Web API / .NET 10 | Người dùng lựa chọn |
-| Quản lý schema | Database First / SQL First | Đã chọn theo TempoDesk; SQL migration riêng, EF mappings theo database |
-| ORM | Entity Framework Core | Đề xuất; provider phù hợp database |
-| Database | PostgreSQL | Mặc định đã dùng cho bộ khung; chưa triển khai SQL Server |
-| Realtime | SignalR | Đề xuất cho chat, thông báo, cập nhật lịch |
-| Tác vụ nền | .NET BackgroundService + trạng thái bền vững | Đề xuất ban đầu; có thể tách worker |
-| Đóng gói | Docker | Người dùng lựa chọn |
-| Điều phối local | Docker Compose | Người dùng lựa chọn |
+| Frontend | React | Selected by the user |
+| Frontend language | TypeScript | Proposed for clear data models and API contracts |
+| Frontend build | Vite | Proposed for the administrative SPA |
+| UI | MUI | Required by the user. MUI Icons is a proposed addition |
+| Forms | React Hook Form | Required by the user |
+| Frontend validation | Zod + @hookform/resolvers | Zod is required. The resolver connects it to React Hook Form |
+| HTTP client | Axios | Required by the user |
+| Calendar | FullCalendar | Required by the user. Plugins and licensing remain open |
+| Styling | SCSS compiled with Sass | Required by the user. No CSS Modules |
+| API | ASP.NET Core 10 Web API / .NET 10 | Selected by the user |
+| Schema management | Database First / SQL First | Selected following TempoDesk. Separate SQL migrations define the database and EF mappings follow it |
+| ORM | Entity Framework Core | Proposed with a provider matching the database |
+| Database | PostgreSQL | Current default. SQL Server support is pending |
+| Real-time updates | SignalR | Proposed for chat, notifications, and schedule updates |
+| Background jobs | .NET BackgroundService with persistent state | Initial proposal with the option of a separate worker |
+| Packaging | Docker | Selected by the user |
+| Local orchestration | Docker Compose | Selected by the user |
 
-## Kiến trúc ban đầu
+## Initial architecture
 
-Đã chốt backend Clean Architecture trong modular monolith, chia theo feature/use case ở từng layer; một frontend và một database quan hệ. Module nghiệp vụ gồm Doanh nghiệp/Chi nhánh, Phân quyền, Nhân viên, Lịch/Công việc, Chấm công, Lương, Khách hàng, Chi tiêu, Danh mục, Thống kê, Chat và Email.
+The confirmed backend design uses Clean Architecture in a modular monolith with features and use cases organized within each layer, one frontend, and one relational database. Business modules include Organizations and Branches, Permissions, Employees, Appointments / Tasks, Timekeeping, Payroll, Customers, Expenses, Catalogs, Statistics, Chat, and Email.
 
-Module gọi nghiệp vụ qua ranh giới rõ ràng. Chưa cần microservice, Kubernetes hoặc Redis; chỉ bổ sung khi có yêu cầu vận hành cụ thể.
+Modules invoke business operations through clear boundaries. Add microservices, Kubernetes, or Redis only when specific operational requirements justify them.
 
-.NET 10 là LTS. Khi bắt đầu triển khai, chọn bản vá còn hỗ trợ và khóa phiên bản SDK/package/container. Không dùng tag `latest` cho deployment có thể tái lập. Chưa ghi version FE hoặc PostgreSQL cố định vì cần kiểm tra tương thích tại thời điểm khởi tạo.
+.NET 10 is an LTS release. When implementation begins, choose a supported patch and pin SDK, package, and container versions. Avoid the `latest` tag for reproducible deployments. This document leaves frontend and PostgreSQL versions open pending compatibility checks during setup.
 
-## Tham khảo
+## References
 
 - [.NET support policy](https://dotnet.microsoft.com/en-us/platform/support/policy)
 - [React](https://react.dev/)

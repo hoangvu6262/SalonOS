@@ -1,25 +1,25 @@
 # SalonOS
 
-The Operating System for Salons. Bộ khung React + ASP.NET Core 10 Clean Architecture + PostgreSQL, theo feature/use case và Database First.
+The Operating System for Salons. SalonOS uses React, ASP.NET Core 10 with Clean Architecture, and PostgreSQL. The codebase follows a Database First approach and organizes features by use case.
 
-## Bắt đầu bằng Docker Compose
+## Getting started with Docker Compose
 
-Cần Docker Engine/Docker Desktop đang chạy và truy cập được registry image/npm/NuGet khi build lần đầu.
+Start Docker Engine or Docker Desktop. The first build requires access to the container image registry, npm, and NuGet.
 
 ```bash
 python3 scripts/setup-local.py
 docker compose up --build
 ```
 
-Web: http://localhost:3000. API liveness: http://localhost:5023/health/live. API readiness: http://localhost:5023/health/ready. PostgreSQL local: localhost:55432, database salonos. Tài khoản ứng dụng `salonos_app`; mật khẩu local nằm trong `.env` được tạo riêng, không commit.
+Open the web app at http://localhost:3000. Check API liveness at http://localhost:5023/health/live and readiness at http://localhost:5023/health/ready. Local PostgreSQL runs at localhost:55432 with the database `salonos` and application account `salonos_app`. The generated local `.env` file contains the password. Never commit it.
 
-Compose chạy PostgreSQL → SQL migrator → API → web. Liveness chỉ kiểm tra API; readiness kiểm tra kết nối database. Trang web ban đầu hiển thị trạng thái kết nối, không phải Dashboard nghiệp vụ.
+Compose starts PostgreSQL → SQL migrator → API → web. Liveness checks only the API. Readiness also checks database connectivity. The initial web page shows connection status only.
 
-Dừng bằng `docker compose down`; giữ volume dữ liệu. Không dùng tùy chọn xóa volume nếu muốn giữ database.
+Run `docker compose down` to stop the services and keep the data volume. Avoid volume removal options if you want to retain the database.
 
-## Phát triển bằng Node và .NET trên máy
+## Local development with Node and .NET
 
-Cần Node theo `.nvmrc` và .NET SDK theo `global.json`. Tại repository root:
+Use the Node version in `.nvmrc` and the .NET SDK version in `global.json`. Run these commands from the repository root.
 
 ```bash
 python3 scripts/setup-local.py
@@ -28,7 +28,7 @@ dotnet restore server/SalonOS.sln
 python3 scripts/dev-api.py
 ```
 
-Mở terminal khác:
+Open a second terminal.
 
 ```bash
 cd client/web
@@ -36,9 +36,9 @@ npm ci
 npm run dev
 ```
 
-Vite proxy chuyển `/health`, `/api`, `/hubs` đến backend. Nếu đổi port, cập nhật `.env` root và `client/web/.env.local` theo `client/web/.env.example`. `VITE_*` là cấu hình công khai, không chứa secrets.
+Vite proxies `/health`, `/api`, and `/hubs` to the backend. If you change ports, update the root `.env` and `client/web/.env.local` using `client/web/.env.example` as a guide. All `VITE_*` settings are public. Keep secrets out of them.
 
-## Kiểm tra
+## Checks
 
 ```bash
 dotnet build server/SalonOS.sln
@@ -48,22 +48,22 @@ npm --prefix client/web run build
 docker compose config --quiet
 ```
 
-## Cấu trúc
+## Project structure
 
-| Folder | Trách nhiệm |
+| Folder | Purpose |
 | --- | --- |
-| client/web | FE React, MUI, SCSS thường; shared components/utils trực tiếp dưới src |
+| client/web | React frontend, MUI, regular SCSS, and shared component and utility folders directly under src |
 | server/src | Api, Application, Domain, Infrastructure, Worker |
-| server/tests | Kiểm thử use case và ranh giới dependency |
+| server/tests | Use case and dependency boundary tests |
 | server/tools | SQL migrator |
 | database | SQL migrations, functions, views, seeds |
-| docker | Dockerfiles, nginx và bootstrap PostgreSQL local |
-| docs | Yêu cầu, kiến trúc và quy tắc phát triển |
+| docker | Dockerfiles, nginx, and local PostgreSQL initialization |
+| docs | Requirements, architecture, and development rules |
 
-## Phạm vi hiện tại
+## Current scope
 
-Đã có project nền, health check, EF DbContext chưa có bảng nghiệp vụ, worker host chưa có job, migrator SQL có checksum/lịch sử/lock và Docker Compose. Chưa có đăng nhập, phân quyền thực thi, màn hình salon, Gmail, chat hoặc tự xếp lịch. Chưa tạo project DocumentProcessing vì chưa triển khai xuất tài liệu.
+The project includes health checks, an EF DbContext with no business tables, a worker host with no jobs, a SQL migrator with checksums, history and locking, and Docker Compose. Sign-in, permission enforcement, salon screens, Gmail, chat, and automatic scheduling are still pending. The DocumentProcessing project will be needed once document export is implemented.
 
-PostgreSQL được chọn làm mặc định cho bộ khung. Bootstrap PostgreSQL dùng tài khoản quản trị cho migrator trong local; production cần provisioning và giới hạn quyền riêng, HTTPS, backup/restore và theo dõi vận hành. Các image/package được khóa phiên bản nền, cần cập nhật bản vá phù hợp trước khi triển khai thật.
+PostgreSQL is the default database. Local setup gives the migrator an administrator account. Production requires separate provisioning, restricted privileges, HTTPS, backup and restore procedures, and operational monitoring. Images and packages are pinned to baseline versions. Apply appropriate patches before production deployment.
 
-Đọc [tài liệu](docs/README.md), [kiến trúc](docs/tech/backend/clean-architecture.md), [Database First](database/README.md) và [quy tắc phát triển](AGENTS.md).
+See the [documentation](docs/README.md), [architecture](docs/tech/backend/clean-architecture.md), [Database First guide](database/README.md), and [development rules](AGENTS.md).

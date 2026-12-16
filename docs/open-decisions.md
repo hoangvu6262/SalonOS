@@ -1,56 +1,56 @@
-# Những điểm cần hoàn thiện
+# Open decisions
 
-Các mục dưới đây chưa được chốt; không tự coi là yêu cầu đã phê duyệt.
+The following items remain unresolved. Do not treat them as approved requirements.
 
-## Thiếu dữ liệu từ cuộc trò chuyện cũ
+## Missing information from the earlier conversation
 
-- Ảnh và mockup các trang Lịch hẹn / Công việc, Chi tiêu, Nhân viên.
-- Danh sách mã lương trong ảnh, mã đầu tiên cần loại bỏ và tên mô tả thay thế.
-- Danh sách phương thức thanh toán và nguồn khách cụ thể.
-- File mockup tổng thể: chưa có file trong workspace để đối chiếu.
+- Screenshots and mockups for Appointments / Tasks, Expenses, and Employees.
+- The payroll codes shown in the image, the first code to remove, and replacement descriptions.
+- Exact lists of payment methods and customer sources.
+- The overall mockup file is unavailable in the workspace for comparison.
 
-## Doanh nghiệp, chi nhánh và quyền
+## Organizations, branches, and permissions
 
-- Ma trận quyền chính xác cho CEO, Manager, Staff khi khởi tạo.
-- Tên hiển thị Owner/CEO và cơ chế sở hữu doanh nghiệp.
-- Cách cộng gộp nhiều role cùng phạm vi, quyền mặc định khi chưa được cấp, có hỗ trợ quyền từ chối riêng hay không.
-- Khả năng chi nhánh bổ sung hoặc ghi đè danh mục do doanh nghiệp tạo.
-- Chia sẻ hồ sơ khách hàng và lịch sử dịch vụ giữa các chi nhánh.
-- Phạm vi chat: chi nhánh, toàn doanh nghiệp hoặc cả hai; quyền tham gia và xem lịch sử.
-- Quyền hỗ trợ của quản trị SalonOS khi doanh nghiệp yêu cầu trợ giúp.
-- Cách tắt chức năng ảnh hưởng đến tác vụ nền và tích hợp email.
+- The exact initial permission matrix for CEO, Manager, and Staff.
+- The Owner/CEO display name and how organization ownership works.
+- How to combine roles with overlapping scopes, what permissions apply by default, and whether to support explicit denials.
+- Whether branches can extend or override organization catalogs.
+- How branches share customer profiles and service histories.
+- Whether chat covers a branch, the entire organization, or both, and who can join and view history.
+- What access SalonOS administrators receive when an organization requests support.
+- How disabling a feature affects background jobs and email integrations.
 
-## Đặt lịch và email
+## Bookings and email
 
-- Chọn Apps Script hay Gmail API/Pub/Sub; chưa kết nối Gmail nào.
-- Một Gmail cho từng chi nhánh hay hộp thư chung có quy tắc phân tuyến.
-- Nguồn email đầu tiên và mẫu đặt mới/đổi/hủy.
-- Quy tắc ghép khách, ánh xạ dịch vụ và tên nhân viên.
-- Thời lượng dịch vụ, thời gian nghỉ giữa lịch, ghế/phòng hoặc tài nguyên dùng chung.
-- Cách ưu tiên nhân viên khi khách chưa chọn người.
-- Lịch hợp lệ có tự xác nhận ngay hay cần Manager duyệt theo cấu hình.
-- Trạng thái nghiệp vụ và cách thông báo khi đổi/hủy hoặc xung đột.
+- Whether to use Apps Script or Gmail API/Pub/Sub. No Gmail account is connected yet.
+- Whether each branch has a Gmail account or shares an inbox with routing rules.
+- The first email source and templates for new bookings, changes, and cancellations.
+- Rules for matching customers, services, and employee names.
+- Service durations, buffers between appointments, chairs, rooms, and shared resources.
+- How to prioritize employees when the customer has no preference.
+- Whether valid appointments are confirmed automatically or require Manager approval based on settings.
+- Workflow statuses and notifications for changes, cancellations, and conflicts.
 
-## Các chức năng nghiệp vụ khác
+## Other business features
 
-- Công thức lương, mã lương, chu kỳ tính và duyệt lương.
-- Quy tắc chấm công, điều chỉnh và xác nhận.
-- Trường chi tiêu, chứng từ và quy trình duyệt.
-- Chỉ số thống kê và nội dung báo cáo.
-- Các chức năng khác nhau theo loại salon.
+- Payroll formulas, codes, pay periods, and approval procedures.
+- Timekeeping, adjustment, and confirmation rules.
+- Expense fields, supporting documents, and approval workflow.
+- Statistics and report contents.
+- Features specific to each salon type.
 
-## Công nghệ và triển khai
+## Technology and deployment
 
-- Đã chốt BE Clean Architecture theo feature/use case trong từng layer; cấu trúc theo TempoDesk, shared FE components/utils ở cấp src, mọi form dùng React Hook Form + Zod, kiểm tra tái sử dụng trước feature và không magic values. Xem [quy tắc phát triển](tech/coding-conventions.md).
+- Confirmed choices include backend Clean Architecture with features and use cases in each layer, a TempoDesk-style layout, shared frontend components and utilities under src, React Hook Form and Zod for all forms, reuse checks before each feature, and no magic values. See the [development rules](tech/coding-conventions.md).
 
-- React, ASP.NET Core 10, Docker và Docker Compose là lựa chọn được người dùng nêu; thư viện FE được ghi trong [tài liệu công nghệ](tech/README.md).
-- PostgreSQL là phương án ưu tiên đề xuất; SQL Server vẫn đang được cân nhắc. Cần chốt trước khi viết SQL schema/migration. Backend đã chốt Database First theo TempoDesk.
-- TypeScript, Vite, EF Core, SignalR và worker là định hướng đề xuất.
-- Đã tạo SQL migrator Npgsql với bảng salonos_migrations.schema_history; dùng explicit EF mappings, scaffold tham khảo theo TempoDesk hiện tại.
-- Package nền đã khóa phiên bản; backend dùng xUnit cho test nền. Chưa chốt cơ chế đăng nhập, routing/cache và công cụ kiểm thử FE.
-- Cần xác định view FullCalendar và license nếu dùng resource/timeline.
-- AWS là hướng mở rộng tương lai; chưa chọn region, tài nguyên, ngân sách hoặc lịch chuyển.
+- The user specified React, ASP.NET Core 10, Docker, and Docker Compose. The [technology documentation](tech/README.md) lists frontend libraries.
+- PostgreSQL is the preferred proposal. SQL Server remains under consideration. Decide before writing SQL schemas or migrations. The backend will follow TempoDesk’s Database First approach.
+- Proposed technologies include TypeScript, Vite, EF Core, SignalR, and a worker.
+- The Npgsql SQL migrator uses the salonos_migrations.schema_history table. EF mappings are explicit, with scaffolding for reference as in the current TempoDesk approach.
+- Core package versions are pinned. The backend uses xUnit for baseline tests. Authentication, routing, caching, and frontend test tools remain open.
+- Determine which FullCalendar views to use and what license is needed for resource or timeline views.
+- AWS is an option for future expansion. Region, resources, budget, and migration timing remain open.
 
-## Trạng thái hiện tại
+## Current status
 
-Đã tạo bộ khung React/.NET, Compose PostgreSQL, SQL migrator, health check và worker host. Chưa có bảng nghiệp vụ, kết nối Gmail hoặc chức năng phân quyền đã triển khai. Đã ghi định hướng stack và thư viện FE; các quyết định còn mở được liệt kê ở trên. Chưa chốt lịch phát triển hoặc phạm vi phiên bản đầu tiên đầy đủ.
+The React/.NET foundation, PostgreSQL in Compose, SQL migrator, health checks, and worker host are in place. Business tables, Gmail connectivity, and permission enforcement are still pending. The stack and frontend library choices are documented, with open decisions listed above. The development schedule and full scope of the first release remain open.

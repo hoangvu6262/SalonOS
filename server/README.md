@@ -1,18 +1,18 @@
 # SalonOS Server
 
-.NET 10 Clean Architecture trong modular monolith. Application chia theo feature/use case. Hiện có feature kỹ thuật SystemHealth/GetReadiness; chưa tạo placeholder nghiệp vụ.
+The server is a .NET 10 modular monolith built with Clean Architecture. Application groups use cases by feature. The current technical feature is SystemHealth/GetReadiness. There are no business feature placeholders.
 
-| Project | Phụ thuộc |
+| Project | Dependencies |
 | --- | --- |
-| Domain | Không có project khác |
+| Domain | No other projects |
 | Application | Domain |
 | Infrastructure | Application, Domain |
-| Api | Application, Infrastructure tại composition root |
+| Api | Application and Infrastructure at the composition root |
 | Worker | Application, Infrastructure |
-| DatabaseMigrator | Npgsql, chạy riêng với tài khoản schema |
+| DatabaseMigrator | Npgsql, runs separately with a schema management account |
 
-Controller health mỏng; readiness gọi Application abstraction, Infrastructure kiểm tra kết nối EF Core. Domain không phụ thuộc EF/HTTP. DbContext không chạy EnsureCreated/Migrate.
+The health controller stays thin. Readiness calls an Application abstraction, and Infrastructure checks connectivity through EF Core. Domain depends on neither EF nor HTTP. DbContext never calls EnsureCreated or Migrate.
 
-Build từ root: `dotnet build server/SalonOS.sln`. Test: `dotnet test server/SalonOS.sln`. Chạy API local bằng `python3 scripts/dev-api.py` sau khi chuẩn bị database theo README root. Worker hiện là host rỗng chưa xử lý email; chưa đưa vào Compose để tránh ngụ ý có job đang chạy.
+From the repository root, run `dotnet build server/SalonOS.sln` and `dotnet test server/SalonOS.sln`. Prepare the database as described in the root README, then start the local API with `python3 scripts/dev-api.py`. Worker is an empty host with no email processing yet. Compose omits it to avoid suggesting that jobs are running.
 
 [Clean Architecture](../docs/tech/backend/clean-architecture.md), [Database First](../database/README.md).

@@ -1,41 +1,41 @@
-# Phạm vi sản phẩm
+# Product scope
 
-## Đã thống nhất
+## Confirmed requirements
 
-- Hỗ trợ nhiều doanh nghiệp salon độc lập và nhiều chi nhánh.
-- Không giới hạn ở tiệm nail; có thể phục vụ tóc, mi, spa và loại hình salon khác.
-- CEO, Manager và Staff là ba role mẫu mặc định, có thể tùy chỉnh hoặc tắt theo quy tắc phân quyền.
-- Bỏ trang Dashboard của cả ba role. Chức năng Thống kê vẫn được giữ.
-- Gộp Đặt lịch hẹn và Công việc thành một chức năng **Lịch hẹn / Công việc**.
-- Chức năng tách khỏi role; quyền truy cập do role và phạm vi quyết định.
+- Support multiple independent salon businesses with multiple branches.
+- Support nail, hair, lash, spa, and other salon types.
+- Provide CEO, Manager, and Staff as default role templates that organizations can customize or disable under the permission rules.
+- Remove the Dashboard page for all three roles. Retain Statistics.
+- Combine appointment booking and tasks into **Appointments / Tasks**.
+- Keep features independent of roles. Roles and scopes determine access.
 
-## Ưu tiên chức năng ban đầu
+## Initial feature priorities
 
-| Role mẫu | Các chức năng ưu tiên theo yêu cầu |
+| Role template | Requested priorities |
 | --- | --- |
-| CEO | Quản lý lương, Nhân viên, Thống kê |
-| Manager | Xác nhận chấm công, xác nhận Lịch hẹn / Công việc, Khách hàng |
-| Staff | Chấm công, Lịch hẹn / Công việc, Khách hàng |
+| CEO | Payroll management, Employees, Statistics |
+| Manager | Confirm time records and Appointments / Tasks, manage Customers |
+| Staff | Timekeeping, Appointments / Tasks, Customers |
 
-Bảng này thể hiện ưu tiên ban đầu, không phải ma trận quyền cuối cùng hoặc giới hạn cố định của role.
+These are initial priorities. The final permission matrix remains open, and roles have no fixed limits based on this table.
 
-## Các trang và yêu cầu đã trao đổi
+## Pages and requirements discussed
 
-| Trang / chức năng | Yêu cầu |
+| Page or feature | Requirements |
 | --- | --- |
-| Lịch hẹn / Công việc | Quản lý chung lịch đặt và công việc; hỗ trợ tiếp nhận lịch từ email |
-| Khách hàng | Bỏ nhóm khách hàng; thêm Nguồn khách trong popup liên quan |
-| Chi tiêu | Có trang cho Staff và Manager; trường dữ liệu cụ thể cần bổ sung từ ảnh cũ |
-| Nhân viên | Có số điện thoại bên cạnh các thông tin trong ảnh cũ |
-| Danh sách mã lương | Lấy các mã trong ảnh, bỏ mã đầu tiên; đặt tên mô tả dễ nhớ hơn; chưa có nội dung ảnh để liệt kê |
-| Phương thức thanh toán | Sử dụng các phương thức trong ảnh cũ; danh sách cụ thể chưa có |
-| Nguồn khách hàng | Có trang quản lý; bỏ trường Loại sản phẩm |
-| Chat chung | Tự động thông báo lịch mới và tag nhân viên phụ trách |
-| Quản lý lương | Thuộc ưu tiên ban đầu của CEO; công thức và quy trình chi tiết chưa chốt |
-| Thống kê | Thuộc ưu tiên ban đầu của CEO; chỉ số cụ thể chưa chốt |
+| Appointments / Tasks | Manage bookings and tasks together and accept appointments from email |
+| Customers | Remove customer groups and add Customer Source to the relevant dialog |
+| Expenses | Provide a page for Staff and Managers. Retrieve the exact fields from the earlier image |
+| Employees | Include phone numbers alongside the information in the earlier image |
+| Payroll codes | Use the codes in the image, omit the first, and give the rest memorable, descriptive names. The image is unavailable, so the codes cannot yet be listed |
+| Payment methods | Use the methods in the earlier image. The exact list is unavailable |
+| Customer sources | Provide a management page and remove the Product Type field |
+| Shared chat | Automatically announce new appointments and tag the assigned employee |
+| Payroll management | Initial CEO priority. Formulas and detailed workflows remain open |
+| Statistics | Initial CEO priority. Specific metrics remain open |
 
-## Định hướng mở rộng
+## Future expansion
 
-Loại hình salon quyết định dịch vụ và chức năng cần sử dụng; role quyết định người dùng được làm gì. Không tạo riêng các role kỹ thuật như “Manager Nail” và “Manager Hair” chỉ để phân biệt loại hình.
+The salon type determines which services and features are needed. Roles determine what users can do. Avoid creating separate technical roles such as “Nail Manager” and “Hair Manager” solely to distinguish salon types.
 
-Các ví dụ về role Lễ tân, Kế toán, Quản lý khu vực là khả năng mở rộng, không phải role bắt buộc phải có ở bản đầu.
+Receptionist, Accountant, and Regional Manager are examples of possible future roles. They are optional for the first release.

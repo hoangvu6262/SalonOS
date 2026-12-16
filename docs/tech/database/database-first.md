@@ -1,77 +1,77 @@
 # Database First / SQL First
 
-## Quyết định
+## Decision
 
-Người dùng chọn Database First cho backend SalonOS, theo quy trình hiện tại của TempoDesk. Quyết định này độc lập với việc chốt PostgreSQL hay SQL Server.
+The user selected Database First for the SalonOS backend, following TempoDesk’s current workflow. This decision is independent of the choice between PostgreSQL and SQL Server.
 
-Đã đối chiếu tài liệu local `TempoDesk/database/README.md` ngày 15/12/2026: TempoDesk lấy SQL migration làm nguồn schema, cập nhật explicit EF entities/mappings cho nghiệp vụ; scaffold chỉ là công cụ tham khảo. Không sao chép nhận định cũ rằng mọi thay đổi đều bắt buộc scaffold. SalonOS đã có runner tại server/tools/SalonOS.DatabaseMigrator và service migrator trong Compose; xem database/README.md để chạy.
+A review of the local `TempoDesk/database/README.md` on December 15, 2026 confirmed that SQL migrations define the schema. TempoDesk maintains explicit EF entities and mappings for business data and uses scaffolding only for reference. Disregard the earlier claim that every change requires scaffolding. SalonOS already has a runner at server/tools/SalonOS.DatabaseMigrator and a migrator service in Compose. See database/README.md for instructions.
 
-## Luồng phát triển
+## Development workflow
 
-1. Viết SQL thay đổi schema vào file mới trong `database/migrations/`.
-2. Chạy migrator trên database phát triển hoặc database thử nghiệm.
-3. Kiểm tra bảng, index, constraint và lịch sử áp dụng.
-4. Cập nhật EF entities/mappings tương ứng trong Infrastructure.
-5. Cập nhật DTO và nghiệp vụ liên quan.
-6. Build và chạy integration test trên database thật của provider đã chọn.
-7. Commit SQL, mappings và thay đổi ứng dụng cùng nhau.
+1. Write schema changes in a new SQL file under `database/migrations/`.
+2. Run the migrator against a development or test database.
+3. Inspect tables, indexes, constraints, and migration history.
+4. Update the corresponding EF entities and mappings in Infrastructure.
+5. Update related DTOs and business logic.
+6. Build and run integration tests against a real database using the selected provider.
+7. Commit SQL, mappings, and application changes together.
 
-Database/schema là nguồn cấu trúc dữ liệu; entities không sinh ra schema. Không chạy `dotnet ef migrations add`, `dotnet ef database update`, `Database.Migrate()` hoặc `EnsureCreated()` để quản lý schema ứng dụng.
+The database schema defines the data structure. Entities must never generate the schema. Do not manage the application schema with `dotnet ef migrations add`, `dotnet ef database update`, `Database.Migrate()`, or `EnsureCreated()`.
 
-## Thư mục dự kiến
+## Planned directories
 
-| Đường dẫn | Mục đích |
+| Path | Purpose |
 | --- | --- |
-| database/migrations/ | SQL thay đổi schema và dữ liệu có version |
-| database/functions/ | Định nghĩa hàm tham khảo; thay đổi phải đi qua migration |
-| database/views/ | Định nghĩa view tham khảo; thay đổi phải đi qua migration |
-| database/seeds/ | Dữ liệu tham chiếu/dev được kiểm soát |
-| database/scaffold.sh | Công cụ đối chiếu tùy chọn, chỉ tạo khi triển khai |
-| server/tools/SalonOS.DatabaseMigrator/ | Runner SQL riêng đã tạo |
-| server/src/SalonOS.Infrastructure/Persistence/Entities/ | Entity nghiệp vụ được quản lý bằng tay |
+| database/migrations/ | Versioned schema and data changes in SQL |
+| database/functions/ | Reference function definitions. Apply changes through migrations |
+| database/views/ | Reference view definitions. Apply changes through migrations |
+| database/seeds/ | Controlled reference and development data |
+| database/scaffold.sh | Optional comparison tool. Create only when implementing scaffolding |
+| server/tools/SalonOS.DatabaseMigrator/ | Existing standalone SQL runner |
+| server/src/SalonOS.Infrastructure/Persistence/Entities/ | Manually maintained business entities |
 | server/src/SalonOS.Infrastructure/Persistence/Configurations/ | Explicit EF mappings |
-| server/src/SalonOS.Infrastructure/Persistence/Generated/ | Scaffold tham khảo, không dùng mặc định cho nghiệp vụ |
+| server/src/SalonOS.Infrastructure/Persistence/Generated/ | Reference scaffolding excluded from business logic by default |
 
-Không tạo entity cho bảng vận hành lịch sử migration nếu ứng dụng không cần sử dụng. SQL và provider phải được chốt theo database thực tế, không kỳ vọng cùng một bộ SQL chạy trên cả PostgreSQL và SQL Server.
+Create an entity for the migration history table only if the application needs it. Choose SQL and a provider for the actual database. Do not assume the same SQL will run on PostgreSQL and SQL Server.
 
-## Quy tắc SQL và migrator đề xuất
+## Proposed SQL and migrator rules
 
-- Tên file tăng theo thứ tự `YYYYMMDDHHMM_description.sql`; không chèn file mới trước migration đã áp dụng.
-- Không sửa, đổi tên hoặc xóa file đã áp dụng; tạo migration sửa tiếp.
-- Runner ghi lịch sử gồm tên, checksum, thời điểm áp dụng và thời gian chạy; kiểm tra checksum trước khi bỏ qua migration cũ.
-- Runner nên phát hiện cả file lịch sử bị thiếu và thứ tự không hợp lệ, tránh các giới hạn hiện được ghi trong tài liệu TempoDesk.
-- Runner kiểm soát transaction cho từng migration; không thêm BEGIN/COMMIT trùng lặp trong script thông thường. DDL không hỗ trợ transaction cần cơ chế ngoại lệ rõ ràng trước khi dùng.
-- Lỗi thì rollback migration hiện tại khi có thể và không ghi nhận thành công; migration trước đó đã commit vẫn giữ nguyên.
-- Đảm bảo chỉ một migrator áp dụng schema tại một thời điểm.
-- Giữ file SQL ở LF để checksum ổn định giữa các máy.
-- Tài khoản migrator có quyền DDL cần thiết; tài khoản API/worker chỉ có quyền runtime phù hợp.
-- Không sửa schema bằng GUI rồi bỏ qua SQL trong repository. Có thể dùng GUI để soạn/thử trên database thử nghiệm, sau đó kiểm chứng bằng script chính thức.
-- Không tự chạy seed dev trên production; không đưa bí mật hoặc dữ liệu cá nhân vào seeds.
+- Name files in ascending `YYYYMMDDHHMM_description.sql` order. Never insert a file before an applied migration.
+- Never edit, rename, or delete applied files. Add a corrective migration.
+- Record the name, checksum, application time, and duration. Verify checksums before skipping applied migrations.
+- Detect missing historical files and invalid ordering to avoid the limitations documented in TempoDesk.
+- Let the runner manage each migration transaction. Omit duplicate BEGIN and COMMIT statements in standard scripts. Define an explicit exception process before using DDL that cannot run in a transaction.
+- On failure, roll back the current migration where possible and never record success. Keep earlier committed migrations intact.
+- Ensure only one migrator applies schema changes at a time.
+- Keep SQL files in LF format for stable checksums across machines.
+- Grant the migrator the required DDL privileges. Limit API and worker accounts to the appropriate runtime privileges.
+- Record all schema changes in repository SQL. A GUI can help draft or test changes on a test database. Verify them using the official script.
+- Never run development seeds automatically in production. Keep secrets and personal data out of seeds.
 
-Runner dùng Npgsql và bảng salonos_migrations.schema_history. Từ repository root chạy `docker compose run --build --rm migrator` sau khi khởi tạo môi trường theo [database README](../../../database/README.md).
+The runner uses Npgsql and the salonos_migrations.schema_history table. After setting up the environment using the [database README](../../../database/README.md), run `docker compose run --build --rm migrator` from the repository root.
 
-## EF Core và scaffold
+## EF Core and scaffolding
 
-EF Core vẫn dùng để truy vấn và lưu dữ liệu, dù schema được quản lý bằng SQL. Entity/mapping phải mô tả đúng kiểu cột, nullability, default, khóa, quan hệ và concurrency của database.
+EF Core queries and saves data while SQL manages the schema. Entities and mappings must accurately represent column types, nullability, defaults, keys, relationships, and concurrency behavior.
 
-Scaffold là tùy chọn để kiểm tra schema, không bắt buộc thay thế persistence đang quản lý bằng tay. Nếu cần chuyển toàn bộ sang generated entities, ghi nhận thành quyết định riêng trước khi thay đổi.
+Scaffolding is optional for schema checks. Retain manually maintained persistence code unless a separate decision authorizes a full transition to generated entities.
 
-Khi bổ sung scaffold tool:
+Follow these rules when adding a scaffolding tool.
 
-- Dùng danh sách bảng tường minh; không quét toàn bộ bảng vận hành hoặc bảng ngoài phạm vi.
-- Output chỉ vào Persistence/Generated; không ghi đè entity/mapping nghiệp vụ bằng tay.
-- Không sinh connection string trong code (`--no-onconfiguring`); không đưa mật khẩu vào command line, log hoặc source.
-- Khóa version tool/provider tương thích .NET/EF Core đã chọn.
-- Không viết nghiệp vụ trong file generated. Không commit output tham khảo mặc định.
-- Review file cũ khi đổi tên/xóa bảng vì scaffold không tự dọn toàn bộ output lỗi thời.
+- List tables explicitly. Avoid scanning unrelated or operational tables.
+- Write output only to Persistence/Generated. Never overwrite manually maintained business entities or mappings.
+- Suppress connection strings in generated code with `--no-onconfiguring`. Keep passwords out of command lines, logs, and source code.
+- Pin tool and provider versions compatible with the selected .NET and EF Core versions.
+- Keep business logic out of generated files. Exclude reference output from commits by default.
+- Review old files after renaming or dropping tables because scaffolding may leave stale output.
 
-## Kiểm tra và production
+## Verification and production
 
-Kiểm tra tạo schema từ database rỗng, chạy lại không áp dụng trùng, checksum sai phải dừng, lỗi SQL được xử lý đúng và mappings hoạt động trên database thật. Kiểm tra dữ liệu chéo doanh nghiệp, constraint và xung đột lịch khi thay đổi liên quan.
+Verify schema creation from an empty database, safe reruns without duplicate changes, termination on checksum mismatch, correct SQL error handling, and mappings against a real database. Test cross-organization isolation, constraints, and scheduling conflicts when relevant.
 
-Production chạy migrator như bước triển khai riêng trước phiên bản ứng dụng cần schema mới. Thay đổi phá vỡ tương thích cần kế hoạch expand/contract và backup/restore; không coi rollback image ứng dụng là rollback database. Hoàn tác bằng migration sửa tiếp hoặc phục hồi đã kiểm chứng, không xóa bản ghi history để giả lập hoàn tác.
+In production, run the migrator as a separate deployment step before releasing the application version that requires the new schema. Breaking changes require an expand/contract plan and backup and restore procedures. Rolling back an application image leaves the database unchanged. Recover through a corrective migration or a verified restore. Never delete history records to simulate a rollback.
 
-## Tham khảo
+## References
 
 - [EF Core reverse engineering](https://learn.microsoft.com/en-us/ef/core/managing-schemas/scaffolding/)
 - [EF Core CLI](https://learn.microsoft.com/en-us/ef/core/cli/dotnet)
