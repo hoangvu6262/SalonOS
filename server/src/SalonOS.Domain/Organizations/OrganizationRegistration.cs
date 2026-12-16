@@ -1,4 +1,5 @@
 using System.Net.Mail;
+using SalonOS.Domain.Authentication;
 
 namespace SalonOS.Domain.Organizations;
 
@@ -34,6 +35,6 @@ public sealed class OrganizationRegistration
         Name = name.Trim();
         BranchName = branchName.Trim();
         TimeZone = zoneId;
-        AdministratorEmail = email.ToLowerInvariant();
+        AdministratorEmail = AccountEmail.Normalize(email);
     }
 }
