@@ -48,7 +48,7 @@ Do not infer missing email fields without an explicit rule.
 
 V1 must synchronize appointment changes back to external booking platforms. Confirm supported operations and authorized write access for each target platform early. Receiving email alone does not provide write access.
 
-Proposed workflow: link each appointment to its source account and external booking reference. Queue local changes after commit, track provider confirmation separately from the local save, and prevent echoed emails from triggering another update. Reconcile uncertain results before retrying. Route conflicts and failed updates to a manager for review.
+The proposed workflow links each appointment to its source account and external booking reference. Queue local changes after commit, track provider confirmation separately from the local save, and prevent echoed emails from triggering another update. Reconcile uncertain results before retrying. Route conflicts and failed updates to a manager for review.
 
 For example, Nailie sends a booking for Mai to get gel nails with Linh at 14:00. If the details are valid, SalonOS creates the appointment and posts “@Linh, Mai has an appointment with you at 14:00 for gel nails, booked through Nailie.”
 

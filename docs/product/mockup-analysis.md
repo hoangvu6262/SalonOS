@@ -15,11 +15,11 @@ Source reviewed on December 16, 2026 — `Nail_Management_V1_2397.html`. This is
 | Payment methods | CEOs configure a name, percentage and notes. | Payment rate rules |
 | Customer sources | CEOs configure a name, fixed fee, percentage and notes. | Source fee rules |
 
-These are example accounts. Follow [scoped permissions](roles-and-permissions.md) for production. Filter menus and actions by capability, and check membership, feature availability and resource scope on the server. The demo role switcher, fixed date and reset button belong only to the prototype.
+These are example accounts. Follow [scoped permissions](../business/roles-and-permissions.md) for production. Filter menus and actions by capability, and check membership, feature availability and resource scope on the server. The demo role switcher, fixed date and reset button belong only to the prototype.
 
 ## Reusable frontend components
 
-Reuse the existing MUI theme, SCSS tokens and shared Axios `apiClient`. The current `ServiceStatus` calls the readiness API and belongs to startup. A business status chip needs no network request. Follow the [frontend conventions](tech/frontend/README.md) for English and Vietnamese resources, React Hook Form, Zod and zodResolver.
+Reuse the existing MUI theme, SCSS tokens and shared Axios `apiClient`. The current `ServiceStatus` calls the readiness API and belongs to startup. A business status chip needs no network request. Follow the [frontend conventions](../tech/frontend/README.md) for English and Vietnamese resources, React Hook Form, Zod and zodResolver.
 
 | Mockup functions | Proposed React building blocks | Reuse boundary |
 | --- | --- | --- |

@@ -7,7 +7,7 @@ The following items remain unresolved. Do not treat them as approved requirement
 - Screenshots and mockups for Appointments / Tasks, Expenses, and Employees.
 - The payroll codes shown in the image, the first code to remove, and replacement descriptions.
 - Exact lists of payment methods and customer sources.
-- The overall mockup file is unavailable in the workspace for comparison.
+- The [HTML mockup analysis](../product/mockup-analysis.md) provides examples. Confirm which sample values should become initial catalog entries.
 
 ## Organizations, branches, and permissions
 
@@ -42,9 +42,9 @@ The following items remain unresolved. Do not treat them as approved requirement
 
 ## Technology and deployment
 
-- Confirmed choices include backend Clean Architecture with features and use cases in each layer, a TempoDesk-style layout, shared frontend components and utilities under src, React Hook Form and Zod for all forms, reuse checks before each feature, and no magic values. See the [development rules](tech/coding-conventions.md).
+- Confirmed choices include backend Clean Architecture with features and use cases in each layer, a TempoDesk-style layout, shared frontend components and utilities under src, React Hook Form and Zod for all forms, reuse checks before each feature, and no magic values. See the [development rules](../tech/coding-conventions.md).
 
-- The user specified React, ASP.NET Core 10, Docker, and Docker Compose. The [technology documentation](tech/README.md) lists frontend libraries.
+- The user specified React, ASP.NET Core 10, Docker, and Docker Compose. The [technology documentation](../tech/README.md) lists frontend libraries.
 - PostgreSQL is the preferred proposal. SQL Server remains under consideration. Decide before writing SQL schemas or migrations. The backend will follow TempoDesk’s Database First approach.
 - Proposed technologies include TypeScript, Vite, EF Core and a worker.
 - The Npgsql SQL migrator uses the salonos_migrations.schema_history table. EF mappings are explicit, with scaffolding for reference as in the current TempoDesk approach.

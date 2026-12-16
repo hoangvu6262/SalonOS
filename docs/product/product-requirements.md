@@ -11,7 +11,7 @@
 - Keep features independent of roles. Roles and scopes determine access.
 - V1 must process booking emails from multiple platforms, synchronize appointment changes back to external booking platforms, and provide advanced reports.
 
-AWS deployment and a dedicated mobile app are deferred until after V1. See the [V1 plan](v1-plan.md).
+AWS deployment and a dedicated mobile app are deferred until after V1. See the [V1 plan](../planning/v1-plan.md).
 
 ## Initial feature priorities
 

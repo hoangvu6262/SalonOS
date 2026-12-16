@@ -22,7 +22,7 @@ SQL migrations manage the schema. Update EF Core entities and mappings to match 
 - Check feature settings separately. Disabling a role preserves modules and data.
 - Audit significant changes and who made them, including permission assignments, time corrections, payroll approvals, rescheduling, and cancellations.
 
-See [roles and permissions](../../roles-and-permissions.md). The sign-in mechanism and identity provider remain open.
+See [roles and permissions](../../business/roles-and-permissions.md). The sign-in mechanism and identity provider remain open.
 
 ## Shared group notifications
 
@@ -38,7 +38,7 @@ A proposed implementation stores notifications and loads them over HTTP when use
 - When delivery after commit must be guaranteed, use the outbox pattern to save the appointment and notification job in the same transaction.
 - The worker can initially run inside the API. Move it to a separate process when independent operation is needed.
 
-See the [email booking workflow](../../email-booking-workflow.md). A backend hosted on AWS can still receive Google Pub/Sub notifications and call the Gmail API.
+See the [email booking workflow](../../business/email-booking-workflow.md). A backend hosted on AWS can still receive Google Pub/Sub notifications and call the Gmail API.
 
 ## Proposed operational practices
 

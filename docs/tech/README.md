@@ -24,6 +24,6 @@ Last updated December 15, 2026. The frontend, backend, database, and Docker foun
 - **Additional confirmed decisions** include TempoDesk-style backend Clean Architecture organized by feature and use case, and Database First / SQL First without EF Code First migrations.
 - The user is still considering SQL Server. These documents favor PostgreSQL. Support for both databases simultaneously has yet to be implemented.
 
-The business and permission documents in the parent directory remain authoritative for product behavior.
+The business and permission documents in [business](../business/roles-and-permissions.md) and [product](../product/product-requirements.md) remain authoritative for product behavior.
 
 The user confirmed the TempoDesk layout and frontend rules. Follow the [project structure](project-structure.md) and [coding conventions](coding-conventions.md).
