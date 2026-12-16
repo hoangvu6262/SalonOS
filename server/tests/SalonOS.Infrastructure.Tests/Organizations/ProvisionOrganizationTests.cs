@@ -3,6 +3,7 @@ using Npgsql;
 using SalonOS.Application.Organizations.ProvisionOrganization;
 using SalonOS.Infrastructure.Persistence;
 using SalonOS.Infrastructure.Persistence.Organizations;
+using SalonOS.Domain.Authorization;
 using Xunit;
 
 namespace SalonOS.Infrastructure.Tests.Organizations;
@@ -40,9 +41,16 @@ public sealed class ProvisionOrganizationTests
         Assert.Null(await db.Branches.FindAsync(a.OrganizationId, b.BranchId));
 
         var member = await db.OrganizationMembers.SingleAsync(x => x.OrganizationId == a.OrganizationId);
-        Assert.True(member.IsActive && member.IsInitialAdministrator);
+        Assert.True(member.IsActive);
         Assert.Equal(a.AccountId, member.AccountId);
         Assert.NotNull(await db.BranchMembers.FindAsync(a.OrganizationId, a.BranchId, a.MemberId));
+        var ceo = await db.Roles.SingleAsync(x =>
+            x.OrganizationId == a.OrganizationId && x.TemplateCode == RoleTemplateCodes.Ceo);
+        var assignment = await db.RoleAssignments.SingleAsync(x =>
+            x.OrganizationId == a.OrganizationId && x.MemberId == a.MemberId && x.BranchId == null);
+        Assert.Equal(ceo.Id, assignment.RoleId);
+        Assert.Equal(FeatureCodes.AllToggleable.Count,
+            await db.OrganizationFeatures.CountAsync(x => x.OrganizationId == a.OrganizationId));
     }
 
     [PostgresFact]
