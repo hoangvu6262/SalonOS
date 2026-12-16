@@ -2,6 +2,7 @@
 
 ## Confirmed requirements
 
+- Let users switch the entire interface between English and Vietnamese across all features and roles.
 - Support multiple independent salon businesses with multiple branches.
 - Support nail, hair, lash, spa, and other salon types.
 - Provide CEO, Manager, and Staff as default role templates that organizations can customize or disable under the permission rules.

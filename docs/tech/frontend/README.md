@@ -15,6 +15,15 @@ The proposed foundation uses React, TypeScript, and Vite. The user requires Reac
 
 Choose the calendar version before pinning plugin names specific to a major release. Add state management, routing, or paid data grid libraries only when needed.
 
+## Interface languages
+
+Support English (`en`) and Vietnamese (`vi`) throughout the web app. Label the language choices **English** and **Tiếng Việt**.
+
+- Use shared translation keys with text in both languages for navigation, buttons, form labels, validation errors, notifications, and accessibility labels.
+- Apply the selected language to MUI and FullCalendar. Format dates, times, and numbers for the selected locale while keeping the branch time zone and business currency unchanged.
+- Preserve user-entered content and organization-defined names when switching languages.
+- Test both languages for missing translations, clipped text, and correct Vietnamese diacritics.
+
 ## Forms and data
 
 - **Required for every feature** — use React Hook Form for every form and validate with Zod through zodResolver.
