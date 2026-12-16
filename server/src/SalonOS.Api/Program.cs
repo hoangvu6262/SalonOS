@@ -6,6 +6,11 @@ using SalonOS.Application.SystemHealth.GetReadiness;
 using SalonOS.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 using SalonOS.Application.Authorization.GetMyAccess;
+using SalonOS.Application.Authorization.GetPermissionCatalog;
+using SalonOS.Application.Roles.CreateRole;
+using SalonOS.Application.Roles.DisableRole;
+using SalonOS.Application.Roles.ListRoles;
+using SalonOS.Application.Roles.UpdateRole;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString(ApiConstants.DatabaseConnectionName)
@@ -36,6 +41,11 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 builder.Services.AddSalonSessions();
 builder.Services.AddScoped<GetReadinessHandler>();
 builder.Services.AddScoped<GetMyAccessHandler>();
+builder.Services.AddScoped<GetPermissionCatalogHandler>();
+builder.Services.AddScoped<ListRolesHandler>();
+builder.Services.AddScoped<CreateRoleHandler>();
+builder.Services.AddScoped<UpdateRoleHandler>();
+builder.Services.AddScoped<DisableRoleHandler>();
 builder.Services.AddInfrastructure(connectionString);
 
 var app = builder.Build();
