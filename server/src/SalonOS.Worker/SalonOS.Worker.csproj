@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../SalonOS.Application/SalonOS.Application.csproj" />
+    <ProjectReference Include="../SalonOS.Infrastructure/SalonOS.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

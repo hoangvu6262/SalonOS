@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../SalonOS.Domain/SalonOS.Domain.csproj" />
+  </ItemGroup>
+</Project>

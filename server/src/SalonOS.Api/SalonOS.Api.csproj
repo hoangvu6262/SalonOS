@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="../SalonOS.Application/SalonOS.Application.csproj" />
+    <ProjectReference Include="../SalonOS.Infrastructure/SalonOS.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

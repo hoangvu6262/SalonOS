@@ -1,0 +1,51 @@
+name: salonos
+services:
+  postgres:
+    image: postgres:17.7-alpine
+    environment:
+      POSTGRES_DB: salonos
+      POSTGRES_USER: salonos_migrator
+      POSTGRES_PASSWORD: ${SALONOS_DB_PASSWORD:?Run python3 scripts/setup-local.py}
+      SALONOS_APP_PASSWORD: ${SALONOS_APP_PASSWORD:?Run python3 scripts/setup-local.py}
+    ports:
+      - "127.0.0.1:${SALONOS_DB_PORT:-55432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sh:/docker-entrypoint-initdb.d/10-runtime-user.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U salonos_migrator -d salonos"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  migrator:
+    build:
+      context: .
+      dockerfile: docker/migrator.Dockerfile
+    environment:
+      SALONOS_MIGRATION_CONNECTION: Host=postgres;Database=salonos;Username=salonos_migrator;Password=${SALONOS_DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__SalonOS: Host=postgres;Database=salonos;Username=salonos_app;Password=${SALONOS_APP_PASSWORD}
+    ports:
+      - "127.0.0.1:${SALONOS_API_PORT:-5023}:8080"
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+    ports:
+      - "127.0.0.1:${SALONOS_WEB_PORT:-3000}:8080"
+    depends_on:
+      api:
+        condition: service_started
+volumes:
+  postgres_data:
