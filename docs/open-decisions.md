@@ -16,7 +16,7 @@ The following items remain unresolved. Do not treat them as approved requirement
 - How to combine roles with overlapping scopes, what permissions apply by default, and whether to support explicit denials.
 - Whether branches can extend or override organization catalogs.
 - How branches share customer profiles and service histories.
-- Whether chat covers a branch, the entire organization, or both, and who can join and view history.
+- Which members can read the shared group’s notifications and history, and how branch access limits visibility.
 - What access SalonOS administrators receive when an organization requests support.
 - How disabling a feature affects background jobs and email integrations.
 
@@ -45,7 +45,7 @@ The following items remain unresolved. Do not treat them as approved requirement
 
 - The user specified React, ASP.NET Core 10, Docker, and Docker Compose. The [technology documentation](tech/README.md) lists frontend libraries.
 - PostgreSQL is the preferred proposal. SQL Server remains under consideration. Decide before writing SQL schemas or migrations. The backend will follow TempoDesk’s Database First approach.
-- Proposed technologies include TypeScript, Vite, EF Core, SignalR, and a worker.
+- Proposed technologies include TypeScript, Vite, EF Core and a worker.
 - The Npgsql SQL migrator uses the salonos_migrations.schema_history table. EF mappings are explicit, with scaffolding for reference as in the current TempoDesk approach.
 - Core package versions are pinned. The backend uses xUnit for baseline tests. Authentication, routing, caching, and frontend test tools remain open.
 - Determine which FullCalendar views to use and what license is needed for resource or timeline views.

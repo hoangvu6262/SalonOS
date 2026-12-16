@@ -31,7 +31,7 @@ These are initial priorities. The final permission matrix remains open, and role
 | Payroll codes | Use the codes in the image, omit the first, and give the rest memorable, descriptive names. The image is unavailable, so the codes cannot yet be listed |
 | Payment methods | Use the methods in the earlier image. The exact list is unavailable |
 | Customer sources | Provide a management page and remove the Product Type field |
-| Shared chat | Automatically announce new appointments and tag the assigned employee |
+| Shared group notifications | SalonOS automatically posts new appointments to one shared group and tags the assigned employee when known. Members can read notifications. User messages, replies, and real-time delivery are outside V1. |
 | Payroll management | Initial CEO priority. Formulas and detailed workflows remain open |
 | Statistics | Initial CEO priority. Specific metrics remain open |
 

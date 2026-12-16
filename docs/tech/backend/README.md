@@ -2,7 +2,7 @@
 
 ## Platform
 
-The backend uses ASP.NET Core 10 Web API on .NET 10. Proposed components include EF Core for database access, SignalR for real-time updates, and BackgroundService for initial background jobs.
+The backend uses ASP.NET Core 10 Web API on .NET 10. Proposed components include EF Core for database access, and BackgroundService for initial background jobs.
 
 ## Confirmed architecture
 
@@ -24,11 +24,11 @@ SQL migrations manage the schema. Update EF Core entities and mappings to match 
 
 See [roles and permissions](../../roles-and-permissions.md). The sign-in mechanism and identity provider remain open.
 
-## Realtime
+## Shared group notifications
 
-SignalR supports chat and update notifications. The backend checks group and hub membership against organization, branch, and viewing permissions. Clients must never bypass scope restrictions by selecting their own groups.
+Only the system posts appointment notifications in V1. Check organization membership, permissions, and authorized branch scope before returning posts.
 
-The database stores chat and business state. Real-time connections only deliver updates. Clients reload required data after reconnecting. Scaling to multiple API instances requires suitable routing or a backplane and a review of sticky session requirements for the SignalR configuration. The specific solution remains open.
+A proposed implementation stores notifications and loads them over HTTP when users open or refresh the group. V1 requires no SignalR connection or user messaging endpoints.
 
 ## Email and worker
 

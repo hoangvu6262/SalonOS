@@ -57,7 +57,7 @@ Avoid copying Jira, workspace modules, or other TempoDesk-specific features into
 | features/<feature>/constants/ | Static business values and settings for the feature |
 | features/<feature>/types/ | Feature-specific types |
 
-Example features include appointments, employees, customers, attendance, payroll, expenses, roles, and chat. Avoid organizing code by CEO, Manager, or Staff because custom roles must reuse the same features.
+Example features include appointments, employees, customers, attendance, payroll, expenses, roles, and notifications. Avoid organizing code by CEO, Manager, or Staff because custom roles must reuse the same features.
 
 Place shared components and utilities in their respective folders under `src`. Keep feature-specific code inside its feature. Reuse suitable shared code without duplicating it in a feature. See the [coding conventions](coding-conventions.md) for reuse checks and rules for forms and constants.
 

@@ -44,7 +44,7 @@ These templates provide initial settings. Permissions can change independently o
 | Statistics | View reports within scope, export data |
 | Administration | Manage roles, members, branches, and feature settings |
 
-Chat and email connection settings require further permission definitions. The full permission matrix for the three role templates remains open.
+Define who can read shared notifications and configure email connections. Only SalonOS posts to the group in V1. The full permission matrix for the three role templates remains open.
 
 ## Custom roles
 

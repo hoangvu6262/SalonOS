@@ -11,7 +11,7 @@ Last updated December 15, 2026. The frontend, backend, database, and Docker foun
 | [project-structure.md](project-structure.md) | Proposed source directory layout |
 | [frontend/README.md](frontend/README.md) | React, forms, calendar, API, and SCSS |
 | [backend/clean-architecture.md](backend/clean-architecture.md) | Clean Architecture and TempoDesk-style organization by feature and use case |
-| [backend/README.md](backend/README.md) | API, authorization, real-time updates, and background jobs |
+| [backend/README.md](backend/README.md) | API, authorization, shared notifications, and background jobs |
 | [database/README.md](database/README.md) | PostgreSQL, multi-tenancy, and SQL migrations |
 | [database/database-first.md](database/database-first.md) | TempoDesk’s SQL First approach, mappings, and scaffolding for reference |
 | [deployment/README.md](deployment/README.md) | Docker, production, and the AWS roadmap |

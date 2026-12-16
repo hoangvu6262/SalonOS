@@ -38,7 +38,7 @@ This architecture is a proposal. No resources, region, or budget have been appro
 - Reuse Docker images and adjust deployment settings. Compose does not automatically convert to ECS tasks or services.
 - Avoid storing files, sessions, or job state exclusively in container memory or on container disks.
 - Separate the API and worker through configuration or separate processes as needed. Persist jobs and prevent duplicate processing.
-- Plan message distribution and routing across SignalR replicas. ALB support for WebSockets alone cannot handle SignalR scale-out.
+- If real-time messaging is added later, plan message distribution and routing across SignalR replicas. ALB support for WebSockets alone cannot handle SignalR scale-out.
 - Verify PostgreSQL versions, extensions, SQL migrations, and restores when moving to RDS. Docker does not migrate data automatically.
 - Plan data copying, verification, cutover, and rollback. Avoid promising zero downtime before designing the migration.
 - Gmail API and Google Pub/Sub remain on Google’s side. An AWS backend can receive webhooks and read Gmail once authentication, networking, and OAuth are configured.

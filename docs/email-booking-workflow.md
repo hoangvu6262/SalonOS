@@ -4,7 +4,7 @@
 
 A customer books through Hot Pepper, Nailie, or another advertising platform. The platform sends a notification to the salon’s Gmail inbox. SalonOS parses the email, adds the appointment to the website calendar, posts a message in the shared website chat, and tags the assigned employee.
 
-The latest plan uses the built-in SalonOS calendar and chat, replacing the original idea of using a separate calendar app and Google Chat.
+V1 uses one shared group in SalonOS for system-generated notifications. Members can read posts. Sending messages, replying, and real-time updates are outside this release.
 
 ## Proposed processing steps
 
@@ -15,7 +15,7 @@ The latest plan uses the built-in SalonOS calendar and chat, replacing the origi
 5. Match the booking reference to prevent duplicates and find appointments that need updating.
 6. Check staff assignments, working hours, and availability.
 7. Create or update the appointment if the data is valid. Flag issues for Manager confirmation.
-8. Post in the appropriate chat and tag the assigned employee if known.
+8. Post in the shared group and tag the assigned employee if known.
 
 ## Fields to extract
 

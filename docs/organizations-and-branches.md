@@ -27,7 +27,7 @@ An organization can operate multiple branches and salon types. One account can b
 | Payroll codes | Organization-level configuration proposed | Whether branches can add codes remains open |
 | Appointments / Tasks | Branch and employees involved | CEOs can view multiple branches when authorized |
 | Timekeeping and expenses | Branch and individuals involved | Grant separate scopes for viewing, editing, and approving |
-| Chat | Branch-level chat proposed | Organization-wide chat and room membership remain open |
+| Shared notifications | One read-only group within the organization | Branch visibility and access to history remain open |
 | Customers | Potentially shared across the organization | Cross-branch access to profiles and histories remains open |
 | Gmail connections | Linked to an organization and branch routing rules | Identify the correct branch before creating an appointment |
 
