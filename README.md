@@ -13,7 +13,7 @@ docker compose up --build
 
 Open the web app at http://localhost:3000. Check API liveness at http://localhost:5023/health/live and readiness at http://localhost:5023/health/ready. Local PostgreSQL runs at localhost:55432 with the database `salonos` and application account `salonos_app`. The generated local `.env` file contains the password. Never commit it.
 
-Compose starts PostgreSQL → SQL migrator → API → web. Liveness checks only the API. Readiness also checks database connectivity. The initial web page shows connection status only.
+Compose starts PostgreSQL → SQL migrator → API → web. Liveness checks only the API. Readiness also checks database connectivity. The web app opens on the English/Vietnamese sign-in screen. [Provision an organization](server/README.md#provision-an-organization) and [set the account password](server/README.md#set-an-account-password) before signing in. The connection check remains available at [/status](http://localhost:3000/status).
 
 Run `docker compose down` to stop the services and keep the data volume. Avoid volume removal options if you want to retain the database.
 
@@ -55,14 +55,14 @@ docker compose config --quiet
 | client/web | React frontend, MUI, regular SCSS, and shared component and utility folders directly under src |
 | server/src | Api, Application, Domain, Infrastructure, Worker |
 | server/tests | Use case and dependency boundary tests |
-| server/tools | SQL migrator |
+| server/tools | SQL migrator and organization provisioning CLI |
 | database | SQL migrations, functions, views, seeds |
 | docker | Dockerfiles, nginx, and local PostgreSQL initialization |
 | docs | Requirements, architecture, and development rules |
 
 ## Current scope
 
-The project includes health checks, PostgreSQL organization and branch data, an [administrator provisioning CLI](server/README.md#provision-an-organization), a worker host with no jobs, a SQL migrator with checksums, history and locking, and Docker Compose. Sign-in, permission enforcement, salon screens, Gmail, chat, and automatic scheduling are still pending. The DocumentProcessing project will be needed once document export is implemented.
+The project includes health checks, PostgreSQL organization and branch data, administrator provisioning, sign-in with active organization membership checks, a worker host with no jobs, a SQL migrator with checksums, history and locking, and Docker Compose. Scoped permissions, branch switching, salon workflows and Gmail integration are still pending. The DocumentProcessing project will be needed once document export is implemented.
 
 PostgreSQL is the default database. Local setup gives the migrator an administrator account. Production requires separate provisioning, restricted privileges, HTTPS, backup and restore procedures, and operational monitoring. Images and packages are pinned to baseline versions. Apply appropriate patches before production deployment.
 

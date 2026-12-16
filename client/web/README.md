@@ -1,10 +1,12 @@
 # SalonOS Web
 
-The web app uses React, TypeScript, Vite, MUI, Axios, React Hook Form, Zod, FullCalendar, and Sass. `package-lock.json` pins dependencies. The form and calendar libraries are included for future features. There are no placeholder business forms or calendars.
+The web app uses React, TypeScript, Vite, MUI, Axios, React Hook Form, Zod, FullCalendar, and Sass. `package-lock.json` pins dependencies. The English/Vietnamese sign-in form uses React Hook Form and Zod. The calendar is planned for a later sprint.
 
 ## Running locally
 
 Run `npm ci` followed by `npm run dev` in this folder. The API defaults to localhost:5023 and Vite to localhost:3000. See `.env.example` for sample settings.
+
+Keep `VITE_API_BASE_URL` empty for the same-origin proxy. [Provision the account](../../server/README.md#provision-an-organization) and [set its password](../../server/README.md#set-an-account-password) before signing in at `/`. Open `/status` for the backend connection check.
 
 ## Rules
 

@@ -36,7 +36,7 @@ Support English (`en`) and Vietnamese (`vi`) throughout the web app. Label the l
 
 Use one shared Axios instance for the base URL, timeout, and error normalization. Group API functions by feature. Components must never create their own clients.
 
-Cookie or token handling, refresh behavior, and CSRF protection remain open. Avoid storing tokens in localStorage by default. When switching organizations or branches, clear displayed and cached data from the previous context. The server verifies scope on every request. Avoid blind retries for appointment creation, payroll approval, and payments.
+The web app uses [same-origin HttpOnly sessions](../../../server/README.md#account-sessions) with an absolute expiry. The shared Axios client sends the required request header. Session data stays in memory. The browser stores only a language preference and a pending sign-out flag in localStorage. A reload, return to a visible tab or one-minute interval while visible rechecks the session. Signing out hides private data immediately across tabs. If the server cannot confirm sign-out, the user can retry after reconnecting. When switching organizations or branches, clear displayed and cached data from the previous context. The server verifies scope on every request. Avoid blind retries for appointment creation, payroll approval, and payments.
 
 ## MUI and SCSS
 

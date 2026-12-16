@@ -45,10 +45,10 @@ The [booking workflow](../business/email-booking-workflow.md) defines inbox and 
 - SOS-102 confirms PostgreSQL with Npgsql and SQL First for V1.
 - Proposed technologies include TypeScript, Vite, EF Core and a worker.
 - The Npgsql SQL migrator uses the salonos_migrations.schema_history table. EF mappings are explicit, with scaffolding for reference as in the current TempoDesk approach.
-- Core package versions are pinned. The backend uses xUnit for baseline tests. Authentication, routing, caching, and frontend test tools remain open.
+- Core package versions are pinned. The backend uses xUnit for baseline tests. Routing, caching and frontend test tools remain open.
 - Determine which FullCalendar views to use and what license is needed for resource or timeline views.
 - AWS is an option for future expansion. Region, resources, budget, and migration timing remain open.
 
 ## Current status
 
-The React/.NET foundation, PostgreSQL in Compose, SQL migrator, health checks, and worker host are in place. Organization storage and initial administrator provisioning are in place. Authentication, Gmail connectivity and permission enforcement are still pending. The [V1 plan](v1-plan.md) targets six sprints. Delivery dates depend on platform access and the decisions above.
+The React/.NET foundation, PostgreSQL in Compose, SQL migrator, health checks and worker host are in place. Organization storage, initial administrator provisioning and [local account sessions](../../server/README.md#account-sessions) are available. Gmail connectivity and scoped permission enforcement are still pending. The [V1 plan](v1-plan.md) targets six sprints. Delivery dates depend on platform access and the decisions above.

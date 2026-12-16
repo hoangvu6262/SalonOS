@@ -24,7 +24,7 @@ See [Gmail intake](integrations/gmail-integration.md), [provider evidence](integ
 
 - **Explicit requirements** include React, .NET 10, Docker, and Docker Compose. The frontend uses React Hook Form, Zod, Axios, FullCalendar, regular SCSS, and MUI.
 - **Already in use** are TypeScript, Vite, EF Core, and PostgreSQL. SignalR remains a candidate for future real-time features.
-- **Pinned versions** appear in global.json for the SDK, package.json and package-lock.json for frontend packages, and csproj files for NuGet packages. Authentication, routing, caching, production hosting, and AWS specifics remain open.
+- **Pinned versions** appear in global.json for the SDK, package.json and package-lock.json for frontend packages, and csproj files for NuGet packages. See [account sessions](../../server/README.md#account-sessions). Routing, caching, production hosting and AWS specifics remain open.
 - **Additional confirmed decisions** include TempoDesk-style backend Clean Architecture organized by feature and use case, and Database First / SQL First without EF Code First migrations.
 - SOS-102 uses PostgreSQL and Npgsql for V1. See the [database decision](database/README.md).
 
