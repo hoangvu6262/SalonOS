@@ -22,15 +22,12 @@ The following items remain unresolved. Do not treat them as approved requirement
 
 ## Bookings and email
 
-- Whether to use Apps Script or Gmail API/Pub/Sub. No Gmail account is connected yet.
-- Whether each branch has a Gmail account or shares an inbox with routing rules.
-- Which booking platforms V1 will support, sample emails for each event type, and which accounts can authorize outbound updates.
-- Supported outbound operations per platform, conflict resolution, and recovery when a provider rejects a change.
-- Rules for matching customers, services, and employee names.
-- Service durations, buffers between appointments, chairs, rooms, and shared resources.
-- How to prioritize employees when the customer has no preference.
-- Whether valid appointments are confirmed automatically or require Manager approval based on settings.
-- Workflow statuses and notifications for changes, cancellations, and conflicts.
+The [booking workflow](../business/email-booking-workflow.md) defines inbox and branch routing, manager assignment and pending holds. See the [follow-up register](pending-business-questions.md) for outstanding salon evidence, overbooking and duration rules.
+
+- Confirm authenticated sender addresses, provider aliases, staff identities and customer matching rules using original messages.
+- Choose Gmail polling or push delivery and confirm OAuth production requirements.
+- Define shared resource limits, reminder intervals and notification defaults for booking changes and cancellations.
+- Revisit provider API eligibility and write permissions after V1. Staff handle external availability manually in V1.
 
 ## Other business features
 

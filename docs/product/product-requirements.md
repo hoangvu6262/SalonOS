@@ -9,7 +9,7 @@
 - Remove the Dashboard page for all three roles. Retain Statistics.
 - Combine appointment booking and tasks into **Appointments / Tasks**.
 - Keep features independent of roles. Roles and scopes determine access.
-- V1 must process booking emails from multiple platforms, synchronize appointment changes back to external booking platforms, and provide advanced reports.
+- V1 imports booking emails from multiple platforms, reserves capacity for pending requests and supports advanced reports. Staff manually update external calendars. Automatic provider updates are deferred beyond V1. See the [booking workflow](../business/email-booking-workflow.md).
 
 AWS deployment and a dedicated mobile app are deferred until after V1. See the [V1 plan](../planning/v1-plan.md).
 

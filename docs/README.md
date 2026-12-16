@@ -6,6 +6,10 @@ Last updated December 16, 2026.
 
 SalonOS — The Operating System for Salons. SalonOS supports multiple independent salon businesses. Each organization can operate multiple branches offering nail, hair, lash, and spa services.
 
+## Booking discovery
+
+Start with the [SOS-101 design](superpowers/specs/2026-12-16-sos-101-design.md) and [salon follow-ups](planning/pending-business-questions.md). See [provider evidence](tech/integrations/booking-providers.md), [Gmail settings](tech/integrations/gmail-integration.md) and [sample field mappings](tech/integrations/email-parsing.md).
+
 ## Contents
 
 | File | Topics |
