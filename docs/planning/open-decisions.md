@@ -11,9 +11,6 @@ The following items remain unresolved. Do not treat them as approved requirement
 
 ## Organizations, branches, and permissions
 
-- The exact initial permission matrix for CEO, Manager, and Staff.
-- The Owner/CEO display name and how organization ownership works.
-- How to combine roles with overlapping scopes, what permissions apply by default, and whether to support explicit denials.
 - Whether branches can extend or override organization catalogs.
 - How branches share customer profiles and service histories.
 - Which members can read the shared group’s notifications and history, and how branch access limits visibility.
@@ -51,4 +48,4 @@ The [booking workflow](../business/email-booking-workflow.md) defines inbox and 
 
 ## Current status
 
-The React/.NET foundation, PostgreSQL in Compose, SQL migrator, health checks and worker host are in place. Organization storage, initial administrator provisioning and [local account sessions](../../server/README.md#account-sessions) are available. Gmail connectivity and scoped permission enforcement are still pending. The [V1 plan](v1-plan.md) targets six sprints. Delivery dates depend on platform access and the decisions above.
+The React/.NET foundation, PostgreSQL in Compose, SQL migrator, health checks and worker host are in place. Organization storage, default roles, scoped permission enforcement, feature settings, audit history, initial administrator provisioning and [local account sessions](../../server/README.md#account-sessions) are available. Gmail connectivity remains pending. The [V1 plan](v1-plan.md) targets six sprints. Delivery dates depend on platform access and the decisions above.
