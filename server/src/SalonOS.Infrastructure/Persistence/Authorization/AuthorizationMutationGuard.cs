@@ -43,4 +43,7 @@ public sealed class AuthorizationMutationGuard(SalonOSDbContext db)
         actor is not null &&
         actor.Permissions.Contains(PermissionCodes.AdministrationManageAccess) &&
         permissions.All(actor.Permissions.Contains);
+
+    public static bool HasPermission(MutationActor? actor, string permission) =>
+        actor is not null && actor.Permissions.Contains(permission);
 }

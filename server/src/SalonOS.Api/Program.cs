@@ -14,6 +14,9 @@ using SalonOS.Application.Roles.UpdateRole;
 using SalonOS.Application.RoleAssignments.AssignRole;
 using SalonOS.Application.RoleAssignments.ListAssignments;
 using SalonOS.Application.RoleAssignments.RemoveAssignment;
+using SalonOS.Application.Features.ListFeatures;
+using SalonOS.Application.Features.SetFeatureState;
+using SalonOS.Application.PermissionAudit.ListAuditEvents;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString(ApiConstants.DatabaseConnectionName)
@@ -52,6 +55,9 @@ builder.Services.AddScoped<DisableRoleHandler>();
 builder.Services.AddScoped<ListAssignmentsHandler>();
 builder.Services.AddScoped<AssignRoleHandler>();
 builder.Services.AddScoped<RemoveAssignmentHandler>();
+builder.Services.AddScoped<ListFeaturesHandler>();
+builder.Services.AddScoped<SetFeatureStateHandler>();
+builder.Services.AddScoped<ListAuditEventsHandler>();
 builder.Services.AddInfrastructure(connectionString);
 
 var app = builder.Build();
