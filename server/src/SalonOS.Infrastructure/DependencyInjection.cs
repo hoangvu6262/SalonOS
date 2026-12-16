@@ -12,6 +12,8 @@ using SalonOS.Application.Authorization;
 using SalonOS.Infrastructure.Persistence.Authorization;
 using SalonOS.Application.Abstractions.Roles;
 using SalonOS.Infrastructure.Persistence.Roles;
+using SalonOS.Application.Abstractions.RoleAssignments;
+using SalonOS.Infrastructure.Persistence.RoleAssignments;
 
 namespace SalonOS.Infrastructure;
 
@@ -31,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<AuthorizationMutationGuard>();
         services.AddScoped<IRoleQueryStore, RoleQueryStore>();
         services.AddScoped<IRoleMutationStore, RoleMutationStore>();
+        services.AddScoped<IRoleAssignmentStore, RoleAssignmentStore>();
         return services;
     }
 }
