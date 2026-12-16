@@ -1,6 +1,6 @@
 # SalonOS Server
 
-The server is a .NET 10 modular monolith built with Clean Architecture. Application groups use cases by feature. The server supports SystemHealth/GetReadiness and Organizations/ProvisionOrganization.
+The server is a .NET 10 modular monolith built with Clean Architecture. Application groups use cases by feature. The server supports health checks, organization provisioning and account sessions.
 
 | Project | Dependencies |
 | --- | --- |
@@ -28,6 +28,28 @@ dotnet run --project server/tools/SalonOS.ProvisionOrganization -- 04f15524-a870
 
 The CLI prints the organization, branch, account and membership IDs after one atomic save. A duplicate organization ID fails without replacing its administrator. An account with the same trimmed, lowercased email is reused across organizations. Check the address with the owner before provisioning.
 
-This command records the initial administrator membership and first branch link. It creates no password, public registration endpoint or authenticated session. SOS-103 must verify identity before account linking. SOS-104 will establish scoped permissions from the bootstrap membership. Never authorize a request by email or the bootstrap flag alone.
+This command records the initial administrator membership and first branch link. Existing credentials stay intact. SOS-104 will establish scoped permissions from the bootstrap membership. Never authorize a request by email or the bootstrap flag alone.
+
+## Set an account password
+
+Use the same protected `SALONOS_PROVISION_CONNECTION` as above. A trusted operator must verify the account owner's identity and the exact account UUID before enrollment or recovery. Use the **administrator account UUID** printed by the CLI. A membership or organization UUID will fail. A shared account uses the same password across all organizations. Adding another membership does not require a password reset.
+
+```bash
+dotnet run --project server/tools/SalonOS.ProvisionOrganization -- --set-password <account-uuid>
+```
+
+Replace the placeholder with the actual UUID. Enter 15–256 characters at the hidden prompt. For automation, pass one line over protected standard input. Keep secrets out of shell arguments and logs. The CLI stores an ASP.NET Identity password hash. Repeating the operation replaces the credential and revokes all its sessions in one transaction. There is no public enrollment endpoint or default password.
+
+## Account sessions
+
+Serve the web app and API on the same origin. Use HTTPS in production. The cookie is HttpOnly, SameSite Strict and Secure outside local HTTP development. Use the Vite or Compose proxy locally. The shared Axios client sets `X-SalonOS-Request: 1` for the same-origin API. The server requires this header on unsafe HTTP methods. Keep cross-origin credentialed access disabled.
+
+| Endpoint | Behavior |
+| --- | --- |
+| `POST /api/auth/login` | Accepts email and password as JSON. Requires an active membership, replaces the current browser session and returns the session snapshot. Invalid credentials or absent memberships produce 401. The API allows 30 attempts per remote IP per minute per process, then returns 429. |
+| `GET /api/auth/session` | Returns the account ID, email, absolute expiry and current organization IDs, names and membership IDs. Missing, expired or revoked sessions and accounts without active memberships produce 401. |
+| `POST /api/auth/logout` | Revokes the presented session and clears its cookie. Returns 204 even if the session has already ended. |
+
+Sessions have a fixed eight-hour lifetime. The browser receives an opaque random token. PostgreSQL holds only its SHA-256 digest, credential reference and expiry. New sign-ins prune expired sessions. Protected requests check expiry and active memberships against PostgreSQL before reaching controllers. Health endpoints remain public. Organization-specific endpoints must still check the requested organization and applicable permissions. Behind a proxy, configure per-client limits at the trusted edge because the API may see a shared proxy address.
 
 See [database verification](../database/README.md#verify-organization-storage) and [Clean Architecture](../docs/tech/backend/clean-architecture.md).

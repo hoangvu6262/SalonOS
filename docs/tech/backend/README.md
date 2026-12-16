@@ -22,7 +22,7 @@ SQL migrations manage the schema. Update EF Core entities and mappings to match 
 - Check feature settings separately. Disabling a role preserves modules and data.
 - Audit significant changes and who made them, including permission assignments, time corrections, payroll approvals, rescheduling, and cancellations.
 
-See [roles and permissions](../../business/roles-and-permissions.md). The sign-in mechanism and identity provider remain open.
+SalonOS verifies operator-enrolled email/password accounts locally and checks opaque cookie sessions against PostgreSQL. See [account sessions](../../../server/README.md#account-sessions) and [roles and permissions](../../business/roles-and-permissions.md).
 
 ## Shared group notifications
 
