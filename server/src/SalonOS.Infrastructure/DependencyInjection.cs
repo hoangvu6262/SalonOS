@@ -7,6 +7,9 @@ using SalonOS.Application.Abstractions.Health;
 using SalonOS.Application.Organizations.ProvisionOrganization;
 using SalonOS.Infrastructure.Persistence;
 using SalonOS.Infrastructure.Persistence.Organizations;
+using SalonOS.Application.Abstractions.Authorization;
+using SalonOS.Application.Authorization;
+using SalonOS.Infrastructure.Persistence.Authorization;
 
 namespace SalonOS.Infrastructure;
 
@@ -21,6 +24,8 @@ public static class DependencyInjection
         services.AddScoped<ICredentialStore, CredentialStore>();
         services.AddScoped<ISessionStore, SessionStore>();
         services.AddScoped<IOrganizationProvisioningStore, OrganizationProvisioningStore>();
+        services.AddScoped<IAccessSnapshotReader, AccessSnapshotReader>();
+        services.AddScoped<IAccessEvaluator, AccessEvaluator>();
         return services;
     }
 }

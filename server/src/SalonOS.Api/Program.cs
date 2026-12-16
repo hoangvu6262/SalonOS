@@ -5,6 +5,7 @@ using SalonOS.Api.Errors;
 using SalonOS.Application.SystemHealth.GetReadiness;
 using SalonOS.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
+using SalonOS.Application.Authorization.GetMyAccess;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString(ApiConstants.DatabaseConnectionName)
@@ -34,6 +35,7 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 });
 builder.Services.AddSalonSessions();
 builder.Services.AddScoped<GetReadinessHandler>();
+builder.Services.AddScoped<GetMyAccessHandler>();
 builder.Services.AddInfrastructure(connectionString);
 
 var app = builder.Build();

@@ -26,4 +26,8 @@ public sealed record OperationResult<T>(T? Value, ApplicationError? Error)
     public static OperationResult<T> Success(T value) => new(value, null);
 
     public static OperationResult<T> Failure(ApplicationError error) => new(default, error);
+
+    public OperationResult<TResult> Map<TResult>(Func<T, TResult> mapper) => Error is null
+        ? OperationResult<TResult>.Success(mapper(Value!))
+        : OperationResult<TResult>.Failure(Error);
 }
