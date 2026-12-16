@@ -26,7 +26,7 @@ See [Gmail intake](integrations/gmail-integration.md), [provider evidence](integ
 - **Already in use** are TypeScript, Vite, EF Core, and PostgreSQL. SignalR remains a candidate for future real-time features.
 - **Pinned versions** appear in global.json for the SDK, package.json and package-lock.json for frontend packages, and csproj files for NuGet packages. Authentication, routing, caching, production hosting, and AWS specifics remain open.
 - **Additional confirmed decisions** include TempoDesk-style backend Clean Architecture organized by feature and use case, and Database First / SQL First without EF Code First migrations.
-- The user is still considering SQL Server. These documents favor PostgreSQL. Support for both databases simultaneously has yet to be implemented.
+- SOS-102 uses PostgreSQL and Npgsql for V1. See the [database decision](database/README.md).
 
 The business and permission documents in [business](../business/roles-and-permissions.md) and [product](../product/product-requirements.md) remain authoritative for product behavior.
 
