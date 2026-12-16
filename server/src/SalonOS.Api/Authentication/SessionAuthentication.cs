@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 using SalonOS.Application.Authentication.RestoreSession;
+using SalonOS.Api.Errors;
 
 namespace SalonOS.Api.Authentication;
 
@@ -32,4 +33,12 @@ internal sealed class SessionAuthentication(IOptionsMonitor<AuthenticationScheme
             [new Claim(ClaimTypes.NameIdentifier, session.AccountId.ToString())], Scheme.Name);
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name));
     }
+
+    protected override Task HandleChallengeAsync(AuthenticationProperties properties) =>
+        ApiErrorWriter.WriteAsync(Context, StatusCodes.Status401Unauthorized,
+            "authentication.required", "Authentication is required.", null, Context.RequestAborted);
+
+    protected override Task HandleForbiddenAsync(AuthenticationProperties properties) =>
+        ApiErrorWriter.WriteAsync(Context, StatusCodes.Status403Forbidden,
+            "authorization.forbidden", "The operation is not permitted.", null, Context.RequestAborted);
 }

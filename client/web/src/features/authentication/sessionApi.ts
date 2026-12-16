@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { apiClient } from '../../api/client'
+import type { ApiResponse } from '../../api/response'
 
 export const signInSchema = z.object({
   email: z.string().trim().pipe(z.email()),
@@ -18,7 +19,9 @@ export type Session = {
 const authPath = '/api/auth'
 
 export const sessionApi = {
-  restore: (signal: AbortSignal) => apiClient.get<Session>(`${authPath}/session`, { signal }),
-  login: (credentials: Credentials) => apiClient.post<Session>(`${authPath}/login`, credentials),
-  logout: () => apiClient.post(`${authPath}/logout`),
+  restore: async (signal: AbortSignal) =>
+    (await apiClient.get<ApiResponse<Session>>(`${authPath}/session`, { signal })).data.data,
+  login: async (credentials: Credentials) =>
+    (await apiClient.post<ApiResponse<Session>>(`${authPath}/login`, credentials)).data.data,
+  logout: () => apiClient.post<ApiResponse<null>>(`${authPath}/logout`),
 }

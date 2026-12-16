@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using SalonOS.Application.Authentication.EndSession;
 using SalonOS.Application.Authentication.RestoreSession;
 using SalonOS.Application.Authentication.SignIn;
+using SalonOS.Api.Errors;
 
 namespace SalonOS.Api.Authentication;
 
@@ -23,6 +24,13 @@ internal static class SessionExtensions
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.OnRejected = (context, cancellationToken) => new ValueTask(ApiErrorWriter.WriteAsync(
+                context.HttpContext,
+                StatusCodes.Status429TooManyRequests,
+                "rate_limit.exceeded",
+                "Too many requests.",
+                null,
+                cancellationToken));
             options.AddPolicy(SessionAuthentication.LoginPolicy, context =>
                 RateLimitPartition.GetFixedWindowLimiter(context.Connection.RemoteIpAddress?.ToString() ?? "local",
                     _ => new FixedWindowRateLimiterOptions
@@ -45,7 +53,9 @@ internal static class SessionExtensions
                 !HttpMethods.IsOptions(request.Method) &&
                 request.Headers[SessionAuthentication.RequestHeader] != SessionAuthentication.RequestMarker)
             {
-                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                await ApiErrorWriter.WriteAsync(context, StatusCodes.Status403Forbidden,
+                    "request.marker_required", "The request marker is required.", null,
+                    context.RequestAborted);
                 return;
             }
 

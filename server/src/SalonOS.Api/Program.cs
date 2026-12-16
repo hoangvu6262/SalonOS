@@ -1,14 +1,37 @@
 using SalonOS.Api.Authentication;
 using SalonOS.Api.Configuration;
+using SalonOS.Api.Contracts.Common;
+using SalonOS.Api.Errors;
 using SalonOS.Application.SystemHealth.GetReadiness;
 using SalonOS.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString(ApiConstants.DatabaseConnectionName)
     ?? throw new InvalidOperationException(ApiConstants.DatabaseConnectionRequired);
 
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+{
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var fieldErrors = context.ModelState
+            .Where(entry => entry.Value?.Errors.Count > 0)
+            .ToDictionary(
+                entry => entry.Key,
+                entry => entry.Value!.Errors.Select(error =>
+                    string.IsNullOrWhiteSpace(error.ErrorMessage) ? "The value is invalid." : error.ErrorMessage)
+                    .ToArray(),
+                StringComparer.Ordinal);
+        return new BadRequestObjectResult(ApiErrorResponse.From(
+            "validation.invalid_request",
+            "The request is invalid.",
+            context.HttpContext.TraceIdentifier,
+            fieldErrors));
+    };
+});
 builder.Services.AddSalonSessions();
 builder.Services.AddScoped<GetReadinessHandler>();
 builder.Services.AddInfrastructure(connectionString);

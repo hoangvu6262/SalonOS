@@ -24,7 +24,7 @@ export function useSession() {
     const controller = new AbortController()
     request.current = controller
     try {
-      const { data } = await sessionApi.restore(controller.signal)
+      const data = await sessionApi.restore(controller.signal)
       if (!controller.signal.aborted) setState({ status: 'authenticated', session: data })
     } catch (error) {
       if (controller.signal.aborted) return
@@ -87,7 +87,7 @@ export function useSession() {
 
   async function login(credentials: Credentials) {
     request.current?.abort()
-    const { data } = await sessionApi.login(credentials)
+    const data = await sessionApi.login(credentials)
     setState({ status: 'authenticated', session: data })
     channel.current?.postMessage(null)
   }

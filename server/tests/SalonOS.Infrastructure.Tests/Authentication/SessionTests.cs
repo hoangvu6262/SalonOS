@@ -61,7 +61,8 @@ public sealed class SessionTests
             var response = await client.GetAsync(Session);
             response.EnsureSuccessStatusCode();
             Assert.True(response.Headers.CacheControl?.NoStore);
-            var data = await response.Content.ReadFromJsonAsync<Snapshot>();
+            var envelope = await response.Content.ReadFromJsonAsync<Envelope<Snapshot>>();
+            var data = envelope!.Data;
             Assert.Equal(email, data!.Email);
             Assert.Equal(expected.Order(), data.Organizations.Select(x => x.Id).Order());
         }
@@ -124,4 +125,5 @@ public sealed class SessionTests
 
     private sealed record Snapshot(string Email, Organization[] Organizations);
     private sealed record Organization(Guid Id);
+    private sealed record Envelope<T>(bool Success, T Data);
 }
