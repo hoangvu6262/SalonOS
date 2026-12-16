@@ -62,7 +62,7 @@ docker compose config --quiet
 
 ## Current scope
 
-The project includes health checks, an EF DbContext with no business tables, a worker host with no jobs, a SQL migrator with checksums, history and locking, and Docker Compose. Sign-in, permission enforcement, salon screens, Gmail, chat, and automatic scheduling are still pending. The DocumentProcessing project will be needed once document export is implemented.
+The project includes health checks, PostgreSQL organization and branch data, an [administrator provisioning CLI](server/README.md#provision-an-organization), a worker host with no jobs, a SQL migrator with checksums, history and locking, and Docker Compose. Sign-in, permission enforcement, salon screens, Gmail, chat, and automatic scheduling are still pending. The DocumentProcessing project will be needed once document export is implemented.
 
 PostgreSQL is the default database. Local setup gives the migrator an administrator account. Production requires separate provisioning, restricted privileges, HTTPS, backup and restore procedures, and operational monitoring. Images and packages are pinned to baseline versions. Apply appropriate patches before production deployment.
 

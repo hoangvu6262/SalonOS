@@ -1,6 +1,6 @@
 # Nail Studio V1 mockup analysis
 
-Source reviewed on December 16, 2026 — `Nail_Management_V1_2397.html`. This is a static review of the supplied HTML and JavaScript. The file stores eight collections in browser localStorage. The React components and relational tables below are proposals. The repository currently contains only a schema history migration.
+Source reviewed on December 16, 2026 — `Nail_Management_V1_2397.html`. This is a static review of the supplied HTML and JavaScript. The file stores eight collections in browser localStorage. The React components and relational tables below are proposals. For the implemented tenant tables, see [organization storage](../business/organizations-and-branches.md#organization-storage).
 
 ## Screens and responsibilities
 

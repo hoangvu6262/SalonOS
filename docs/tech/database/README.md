@@ -2,9 +2,7 @@
 
 ## Database choice
 
-PostgreSQL is the preferred proposal for this new project. SQL Server remains an alternative given the user’s experience with its ecosystem. Local PostgreSQL configuration and a foundation migration for schema history are in place. There are no business tables yet. The user selected Database First following TempoDesk’s current workflow.
-
-The proposal uses EF Core with Npgsql for PostgreSQL or the corresponding provider for SQL Server. Avoid building support for both databases in the first release. Choose a provider version compatible with the pinned EF Core and .NET versions.
+SalonOS uses PostgreSQL with Npgsql and Database First. Compose pins PostgreSQL 17.7. Versioned SQL owns the schema, and Infrastructure maps the resulting tables with EF Core. See the [organization model](../../business/organizations-and-branches.md#organization-storage) and [verification workflow](../../../database/README.md#verify-organization-storage).
 
 ## Project comparison
 

@@ -24,6 +24,7 @@ The actual TempoDesk directories and README were reviewed on December 15, 2026. 
 | server/src/SalonOS.DocumentProcessing/ | Document generation and processing when a use case requires it |
 | server/tests/ | Unit, integration, and API tests as appropriate |
 | server/tools/SalonOS.DatabaseMigrator/ | Standalone SQL First runner |
+| server/tools/SalonOS.ProvisionOrganization/ | Operator CLI for an organization, first branch and administrator |
 | database/ | SQL migrations, functions, views, seeds, and reference scaffolding |
 | docker/ | Dockerfiles and container deployment settings |
 | infra/aws/ | AWS infrastructure when implemented |

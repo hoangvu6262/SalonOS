@@ -40,4 +40,16 @@ For example, Beauty A adds Nailie as a customer source and Bank Transfer as a pa
 - Associate role assignments with a member and a scope. Avoid storing a single global role on an account.
 - Keep organization feature settings separate from role permissions.
 
-The technology, authentication provider, and database approach have yet to be selected.
+## Organization storage
+
+SOS-102 uses PostgreSQL. See the [schema](../../database/migrations/202612160900_create_organizations_and_branches.sql) and [first administrator workflow](../../server/README.md#provision-an-organization).
+
+| Table | Identity and scope |
+| --- | --- |
+| organizations | A stable UUID identifies each independent business |
+| accounts | A global UUID identifies an account. The normalized email is unique |
+| organization_members | A membership belongs to one organization and account. Each account has at most one membership per organization |
+| branches | The organization and branch IDs form the primary key. Names are unique within an organization. Each branch stores its local time zone |
+| branch_members | Both the branch and member references include the same organization ID. PostgreSQL rejects mixed-organization links |
+
+Include the organization ID in every branch or membership lookup and future foreign key. These constraints protect references. Reads still require an authorized scope. Authentication and role assignments belong to SOS-103 and SOS-104.

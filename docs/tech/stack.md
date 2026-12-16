@@ -14,7 +14,7 @@
 | API | ASP.NET Core 10 Web API / .NET 10 | Selected by the user |
 | Schema management | Database First / SQL First | Selected following TempoDesk. Separate SQL migrations define the database and EF mappings follow it |
 | ORM | Entity Framework Core | Proposed with a provider matching the database |
-| Database | PostgreSQL | Current default. SQL Server support is pending |
+| Database | PostgreSQL | Confirmed for V1 with Npgsql and versioned SQL |
 | Shared notifications | HTTP | Proposed for reading system posts. SignalR is deferred |
 | Background jobs | .NET BackgroundService with persistent state | Initial proposal with the option of a separate worker |
 | Packaging | Docker | Selected by the user |
@@ -26,7 +26,7 @@ The confirmed backend design uses Clean Architecture in a modular monolith with 
 
 Modules invoke business operations through clear boundaries. Add microservices, Kubernetes, or Redis only when specific operational requirements justify them.
 
-.NET 10 is an LTS release. When implementation begins, choose a supported patch and pin SDK, package, and container versions. Avoid the `latest` tag for reproducible deployments. This document leaves frontend and PostgreSQL versions open pending compatibility checks during setup.
+.NET 10 is an LTS release. Keep SDK, package, and container versions pinned to supported patches. See `compose.yaml` for the PostgreSQL image and `client/web/package-lock.json` for frontend dependencies.
 
 ## References
 
