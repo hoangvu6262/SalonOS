@@ -1,0 +1,38 @@
+using SalonOS.Domain.Authorization;
+using Xunit;
+
+namespace SalonOS.Application.Tests.Authorization;
+
+public sealed class DefaultRoleTemplatesTests
+{
+    [Fact]
+    public void CeoHasEveryPermission()
+    {
+        Assert.Equal(PermissionCodes.All.Order(), DefaultRoleTemplates.Ceo.Permissions.Order());
+    }
+
+    [Fact]
+    public void ManagerHasBranchOperationsButNoPayrollOrAdministration()
+    {
+        var manager = DefaultRoleTemplates.Manager;
+        Assert.Contains(PermissionCodes.TimekeepingApprove, manager.Permissions);
+        Assert.Contains(PermissionCodes.CustomersEdit, manager.Permissions);
+        Assert.Contains(PermissionCodes.ExpensesApprove, manager.Permissions);
+        Assert.DoesNotContain(manager.Permissions,
+            code => code.StartsWith("payroll.", StringComparison.Ordinal));
+        Assert.DoesNotContain(manager.Permissions,
+            code => code.StartsWith("administration.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void StaffCanAddButCannotEditOrExportCustomers()
+    {
+        var staff = DefaultRoleTemplates.Staff;
+        Assert.Contains(PermissionCodes.CustomersView, staff.Permissions);
+        Assert.Contains(PermissionCodes.CustomersAdd, staff.Permissions);
+        Assert.Contains(PermissionCodes.ExpensesSubmitOwn, staff.Permissions);
+        Assert.DoesNotContain(PermissionCodes.CustomersEdit, staff.Permissions);
+        Assert.DoesNotContain(PermissionCodes.CustomersExport, staff.Permissions);
+        Assert.DoesNotContain(PermissionCodes.ExpensesApprove, staff.Permissions);
+    }
+}
