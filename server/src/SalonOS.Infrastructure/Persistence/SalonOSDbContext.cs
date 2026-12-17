@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SalonOS.Infrastructure.Persistence.Entities.Authentication;
 using SalonOS.Infrastructure.Persistence.Entities.Organizations;
 using SalonOS.Infrastructure.Persistence.Entities.Authorization;
+using SalonOS.Infrastructure.Persistence.Entities.PayrollCodes;
 
 namespace SalonOS.Infrastructure.Persistence;
 
@@ -21,6 +22,9 @@ public sealed class SalonOSDbContext(DbContextOptions<SalonOSDbContext> options)
     public DbSet<RolePermissionEntity> RolePermissions => Set<RolePermissionEntity>();
     public DbSet<RoleAssignmentEntity> RoleAssignments => Set<RoleAssignmentEntity>();
     public DbSet<PermissionAuditEventEntity> PermissionAuditEvents => Set<PermissionAuditEventEntity>();
+
+    public DbSet<PayrollCodeEntity> PayrollCodes => Set<PayrollCodeEntity>();
+    public DbSet<PayrollRateRevisionEntity> PayrollCodeRevisions => Set<PayrollRateRevisionEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SalonOSDbContext).Assembly);

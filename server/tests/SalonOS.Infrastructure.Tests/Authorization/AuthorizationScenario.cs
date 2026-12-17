@@ -123,13 +123,15 @@ internal sealed class AuthorizationScenario : IAsyncDisposable
         return (memberId, email);
     }
 
-    public async Task GrantBranchAdministrationAsync()
+    public Task GrantBranchAdministrationAsync() => GrantBranchPermissionAsync(PermissionCodes.AdministrationManageAccess);
+
+    public async Task GrantBranchPermissionAsync(string permission)
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SalonOSDbContext>();
         var roleId = await db.RoleAssignments.Where(assignment => assignment.OrganizationId == OrganizationId
             && assignment.BranchId == BranchAId).Select(assignment => assignment.RoleId).SingleAsync();
-        db.RolePermissions.Add(new RolePermissionEntity(OrganizationId, roleId, PermissionCodes.AdministrationManageAccess));
+        db.RolePermissions.Add(new RolePermissionEntity(OrganizationId, roleId, permission));
         await db.SaveChangesAsync();
     }
 
@@ -139,6 +141,8 @@ internal sealed class AuthorizationScenario : IAsyncDisposable
         MemberClient.Dispose();
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SalonOSDbContext>();
+        await db.PayrollCodeRevisions.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.PayrollCodes.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.PermissionAuditEvents.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.RoleAssignments.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.RolePermissions.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();

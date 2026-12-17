@@ -3,7 +3,11 @@ import type { Page, Route } from '@playwright/test'
 export function ok(route: Route, data: unknown) {
     return route.fulfill({ json: { success: true, data } })
 }
-export async function workspace(page: Page, permissions: string[] = []) {
+export async function workspace(
+    page: Page,
+    permissions: string[] = [],
+    enabledFeatures = ['administration', 'customers']
+) {
     page.on('pageerror', error => console.error(error.message))
     await page.addInitScript(() => localStorage.setItem('salonos.language', 'en'))
     await page.route('**/api/auth/session', r =>
@@ -25,7 +29,7 @@ export async function workspace(page: Page, permissions: string[] = []) {
             organizationId: 'salon',
             memberId: 'member',
             branchId: new URL(r.request().url()).searchParams.get('branchId'),
-            enabledFeatures: ['administration', 'customers'],
+            enabledFeatures,
             permissions,
             sources: [],
         })

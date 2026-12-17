@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Paper, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material'
+import '@/assets/scss/AdminTable.scss'
 
 type Column<Row> = { key: string; label: string; render: (row: Row) => ReactNode; actions?: boolean }
 

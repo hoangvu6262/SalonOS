@@ -68,3 +68,18 @@ Both routes use the `/api/v1/organizations/{organizationId}` prefix and the comm
 | --- | --- |
 | `GET /my-branches` | Returns branch ID, name and time zone for links to the current active member. An organization role alone does not add branches. |
 | `GET /role-assignment-options` | Returns active member IDs, emails and eligible branches. Requires organization-scope `administration.manage_access`. Members without roles or branches remain eligible for organization assignments. |
+
+## Payroll code catalog
+
+The organization-scoped prefix is `/api/v1/organizations/{organizationId}/payroll-codes`. The API requires Payroll to be enabled and `payroll.manage_codes` at organization scope. It uses the existing business response and validation envelopes.
+
+| Request | Behavior |
+| --- | --- |
+| `GET /payroll-codes?search=...` | List active and retired codes and their latest configured terms. |
+| `POST /payroll-codes` | Create a code and its first revision in one transaction. |
+| `GET /payroll-codes/{id}/revisions` | Read immutable rates in descending effective-date order. |
+| `PUT /payroll-codes/{id}` | Update description using the expected code version. |
+| `POST /payroll-codes/{id}/revisions` | Append later-dated rates using the expected code version. |
+| `POST /payroll-codes/{id}/retire` | Retire a code using the expected code version and retain history. |
+
+Apply `202612171200_create_payroll_codes.sql` with the standalone SQL migrator. It registers the management permission and starts the catalog empty for every organization. Money and percentage fields use decimal strings on the wire. Employee assignments in SOS-202 must retain organization ID, payroll code ID and rate revision ID to keep prior terms intact.

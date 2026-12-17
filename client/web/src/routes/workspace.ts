@@ -6,10 +6,12 @@ export const routes = {
     roles: '#roles',
     assignments: '#assignments',
     features: '#features',
+    payrollCodes: '#payroll-codes',
 } as const
 export function permitted(hash: string, org?: Access) {
     if (!org || org.branchId !== null) return routes.overview
     if ((hash === routes.roles || hash === routes.assignments) && can(org, grants.roles)) return hash
     if (hash === routes.features && can(org, grants.features)) return hash
+    if (hash === routes.payrollCodes && can(org, grants.payrollCodes)) return hash
     return routes.overview
 }

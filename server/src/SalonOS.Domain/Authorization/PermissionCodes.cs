@@ -27,6 +27,7 @@ public static class PermissionCodes
     public const string PayrollCalculate = "payroll.calculate";
     public const string PayrollApprove = "payroll.approve";
     public const string PayrollExport = "payroll.export";
+    public const string PayrollManageCodes = "payroll.manage_codes";
 
     public const string CustomersView = "customers.view";
     public const string CustomersAdd = "customers.add";
@@ -67,7 +68,7 @@ public static class PermissionCodes
         TimekeepingRecordOwn, TimekeepingViewOwn, TimekeepingViewBranch,
         TimekeepingViewOrganization, TimekeepingAdjust, TimekeepingApprove,
         PayrollViewOwn, PayrollViewBranch, PayrollViewOrganization, PayrollCalculate,
-        PayrollApprove, PayrollExport,
+        PayrollApprove, PayrollExport, PayrollManageCodes,
         CustomersView, CustomersAdd, CustomersEdit, CustomersExport,
         ExpensesSubmitOwn, ExpensesViewOwn, ExpensesViewBranch, ExpensesViewOrganization,
         ExpensesApprove, ExpensesViewReports,

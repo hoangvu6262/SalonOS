@@ -7,7 +7,8 @@ export function useAdminWrite({ refresh, recheck }: AdminProps) {
     const active = useRef<AbortController | null>(null)
     const locked = useRef(false)
     const [pending, setPending] = useState(false)
-    const [error, setError] = useState<string>()
+    const [failure, setFailure] = useState<Pick<ApiErrorResponse['error'], 'code' | 'fieldErrors'>>()
+    const error = failure?.code
     useLayoutEffect(() => {
         const lifetime = new AbortController()
         active.current = lifetime
@@ -18,7 +19,7 @@ export function useAdminWrite({ refresh, recheck }: AdminProps) {
         if (!signal || signal.aborted || locked.current) return
         locked.current = true
         setPending(true)
-        setError(undefined)
+        setFailure(undefined)
         try {
             await action()
             if (!signal.aborted) {
@@ -29,10 +30,15 @@ export function useAdminWrite({ refresh, recheck }: AdminProps) {
             if (signal.aborted) return
             const response = isAxiosError<ApiErrorResponse>(cause) ? cause.response : undefined
             const code = response?.data?.error?.code ?? 'network.unknown'
-            setError(code)
+            setFailure({ code, fieldErrors: response?.data?.error?.fieldErrors })
             onFailed?.()
             if (response?.status === HttpStatusCode.Unauthorized) recheck()
-            if (code === 'authorization.permission_denied' || code === 'authorization.scope_not_found') refresh()
+            if (
+                code === 'authorization.permission_denied' ||
+                code === 'authorization.scope_not_found' ||
+                code === 'authorization.feature_disabled'
+            )
+                refresh()
         } finally {
             locked.current = false
             if (!signal.aborted) setPending(false)
@@ -43,5 +49,12 @@ export function useAdminWrite({ refresh, recheck }: AdminProps) {
         error === 'network.unknown' ||
         error === 'server.unexpected' ||
         error === 'dependency.unavailable'
-    return { run, pending, error, reloadRequired, reset: () => setError(undefined) }
+    return {
+        run,
+        pending,
+        error,
+        fieldErrors: failure?.fieldErrors,
+        reloadRequired,
+        reset: () => setFailure(undefined),
+    }
 }

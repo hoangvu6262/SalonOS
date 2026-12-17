@@ -1,0 +1,26 @@
+@use '@/assets/scss/variables' as vars;
+
+.payroll-codes-search {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: end;
+
+    .shared-field {
+        flex: 1 1 15rem;
+        max-width: 32rem;
+    }
+}
+
+.payroll-code-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 1rem;
+    align-items: start;
+}
+
+.payroll-code-empty {
+    padding: 1.5rem;
+    border-color: vars.$color-border;
+    color: vars.$color-text;
+}

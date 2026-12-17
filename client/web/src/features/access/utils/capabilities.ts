@@ -1,7 +1,11 @@
 import type { Access } from '@/api/access'
 import { labels } from '@/locales/access'
 
-export const grants = { roles: 'administration.manage_access', features: 'administration.manage_features' }
+export const grants = {
+    roles: 'administration.manage_access',
+    features: 'administration.manage_features',
+    payrollCodes: 'payroll.manage_codes',
+}
 export function can(access: Access | undefined, code: string) {
     const [feature] = code.split('.')
     return !!access && access.enabledFeatures.includes(feature) && access.permissions.includes(code)
@@ -22,7 +26,9 @@ export function available(org: Access, branch?: Access) {
     const current = branch ?? org
     return byFeature(
         current.permissions.filter(
-            code => Object.hasOwn(labels, code) && can(code.startsWith('administration.') ? org : current, code)
+            code =>
+                Object.hasOwn(labels, code) &&
+                can(code.startsWith('administration.') || code === grants.payrollCodes ? org : current, code)
         ),
         code => code.split('.')[0]
     )
