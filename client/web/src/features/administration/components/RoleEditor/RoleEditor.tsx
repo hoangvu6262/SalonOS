@@ -1,8 +1,11 @@
+import { useId } from 'react'
 import { Button, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material'
 import { InputField } from '@/components/InputField/InputField'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
+import { LanguageSwitch } from '@/components/LanguageSwitch/LanguageSwitch'
+import { Modal } from '@/components/Modal/Modal'
 import type { AdminProps } from '@/features/administration/types/AdminProps'
 import { labels } from '@/locales/access'
 import { byFeature } from '@/features/access/utils/capabilities'
@@ -40,6 +43,7 @@ export function RoleEditor({
     const checked = useWatch({ control: form.control, name: 'permissions' })
     const { ref, ...name } = form.register('name')
     const write = useAdminWrite(props)
+    const formId = useId()
     const readOnly = !!role && (!role.isActive || role.permissions.some(code => !allowed.has(code)))
     const duplicate = write.error === 'roles.duplicate_name'
     const submit = form.handleSubmit(input => {
@@ -53,65 +57,80 @@ export function RoleEditor({
         )
     })
     return (
-        <Stack className="admin-sheet" component="form" onSubmit={submit} spacing={2} noValidate>
-            <InputField
-                {...name}
-                inputRef={ref}
-                label={t('roleName')}
-                error={!!form.formState.errors.name || duplicate}
-                helperText={duplicate ? t('duplicateName') : form.formState.errors.name && t('requiredName')}
-            />
-            {Object.entries(byFeature(permissions, p => p.featureCode)).map(([key, group]) => (
-                <fieldset className="admin-permissions" key={key}>
-                    <legend>{labels[key]?.[language] ?? t('unsupported')}</legend>
-                    {group.map(p => (
-                        <FormControlLabel
-                            key={p.code}
-                            label={labels[p.code]?.[language] ?? t('unsupported')}
-                            control={
-                                <Checkbox
-                                    size="small"
-                                    checked={checked.includes(p.code)}
-                                    disabled={readOnly || !allowed.has(p.code)}
-                                    onChange={(_, enabled) =>
-                                        form.setValue(
-                                            'permissions',
-                                            enabled ? [...checked, p.code] : checked.filter(code => code !== p.code),
-                                            { shouldDirty: true, shouldValidate: true }
-                                        )
-                                    }
-                                />
-                            }
-                        />
-                    ))}
-                </fieldset>
-            ))}
-            <WriteError
-                code={duplicate ? undefined : write.error}
-                reload={!!write.reloadRequired}
-                onReload={() => {
-                    reload()
-                    write.reset()
-                }}
-            />
-            {role && (
-                <Typography variant="body2" color="text.secondary">
-                    {t('changeRoleHelp')}
-                </Typography>
-            )}
-            <Stack className="admin-form__buttons" direction="row" gap={1}>
-                <Button type="button" onClick={onClose}>
-                    {t('cancel')}
-                </Button>
-                <Button
-                    type="submit"
-                    variant="contained"
-                    disableElevation
-                    disabled={readOnly || reloading || write.pending || !!write.reloadRequired}
-                >
-                    {t('save')}
-                </Button>
+        <Modal
+            open
+            title={t(role ? 'editRoleTitle' : 'createRole')}
+            closeLabel={t('close')}
+            onClose={onClose}
+            busy={write.pending}
+            size="wide"
+            headerActions={<LanguageSwitch />}
+            actions={
+                <>
+                    <Button type="button" onClick={onClose} disabled={write.pending}>
+                        {t('cancel')}
+                    </Button>
+                    <Button
+                        type="submit"
+                        form={formId}
+                        variant="contained"
+                        disableElevation
+                        disabled={readOnly || reloading || write.pending || !!write.reloadRequired}
+                    >
+                        {t('save')}
+                    </Button>
+                </>
+            }
+        >
+            <Stack id={formId} component="form" onSubmit={submit} spacing={2} noValidate>
+                <InputField
+                    {...name}
+                    inputRef={ref}
+                    label={t('roleName')}
+                    error={!!form.formState.errors.name || duplicate}
+                    helperText={duplicate ? t('duplicateName') : form.formState.errors.name && t('requiredName')}
+                />
+                {Object.entries(byFeature(permissions, p => p.featureCode)).map(([key, group]) => (
+                    <fieldset className="admin-permissions" key={key}>
+                        <legend>{labels[key]?.[language] ?? t('unsupported')}</legend>
+                        {group.map(p => (
+                            <FormControlLabel
+                                key={p.code}
+                                label={labels[p.code]?.[language] ?? t('unsupported')}
+                                control={
+                                    <Checkbox
+                                        size="small"
+                                        checked={checked.includes(p.code)}
+                                        disabled={readOnly || !allowed.has(p.code)}
+                                        onChange={(_, enabled) =>
+                                            form.setValue(
+                                                'permissions',
+                                                enabled
+                                                    ? [...checked, p.code]
+                                                    : checked.filter(code => code !== p.code),
+                                                { shouldDirty: true, shouldValidate: true }
+                                            )
+                                        }
+                                    />
+                                }
+                            />
+                        ))}
+                    </fieldset>
+                ))}
+                <WriteError
+                    code={duplicate ? undefined : write.error}
+                    reload={!!write.reloadRequired}
+                    onReload={() => {
+                        reload()
+                        write.reset()
+                    }}
+                />
+                {role && (
+                    <Typography variant="body2" color="text.secondary">
+                        {t('changeRoleHelp')}
+                    </Typography>
+                )}
             </Stack>
-        </Stack>
+        </Modal>
     )
 }

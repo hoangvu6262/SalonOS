@@ -4,6 +4,8 @@ export const administrationMessages = {
     duplicateName: { vi: 'Tên vai trò đã tồn tại.', en: 'A role with this name already exists.' },
     unsupported: { vi: 'Mục chưa được hỗ trợ', en: 'Unsupported item' },
     save: { vi: 'Lưu', en: 'Save' },
+    close: { vi: 'Đóng', en: 'Close' },
+    status: { vi: 'Trạng thái', en: 'Status' },
     cancel: { vi: 'Hủy', en: 'Cancel' },
     confirm: { vi: 'Xác nhận', en: 'Confirm' },
     roles: { vi: 'Vai trò và quyền', en: 'Roles & permissions' },

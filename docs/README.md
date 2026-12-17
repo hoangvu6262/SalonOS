@@ -20,6 +20,7 @@ Start with the [SOS-101 design](superpowers/specs/2026-12-16-sos-101-design.md) 
 | [organizations-and-branches.md](business/organizations-and-branches.md) | Organizations, branches, shared data, and settings |
 | [roles-and-permissions.md](business/roles-and-permissions.md) | Default and custom roles, permission scopes, and disabling features |
 | [email-booking-workflow.md](business/email-booking-workflow.md) | Receiving and parsing emails, creating appointments, and posting chat notifications |
+| [Booking and payroll rulebook](business/booking-and-payroll-rulebook.md) | Scheduling, attendance, customer scope, reviews, notifications, payroll examples and outstanding approvals |
 | [../AGENTS.md](../AGENTS.md) | Mandatory development rules |
 | [tech/README.md](tech/README.md) | Technology stack, source layout, frontend, backend, database, and deployment |
 | [open-decisions.md](planning/open-decisions.md) | Missing details and outstanding decisions |

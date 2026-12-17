@@ -1,10 +1,12 @@
 import { useCallback, useState } from 'react'
-import { Button, IconButton, Menu, MenuItem, Stack, Typography } from '@mui/material'
+import { Button, Stack, Typography } from '@mui/material'
 import AddRounded from '@mui/icons-material/AddRounded'
-import MoreHorizRounded from '@mui/icons-material/MoreHorizRounded'
+import PersonRemoveOutlined from '@mui/icons-material/PersonRemoveOutlined'
 import { useScopedRead } from '@/hooks/useScopedRead'
 import type { AdminProps } from '@/features/administration/types/AdminProps'
 import { AdminLoading, AdminReadFailure, WriteError } from '@/features/administration/components/AdminState/AdminState'
+import { AdminTable } from '@/features/administration/components/AdminTable/AdminTable'
+import { RowAction } from '@/features/administration/components/RowAction/RowAction'
 import { assignmentData, removeAssignment, type Assignment } from '@/api/administration'
 import { AssignmentEditor } from '@/features/administration/components/AssignmentEditor/AssignmentEditor'
 import { ConfirmationDialog } from '@/features/administration/components/ConfirmationDialog/ConfirmationDialog'
@@ -19,7 +21,6 @@ export function AssignmentsPage(props: AdminProps) {
     const { state, retry, reloading } = useScopedRead(organizationId, load)
     const [editing, setEditing] = useState(false)
     const [removing, setRemoving] = useState<Assignment>()
-    const [rowMenu, setRowMenu] = useState<{ anchor: HTMLElement; item: Assignment }>()
     const write = useAdminWrite(props)
     if (state.status === 'failed') return <AdminReadFailure {...props} error={state.error} retry={retry} />
     if (state.status === 'loading') return <AdminLoading />
@@ -36,25 +37,23 @@ export function AssignmentsPage(props: AdminProps) {
     }
     return (
         <Stack spacing={2}>
-            <header className="admin-heading">
+            <header className="admin-heading app-shell__page-heading">
                 <div>
                     <Typography className="app-shell__title" component="h1">
-                        {t(editing ? 'assignRole' : 'assignments')}
+                        {t('assignments')}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                        {editing ? organizationName : t('assignmentIntro').replace('{organization}', organizationName)}
+                        {t('assignmentIntro').replace('{organization}', organizationName)}
                     </Typography>
                 </div>
-                {!editing && (
-                    <Button
-                        variant="contained"
-                        disableElevation
-                        startIcon={<AddRounded />}
-                        onClick={() => setEditing(true)}
-                    >
-                        {t('assignRole')}
-                    </Button>
-                )}
+                <Button
+                    variant="contained"
+                    disableElevation
+                    startIcon={<AddRounded />}
+                    onClick={() => setEditing(true)}
+                >
+                    {t('assignRole')}
+                </Button>
             </header>
             {editing && (
                 <AssignmentEditor
@@ -76,55 +75,33 @@ export function AssignmentsPage(props: AdminProps) {
                 }}
             />
             {!assignments.length && <Typography>{t('noAssignments')}</Typography>}
-            {!editing && !!assignments.length && (
-                <div className="admin-sheet admin-sheet--table" role="table" aria-label={t('assignments')}>
-                    <div className="admin-assignment admin-assignment--header" role="row">
-                        <span role="columnheader">{t('member')}</span>
-                        <span role="columnheader">{t('scope')}</span>
-                        <span role="columnheader">{t('roleLabel')}</span>
-                        <span role="columnheader" aria-label={t('rowActions')} />
-                    </div>
-                    {assignments.map(item => {
-                        const [member, scope, role] = describe(item)
-                        return (
-                            <div className="admin-assignment" role="row" key={item.id}>
-                                <div role="cell" className="admin-assignment__member">
-                                    {member}
-                                </div>
-                                <div role="cell">
-                                    <span className="admin-assignment__label">{t('scope')}</span>
-                                    {scope}
-                                </div>
-                                <div role="cell">
-                                    <span className="admin-assignment__label">{t('roleLabel')}</span>
-                                    {role}
-                                </div>
-                                <div role="cell" className="admin-assignment__more">
-                                    <IconButton
-                                        size="small"
-                                        aria-label={t('rowActions') + ' · ' + member}
-                                        aria-haspopup="menu"
-                                        disabled={reloading || write.pending || !!write.reloadRequired}
-                                        onClick={event => setRowMenu({ anchor: event.currentTarget, item })}
-                                    >
-                                        <MoreHorizRounded />
-                                    </IconButton>
-                                </div>
-                            </div>
-                        )
-                    })}
-                </div>
+            {!!assignments.length && (
+                <AdminTable
+                    label={t('assignments')}
+                    rows={assignments}
+                    rowKey={item => item.id}
+                    columns={[
+                        { key: 'member', label: t('member'), render: item => describe(item)[0] },
+                        { key: 'scope', label: t('scope'), render: item => describe(item)[1] },
+                        { key: 'role', label: t('roleLabel'), render: item => describe(item)[2] },
+                        {
+                            key: 'actions',
+                            label: t('rowActions'),
+                            actions: true,
+                            render: item => (
+                                <RowAction
+                                    label={t('removeRole')}
+                                    destructive
+                                    disabled={reloading || write.pending || !!write.reloadRequired}
+                                    onClick={() => setRemoving(item)}
+                                >
+                                    <PersonRemoveOutlined fontSize="small" />
+                                </RowAction>
+                            ),
+                        },
+                    ]}
+                />
             )}
-            <Menu anchorEl={rowMenu?.anchor} open={!!rowMenu} onClose={() => setRowMenu(undefined)}>
-                <MenuItem
-                    onClick={() => {
-                        setRemoving(rowMenu?.item)
-                        setRowMenu(undefined)
-                    }}
-                >
-                    {t('removeRole')}
-                </MenuItem>
-            </Menu>
             <ConfirmationDialog
                 open={!!removing}
                 title={t('removeRole')}
