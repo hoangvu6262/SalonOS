@@ -1,0 +1,14 @@
+.app-shell { display: flex; min-height: 100dvh; }
+.app-shell__main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.app-shell__header { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.app-shell__header > * { max-width: 100%; }
+.app-shell__actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.app-shell__nav { width: 15rem; padding: 1.25rem; }
+.app-shell__nav a { border-radius: .5rem; }
+.app-shell__nav a[aria-current='page'] { background: #176b5914; }
+.app-shell__select { min-width: min(100%, 12rem); }
+.app-shell__header { padding: 1rem; border-bottom: 1px solid #dce5e1; background: white; }
+.app-shell__body { margin: 0 auto; padding: clamp(1rem, 4vw, 2.5rem); max-width: 80rem; }
+.app-shell__language button { font: inherit; background: transparent; color: inherit; border: 0; border-radius: .5rem; padding: .5rem; cursor: pointer; }
+.app-shell__language button[aria-pressed='true'] { background: #176b5914; color: #176b59; }
+.app-shell__actions { padding-inline-start: 1.25rem; }

@@ -1,6 +1,6 @@
 # SalonOS Web
 
-The web app uses React, TypeScript, Vite, MUI, Axios, React Hook Form, Zod, FullCalendar, and Sass. `package-lock.json` pins dependencies. The English/Vietnamese sign-in form uses React Hook Form and Zod. The calendar is planned for a later sprint.
+The web app uses React, TypeScript, Vite, MUI, Axios, React Hook Form, Zod, FullCalendar, and Sass. `package-lock.json` pins dependencies. The English/Vietnamese application shell and administration forms share the existing theme, HTTP client and language preference. The calendar is planned for a later sprint.
 
 ## Running locally
 
@@ -20,3 +20,16 @@ Keep `VITE_API_BASE_URL` empty for the same-origin proxy. [Provision the account
 Run `npm run typecheck`, `npm run lint`, and `npm run build`.
 
 See the [project structure](../../docs/tech/project-structure.md) and [coding conventions](../../docs/tech/coding-conventions.md).
+
+## Workspace checks
+
+The signed-in shell has a capability-based Overview and organization administration routes at `/#roles`, `/#assignments` and `/#features`. Switching organizations or branches clears the scoped view. Changing language preserves input and stores only the display preference under `salonos.language`.
+
+From this directory, install Chromium and run the browser tests.
+
+```powershell
+npx.cmd playwright install chromium
+npx.cmd playwright test
+```
+
+Playwright starts Vite on port 3105 and supplies deterministic API responses, including delayed branch reads and version conflicts. PostgreSQL integration tests separately exercise authorization and the production API contracts.

@@ -34,6 +34,8 @@ public static class DependencyInjection
         services.AddScoped<IOrganizationProvisioningStore, OrganizationProvisioningStore>();
         services.AddScoped<IAccessSnapshotReader, AccessSnapshotReader>();
         services.AddScoped<IAccessEvaluator, AccessEvaluator>();
+        services.AddScoped<IRoleAssignmentOptionsReader, RoleAssignmentOptionsReader>();
+        services.AddScoped<IMyBranchesReader, MyBranchesReader>();
         services.AddScoped<AuthorizationMutationGuard>();
         services.AddScoped<IRoleQueryStore, RoleQueryStore>();
         services.AddScoped<IRoleMutationStore, RoleMutationStore>();

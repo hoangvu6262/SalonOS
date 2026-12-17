@@ -20,6 +20,7 @@ internal sealed class AuthorizationScenario : IAsyncDisposable
     private const string RequestMarker = "1";
 
     private readonly WebApplicationFactory<Program> factory;
+    private readonly List<Guid> additionalAccounts = [];
 
     private AuthorizationScenario(
         WebApplicationFactory<Program> factory,
@@ -108,6 +109,30 @@ internal sealed class AuthorizationScenario : IAsyncDisposable
             provisioned.AccountId, memberAccountId);
     }
 
+    public async Task<(Guid MemberId, string Email)> AddDirectoryMemberAsync(bool active)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SalonOSDbContext>();
+        var accountId = Guid.NewGuid();
+        var memberId = Guid.NewGuid();
+        var email = $"directory-{accountId:N}@example.com";
+        db.Accounts.Add(new AccountEntity(accountId, email));
+        db.OrganizationMembers.Add(new OrganizationMemberEntity(OrganizationId, memberId, accountId, active));
+        await db.SaveChangesAsync();
+        additionalAccounts.Add(accountId);
+        return (memberId, email);
+    }
+
+    public async Task GrantBranchAdministrationAsync()
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SalonOSDbContext>();
+        var roleId = await db.RoleAssignments.Where(assignment => assignment.OrganizationId == OrganizationId
+            && assignment.BranchId == BranchAId).Select(assignment => assignment.RoleId).SingleAsync();
+        db.RolePermissions.Add(new RolePermissionEntity(OrganizationId, roleId, PermissionCodes.AdministrationManageAccess));
+        await db.SaveChangesAsync();
+    }
+
     public async ValueTask DisposeAsync()
     {
         AdminClient.Dispose();
@@ -125,7 +150,7 @@ internal sealed class AuthorizationScenario : IAsyncDisposable
         await db.Organizations.Where(x => x.Id == OrganizationId).ExecuteDeleteAsync();
         await db.AccountCredentials.Where(x =>
             x.AccountId == AdminAccountId || x.AccountId == MemberAccountId).ExecuteDeleteAsync();
-        await db.Accounts.Where(x => x.Id == AdminAccountId || x.Id == MemberAccountId).ExecuteDeleteAsync();
+        await db.Accounts.Where(x => x.Id == AdminAccountId || x.Id == MemberAccountId || additionalAccounts.Contains(x.Id)).ExecuteDeleteAsync();
         await factory.DisposeAsync();
     }
 

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using SalonOS.Application.RoleAssignments.ListRoleAssignmentOptions;
 using Microsoft.AspNetCore.Mvc;
 using SalonOS.Api.Contracts.Authorization;
 using SalonOS.Api.Contracts.Common;
@@ -50,6 +51,17 @@ public sealed class RoleAssignmentsController(
             AccountId(), organizationId, assignmentId, expectedVersion,
             HttpContext.TraceIdentifier), cancellationToken);
         return this.ToActionResult(result.Map(RoleAssignmentResponse.From));
+    }
+
+    [HttpGet("role-assignment-options")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyList<AssignmentOptionResponse>>>> RoleAssignmentOptions(
+        Guid organizationId, [FromServices] ListRoleAssignmentOptionsHandler handler, CancellationToken ct)
+    {
+        var actor = AccountId();
+        var result = await handler.HandleAsync(actor, organizationId, ct);
+        return this.ToActionResult(result.Map<IReadOnlyList<AssignmentOptionResponse>>(items =>
+            items.Select(x => new AssignmentOptionResponse(x.MemberId, x.Email,
+                x.Branches.Select(b => new TargetBranchResponse(b.Id, b.Name)).ToArray())).ToArray()));
     }
 
     private Guid AccountId() => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);

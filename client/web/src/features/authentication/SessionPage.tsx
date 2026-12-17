@@ -1,24 +1,22 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense } from 'react'
 import { Alert, Button, CircularProgress, Stack, Typography } from '@mui/material'
-import LogoutRounded from '@mui/icons-material/LogoutRounded'
-import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined'
+import { AppShell } from '../../app/AppShell'
+import { LanguageSwitch } from '../../components/LanguageSwitch'
+import { useLanguage } from '../../hooks/useLanguage'
 import { system } from '../../constants/system'
-import { messages, type Language } from './messages'
+import { messages } from './messages'
 import { useSession } from './useSession'
 import './SessionPage.scss'
 
-const languageKey = 'salonos.language'
 const SignInForm = lazy(() => import('./SignInForm'))
 
 export function SessionPage() {
-  const [language, setLanguage] = useState<Language>(() => localStorage.getItem(languageKey) === 'en' ? 'en' : 'vi')
+  const { language } = useLanguage()
   const labels = messages[language]
   const { state, login, logout, restore } = useSession()
 
-  useEffect(() => {
-    document.documentElement.lang = language
-    localStorage.setItem(languageKey, language)
-  }, [language])
+  if (state.status === 'authenticated') return <AppShell key={state.session.accountId}
+    session={state.session} logout={logout} restore={restore} />
 
   return (
     <main className="session-page">
@@ -32,31 +30,11 @@ export function SessionPage() {
           </div>
         </div>
         <div className="session-content">
-          <div className="session-language" role="group" aria-label={labels.language}>
-            {(['vi', 'en'] as const).map((lang) => (
-              <button key={lang} lang={lang} aria-pressed={lang === language} onClick={() => setLanguage(lang)}>
-                {lang.toUpperCase()}
-              </button>
-            ))}
-          </div>
+          <div className="session-language"><LanguageSwitch /></div>
           {state.status === 'anonymous' && (
             <Suspense fallback={<CircularProgress size="2rem" aria-label={labels.checking} />}>
               <SignInForm labels={labels} login={login} notice={state.notice} />
             </Suspense>
-          )}
-          {state.status === 'authenticated' && (
-            <Stack spacing={3}>
-              <header>
-                <Typography variant="h4" component="h1">{labels.organizations}</Typography>
-                <Typography color="text.secondary">{state.session.email}</Typography>
-              </header>
-              <Stack component="ul" spacing={1.5} className="session-organizations">
-                {state.session.organizations.map(({ id, name }) => (
-                  <li key={id}><StorefrontOutlined color="primary" />{name}</li>
-                ))}
-              </Stack>
-              <Button variant="outlined" startIcon={<LogoutRounded />} onClick={logout}>{labels.signOut}</Button>
-            </Stack>
           )}
           {(state.status === 'checking' || state.status === 'signingOut') && (
             <Stack alignItems="center" spacing={2} role="status">

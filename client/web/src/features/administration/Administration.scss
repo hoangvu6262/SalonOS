@@ -1,0 +1,5 @@
+.admin-assignment { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  align-items: center; gap: 1rem; overflow-wrap: anywhere; }
+.admin-records { list-style: none; padding: 0; margin: 0; }
+.admin-records > li { border-bottom: 1px solid #dce5e1; padding: 1rem; overflow-wrap: anywhere; }
+.admin-permissions { min-width: 0; border: 1px solid #dce5e1; border-radius: .5rem; }

@@ -106,23 +106,6 @@ $mobile: 760px;
   }
 }
 
-.session-organizations {
-  list-style: none;
-  padding: 0;
-  max-height: 45dvh;
-  overflow: auto;
-
-  li {
-    display: flex;
-    gap: .8rem;
-    align-items: center;
-    padding: 1rem;
-    border-radius: .75rem;
-    background: $sage;
-    font-weight: 600;
-  }
-}
-
 @media (max-width: $mobile) {
   .session-panel {
     display: block;
@@ -142,6 +125,6 @@ $mobile: 760px;
     padding: 1.2rem 1.5rem 2rem;
   }
 
-  .session-language { top: 1.6rem; right: 1.25rem; }
+  .session-language { position: static; width: fit-content; margin: 0 0 1rem auto; }
   .session-brand { font-size: 1.3rem; }
 }

@@ -1,13 +1,16 @@
 import { Alert, Button, Stack } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { checkReadiness } from '../../api/health'
-import { serviceStates, startupMessages } from '../../constants/system'
+import { serviceStates } from '../../constants/system'
+import { startup } from '../../constants/messages'
+import { useLanguage } from '../../hooks/useLanguage'
 
 type ServiceState = (typeof serviceStates)[keyof typeof serviceStates]
 const initialRequest = 0
 const nextRequest = 1
 
 export function ServiceStatus() {
+  const startupMessages = startup[useLanguage().language]
   const [state, setState] = useState<ServiceState>(serviceStates.pending)
   const [request, setRequest] = useState(initialRequest)
 
