@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SalonOS.Application.Organizations.ProvisionOrganization;
 using SalonOS.Domain.Organizations;
+using SalonOS.Domain.Authorization;
+using SalonOS.Infrastructure.Persistence.Entities.Authorization;
 using SalonOS.Infrastructure.Persistence.Entities.Organizations;
 
 namespace SalonOS.Infrastructure.Persistence.Organizations;
@@ -30,8 +32,37 @@ public sealed class OrganizationProvisioningStore(SalonOSDbContext db) : IOrgani
         db.Organizations.Add(new OrganizationEntity(organizationId, registration.Name));
         db.Branches.Add(new BranchEntity(organizationId, branchId, registration.BranchName, registration.TimeZone));
         db.OrganizationMembers.Add(new OrganizationMemberEntity(
-            organizationId, memberId, accountId.Value, IsActive: true, IsInitialAdministrator: true));
+            organizationId, memberId, accountId.Value, IsActive: true));
         db.BranchMembers.Add(new BranchMemberEntity(organizationId, branchId, memberId));
+
+        var roleIds = DefaultRoleTemplates.All.ToDictionary(
+            template => template.Code,
+            _ => Guid.NewGuid(),
+            StringComparer.Ordinal);
+        foreach (var template in DefaultRoleTemplates.All)
+        {
+            var roleId = roleIds[template.Code];
+            db.Roles.Add(new RoleEntity(
+                organizationId,
+                roleId,
+                template.DisplayName,
+                template.DisplayName.ToLowerInvariant(),
+                template.Code,
+                IsActive: true,
+                Version: 1));
+            db.RolePermissions.AddRange(template.Permissions.Select(permission =>
+                new RolePermissionEntity(organizationId, roleId, permission)));
+        }
+
+        db.OrganizationFeatures.AddRange(FeatureCodes.AllToggleable.Select(feature =>
+            new OrganizationFeatureEntity(organizationId, feature, IsEnabled: true, Version: 1)));
+        db.RoleAssignments.Add(new RoleAssignmentEntity(
+            organizationId,
+            Guid.NewGuid(),
+            memberId,
+            roleIds[RoleTemplateCodes.Ceo],
+            BranchId: null,
+            Version: 1));
 
         try
         {

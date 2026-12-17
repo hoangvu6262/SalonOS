@@ -7,6 +7,17 @@ using SalonOS.Application.Abstractions.Health;
 using SalonOS.Application.Organizations.ProvisionOrganization;
 using SalonOS.Infrastructure.Persistence;
 using SalonOS.Infrastructure.Persistence.Organizations;
+using SalonOS.Application.Abstractions.Authorization;
+using SalonOS.Application.Authorization;
+using SalonOS.Infrastructure.Persistence.Authorization;
+using SalonOS.Application.Abstractions.Roles;
+using SalonOS.Infrastructure.Persistence.Roles;
+using SalonOS.Application.Abstractions.RoleAssignments;
+using SalonOS.Infrastructure.Persistence.RoleAssignments;
+using SalonOS.Application.Abstractions.Features;
+using SalonOS.Application.Abstractions.PermissionAudit;
+using SalonOS.Infrastructure.Persistence.Features;
+using SalonOS.Infrastructure.Persistence.PermissionAudit;
 
 namespace SalonOS.Infrastructure;
 
@@ -21,6 +32,14 @@ public static class DependencyInjection
         services.AddScoped<ICredentialStore, CredentialStore>();
         services.AddScoped<ISessionStore, SessionStore>();
         services.AddScoped<IOrganizationProvisioningStore, OrganizationProvisioningStore>();
+        services.AddScoped<IAccessSnapshotReader, AccessSnapshotReader>();
+        services.AddScoped<IAccessEvaluator, AccessEvaluator>();
+        services.AddScoped<AuthorizationMutationGuard>();
+        services.AddScoped<IRoleQueryStore, RoleQueryStore>();
+        services.AddScoped<IRoleMutationStore, RoleMutationStore>();
+        services.AddScoped<IRoleAssignmentStore, RoleAssignmentStore>();
+        services.AddScoped<IFeatureStore, FeatureStore>();
+        services.AddScoped<IPermissionAuditReader, PermissionAuditReader>();
         return services;
     }
 }

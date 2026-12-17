@@ -1,16 +1,63 @@
 using SalonOS.Api.Authentication;
 using SalonOS.Api.Configuration;
+using SalonOS.Api.Contracts.Common;
+using SalonOS.Api.Errors;
 using SalonOS.Application.SystemHealth.GetReadiness;
 using SalonOS.Infrastructure;
+using Microsoft.AspNetCore.Mvc;
+using SalonOS.Application.Authorization.GetMyAccess;
+using SalonOS.Application.Authorization.GetPermissionCatalog;
+using SalonOS.Application.Roles.CreateRole;
+using SalonOS.Application.Roles.DisableRole;
+using SalonOS.Application.Roles.ListRoles;
+using SalonOS.Application.Roles.UpdateRole;
+using SalonOS.Application.RoleAssignments.AssignRole;
+using SalonOS.Application.RoleAssignments.ListAssignments;
+using SalonOS.Application.RoleAssignments.RemoveAssignment;
+using SalonOS.Application.Features.ListFeatures;
+using SalonOS.Application.Features.SetFeatureState;
+using SalonOS.Application.PermissionAudit.ListAuditEvents;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString(ApiConstants.DatabaseConnectionName)
     ?? throw new InvalidOperationException(ApiConstants.DatabaseConnectionRequired);
 
+builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+{
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var fieldErrors = context.ModelState
+            .Where(entry => entry.Value?.Errors.Count > 0)
+            .ToDictionary(
+                entry => entry.Key,
+                entry => entry.Value!.Errors.Select(error =>
+                    string.IsNullOrWhiteSpace(error.ErrorMessage) ? "The value is invalid." : error.ErrorMessage)
+                    .ToArray(),
+                StringComparer.Ordinal);
+        return new BadRequestObjectResult(ApiErrorResponse.From(
+            "validation.invalid_request",
+            "The request is invalid.",
+            context.HttpContext.TraceIdentifier,
+            fieldErrors));
+    };
+});
 builder.Services.AddSalonSessions();
 builder.Services.AddScoped<GetReadinessHandler>();
+builder.Services.AddScoped<GetMyAccessHandler>();
+builder.Services.AddScoped<GetPermissionCatalogHandler>();
+builder.Services.AddScoped<ListRolesHandler>();
+builder.Services.AddScoped<CreateRoleHandler>();
+builder.Services.AddScoped<UpdateRoleHandler>();
+builder.Services.AddScoped<DisableRoleHandler>();
+builder.Services.AddScoped<ListAssignmentsHandler>();
+builder.Services.AddScoped<AssignRoleHandler>();
+builder.Services.AddScoped<RemoveAssignmentHandler>();
+builder.Services.AddScoped<ListFeaturesHandler>();
+builder.Services.AddScoped<SetFeatureStateHandler>();
+builder.Services.AddScoped<ListAuditEventsHandler>();
 builder.Services.AddInfrastructure(connectionString);
 
 var app = builder.Build();

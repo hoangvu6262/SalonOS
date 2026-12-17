@@ -20,17 +20,17 @@ Allow an operation only when all of the following conditions hold.
 
 The backend must enforce these checks even for direct API calls and direct URL access. View permission does not automatically grant edit, approval, deletion, or export rights.
 
-## Proposed scopes and permissions for role templates
+## Initial scopes and permissions for role templates
 
-| Role | Default scope | Proposed main permissions |
+| Role | Default scope | Initial main permissions |
 | --- | --- | --- |
 | Owner / CEO | Entire organization | Manage branches, employees, permissions, payroll, statistics, and shared catalogs |
 | Manager | Assigned branches | Approve time records and manage appointments, customers, and expenses as authorized |
 | Staff | Own records and assigned tasks | Record time, view schedules, update tasks, and view customer details needed to provide services |
 
-These templates provide initial settings. Permissions can change independently of role names. “Owner / CEO” is a proposed display name. The final name remains open.
+These templates provide initial settings. Permissions can change independently of role names. CEO is the initial display name and default organization administrator, but authorization never checks that name. A custom organization role with `administration.manage_access` can replace it.
 
-## Proposed permission catalog
+## Initial permission catalog
 
 | Group | Separately controlled actions |
 | --- | --- |
@@ -44,7 +44,7 @@ These templates provide initial settings. Permissions can change independently o
 | Statistics | View reports within scope, export data |
 | Administration | Manage roles, members, branches, and feature settings |
 
-Define who can read shared notifications and configure email connections. Only SalonOS posts to the group in V1. The full permission matrix for the three role templates remains open.
+CEO starts with every V1 permission. Manager has branch appointment/task management, timekeeping approval, customer editing, expense approval, employee viewing, catalog viewing and notification reading, but no Payroll or Administration permissions. Staff can manage own time and assigned tasks, add and view customers, submit and view own expenses, and read catalogs and branch notifications. Later migrations can add stable permission codes.
 
 ## Custom roles
 
@@ -54,7 +54,7 @@ Define who can read shared notifications and configure email connections. Only S
 | Accountant | View expenses, calculate payroll, export reports | Entire organization |
 | Regional Manager | Manage appointments, approve time records | Branches A and B |
 
-For example, Linh is a Manager at branch A1 and Staff at A2. Permissions at A1 do not automatically apply at A2. Decide how to combine roles with overlapping scopes before implementation.
+For example, Linh is a Manager at branch A1 and Staff at A2. Permissions at A1 do not automatically apply at A2. A member has at most one organization role and one role in each branch. The applicable organization and selected-branch roles add their permissions together; explicit denies and role precedence are not supported.
 
 ## Disabling roles
 
@@ -73,4 +73,4 @@ For example, create a Salon Owner role with full administrative rights, move the
 | Remove time approval from a role | Members can no longer approve time records through that role |
 | Disable Payroll Management for the organization | All roles lose access to the feature. Existing data is retained |
 
-The interface should separate **Roles & Permissions** from **Feature Settings**. Permissions take effect only when the feature is enabled. How disabling a feature affects automated tasks remains open.
+The interface should separate **Roles & Permissions** from **Feature Settings**. Permissions take effect only when the feature is enabled. Disabling a business feature blocks its reads and writes while preserving data. How disabling a feature affects automated tasks remains open.

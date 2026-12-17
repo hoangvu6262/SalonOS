@@ -53,9 +53,8 @@ internal sealed class OrganizationMemberConfiguration : IEntityTypeConfiguration
         builder.Property(x => x.Id).HasColumnName("id");
         builder.Property(x => x.AccountId).HasColumnName("account_id");
         builder.Property(x => x.IsActive).HasColumnName("is_active").HasDefaultValue(true);
-        builder.Property(x => x.IsInitialAdministrator).HasColumnName("is_initial_administrator").HasDefaultValue(false);
         builder.HasIndex(x => new { x.OrganizationId, x.AccountId }).IsUnique();
-        builder.HasIndex(x => x.OrganizationId).IsUnique().HasFilter("is_initial_administrator");
+        builder.HasIndex(x => new { x.OrganizationId, x.Id, x.AccountId }).IsUnique();
         builder.HasOne<OrganizationEntity>().WithMany()
             .HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.NoAction);
         builder.HasOne<AccountEntity>().WithMany()

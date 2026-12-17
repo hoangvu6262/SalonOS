@@ -12,7 +12,7 @@ docker compose up -d postgres
 docker compose run --build --rm migrator
 ```
 
-The migrator reads SQL from `database/migrations`. The foundation migration creates only the dedicated `salonos_migrations` schema and the `schema_history` table. The next migration adds organizations, accounts, branches, organization members and branch memberships. The [session migration](migrations/202612161000_create_account_sessions.sql) adds `account_credentials` and `login_sessions` without assigning passwords to existing accounts. See the [provisioning CLI](../server/README.md#provision-an-organization) and [account enrollment](../server/README.md#set-an-account-password).
+The migrator reads SQL from `database/migrations`. The foundation migration creates only the dedicated `salonos_migrations` schema and the `schema_history` table. The next migration adds organizations, accounts, branches, organization members and branch memberships. The [session migration](migrations/202612161000_create_account_sessions.sql) adds `account_credentials` and `login_sessions` without assigning passwords to existing accounts. The [authorization migration](migrations/202612161100_create_scoped_authorization.sql) adds feature and permission catalogs, tenant roles, scoped assignments and permission audit history, then converts each bootstrap administrator to the organization CEO assignment. See the [provisioning CLI](../server/README.md#provision-an-organization) and [account enrollment](../server/README.md#set-an-account-password).
 
 ## Making subsequent changes
 

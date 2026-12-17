@@ -1,0 +1,151 @@
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using SalonOS.Application.Authentication.SetPassword;
+using SalonOS.Application.Organizations.ProvisionOrganization;
+using SalonOS.Domain.Authorization;
+using SalonOS.Infrastructure.Persistence;
+using SalonOS.Infrastructure.Persistence.Entities.Authorization;
+using SalonOS.Infrastructure.Persistence.Entities.Organizations;
+using Xunit;
+
+namespace SalonOS.Infrastructure.Tests.Authorization;
+
+internal sealed class AuthorizationScenario : IAsyncDisposable
+{
+    private const string RequestHeader = "X-SalonOS-Request";
+    private const string RequestMarker = "1";
+
+    private readonly WebApplicationFactory<Program> factory;
+
+    private AuthorizationScenario(
+        WebApplicationFactory<Program> factory,
+        HttpClient adminClient,
+        HttpClient memberClient,
+        Guid organizationId,
+        Guid branchAId,
+        Guid branchBId,
+        Guid unassignedBranchId,
+        Guid adminAccountId,
+        Guid memberAccountId)
+    {
+        this.factory = factory;
+        AdminClient = adminClient;
+        MemberClient = memberClient;
+        OrganizationId = organizationId;
+        BranchAId = branchAId;
+        BranchBId = branchBId;
+        UnassignedBranchId = unassignedBranchId;
+        AdminAccountId = adminAccountId;
+        MemberAccountId = memberAccountId;
+    }
+
+    public HttpClient AdminClient { get; }
+    public HttpClient MemberClient { get; }
+    public Guid OrganizationId { get; }
+    public Guid BranchAId { get; }
+    public Guid BranchBId { get; }
+    public Guid UnassignedBranchId { get; }
+    public Guid AdminAccountId { get; }
+    public Guid MemberAccountId { get; }
+
+    public static async Task<AuthorizationScenario> CreateAsync()
+    {
+        var connection = PostgresFactAttribute.ConnectionString!;
+        var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.UseSetting("ConnectionStrings:SalonOS", connection)
+                .ConfigureServices(services =>
+                    services.AddDataProtection().UseEphemeralDataProtectionProvider()));
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SalonOSDbContext>();
+        var provision = ActivatorUtilities.CreateInstance<ProvisionOrganizationHandler>(scope.ServiceProvider);
+        var passwords = ActivatorUtilities.CreateInstance<SetPasswordHandler>(scope.ServiceProvider);
+        var organizationId = Guid.NewGuid();
+        var adminEmail = $"admin-{Guid.NewGuid():N}@example.com";
+        var memberEmail = $"member-{Guid.NewGuid():N}@example.com";
+        var adminPassword = $"Admin-{Guid.NewGuid():N}";
+        var memberPassword = $"Member-{Guid.NewGuid():N}";
+        var provisioned = await provision.HandleAsync(new(
+            organizationId, "Authorization Salon", "Branch A", "UTC", adminEmail), default);
+
+        var memberAccountId = Guid.NewGuid();
+        var memberId = Guid.NewGuid();
+        var branchBId = Guid.NewGuid();
+        var unassignedBranchId = Guid.NewGuid();
+        db.Accounts.Add(new AccountEntity(memberAccountId, memberEmail));
+        db.OrganizationMembers.Add(new OrganizationMemberEntity(
+            organizationId, memberId, memberAccountId, IsActive: true));
+        db.Branches.AddRange(
+            new BranchEntity(organizationId, branchBId, "Branch B", "UTC"),
+            new BranchEntity(organizationId, unassignedBranchId, "Branch C", "UTC"));
+        db.BranchMembers.AddRange(
+            new BranchMemberEntity(organizationId, provisioned.BranchId, memberId),
+            new BranchMemberEntity(organizationId, branchBId, memberId));
+        var managerRoleId = await db.Roles.Where(role =>
+                role.OrganizationId == organizationId && role.TemplateCode == RoleTemplateCodes.Manager)
+            .Select(role => role.Id).SingleAsync();
+        var staffRoleId = await db.Roles.Where(role =>
+                role.OrganizationId == organizationId && role.TemplateCode == RoleTemplateCodes.Staff)
+            .Select(role => role.Id).SingleAsync();
+        db.RoleAssignments.AddRange(
+            new RoleAssignmentEntity(organizationId, Guid.NewGuid(), memberId,
+                managerRoleId, provisioned.BranchId, Version: 1),
+            new RoleAssignmentEntity(organizationId, Guid.NewGuid(), memberId,
+                staffRoleId, branchBId, Version: 1));
+        await db.SaveChangesAsync();
+        await passwords.HandleAsync(provisioned.AccountId, adminPassword, default);
+        await passwords.HandleAsync(memberAccountId, memberPassword, default);
+
+        var adminClient = CreateClient(factory);
+        var memberClient = CreateClient(factory);
+        await SignInAsync(adminClient, adminEmail, adminPassword);
+        await SignInAsync(memberClient, memberEmail, memberPassword);
+        return new(factory, adminClient, memberClient, organizationId,
+            provisioned.BranchId, branchBId, unassignedBranchId,
+            provisioned.AccountId, memberAccountId);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        AdminClient.Dispose();
+        MemberClient.Dispose();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SalonOSDbContext>();
+        await db.PermissionAuditEvents.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.RoleAssignments.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.RolePermissions.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.Roles.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.OrganizationFeatures.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.BranchMembers.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.OrganizationMembers.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.Branches.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.Organizations.Where(x => x.Id == OrganizationId).ExecuteDeleteAsync();
+        await db.AccountCredentials.Where(x =>
+            x.AccountId == AdminAccountId || x.AccountId == MemberAccountId).ExecuteDeleteAsync();
+        await db.Accounts.Where(x => x.Id == AdminAccountId || x.Id == MemberAccountId).ExecuteDeleteAsync();
+        await factory.DisposeAsync();
+    }
+
+    private static HttpClient CreateClient(WebApplicationFactory<Program> factory)
+    {
+        var client = factory.CreateClient(new()
+        {
+            BaseAddress = new Uri("https://localhost"),
+            HandleCookies = false,
+            AllowAutoRedirect = false
+        });
+        client.DefaultRequestHeaders.Add(RequestHeader, RequestMarker);
+        return client;
+    }
+
+    private static async Task SignInAsync(HttpClient client, string email, string password)
+    {
+        var response = await client.PostAsJsonAsync("/api/auth/login", new { email, password });
+        response.EnsureSuccessStatusCode();
+        var cookie = Assert.Single(response.Headers.GetValues("Set-Cookie")).Split(';')[0];
+        client.DefaultRequestHeaders.Add("Cookie", cookie);
+    }
+}

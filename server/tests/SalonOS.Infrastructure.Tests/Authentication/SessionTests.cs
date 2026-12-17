@@ -61,7 +61,8 @@ public sealed class SessionTests
             var response = await client.GetAsync(Session);
             response.EnsureSuccessStatusCode();
             Assert.True(response.Headers.CacheControl?.NoStore);
-            var data = await response.Content.ReadFromJsonAsync<Snapshot>();
+            var envelope = await response.Content.ReadFromJsonAsync<Envelope<Snapshot>>();
+            var data = envelope!.Data;
             Assert.Equal(email, data!.Email);
             Assert.Equal(expected.Order(), data.Organizations.Select(x => x.Id).Order());
         }
@@ -95,7 +96,9 @@ public sealed class SessionTests
             client.DefaultRequestHeaders.Remove("X-SalonOS-Request");
             Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsync(Logout, null)).StatusCode);
             client.DefaultRequestHeaders.Add("X-SalonOS-Request", "1");
-            Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsync(Logout, null)).StatusCode);
+            var logout = await client.PostAsync(Logout, null);
+            Assert.Equal(HttpStatusCode.OK, logout.StatusCode);
+            Assert.True((await logout.Content.ReadFromJsonAsync<Envelope<object?>>())!.Success);
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(Session)).StatusCode);
             Assert.NotEqual(rotated, await SignIn());
             await db.Database.ExecuteSqlInterpolatedAsync($"""
@@ -114,6 +117,11 @@ public sealed class SessionTests
         }
         finally
         {
+            await db.PermissionAuditEvents.Where(x => ids.Contains(x.OrganizationId)).ExecuteDeleteAsync();
+            await db.RoleAssignments.Where(x => ids.Contains(x.OrganizationId)).ExecuteDeleteAsync();
+            await db.RolePermissions.Where(x => ids.Contains(x.OrganizationId)).ExecuteDeleteAsync();
+            await db.Roles.Where(x => ids.Contains(x.OrganizationId)).ExecuteDeleteAsync();
+            await db.OrganizationFeatures.Where(x => ids.Contains(x.OrganizationId)).ExecuteDeleteAsync();
             await db.BranchMembers.Where(m => ids.Contains(m.OrganizationId)).ExecuteDeleteAsync();
             await db.OrganizationMembers.Where(m => ids.Contains(m.OrganizationId)).ExecuteDeleteAsync();
             await db.Branches.Where(b => ids.Contains(b.OrganizationId)).ExecuteDeleteAsync();
@@ -124,4 +132,5 @@ public sealed class SessionTests
 
     private sealed record Snapshot(string Email, Organization[] Organizations);
     private sealed record Organization(Guid Id);
+    private sealed record Envelope<T>(bool Success, T Data);
 }

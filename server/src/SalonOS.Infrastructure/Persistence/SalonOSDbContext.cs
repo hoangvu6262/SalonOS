@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SalonOS.Infrastructure.Persistence.Entities.Authentication;
 using SalonOS.Infrastructure.Persistence.Entities.Organizations;
+using SalonOS.Infrastructure.Persistence.Entities.Authorization;
 
 namespace SalonOS.Infrastructure.Persistence;
 
@@ -13,6 +14,13 @@ public sealed class SalonOSDbContext(DbContextOptions<SalonOSDbContext> options)
     public DbSet<BranchEntity> Branches => Set<BranchEntity>();
     public DbSet<OrganizationMemberEntity> OrganizationMembers => Set<OrganizationMemberEntity>();
     public DbSet<BranchMemberEntity> BranchMembers => Set<BranchMemberEntity>();
+    public DbSet<FeatureEntity> Features => Set<FeatureEntity>();
+    public DbSet<PermissionEntity> Permissions => Set<PermissionEntity>();
+    public DbSet<OrganizationFeatureEntity> OrganizationFeatures => Set<OrganizationFeatureEntity>();
+    public DbSet<RoleEntity> Roles => Set<RoleEntity>();
+    public DbSet<RolePermissionEntity> RolePermissions => Set<RolePermissionEntity>();
+    public DbSet<RoleAssignmentEntity> RoleAssignments => Set<RoleAssignmentEntity>();
+    public DbSet<PermissionAuditEventEntity> PermissionAuditEvents => Set<PermissionAuditEventEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SalonOSDbContext).Assembly);
