@@ -15,7 +15,10 @@ SalonOS supports multiple independent businesses and branches across nail, hair,
 
 ## Required frontend conventions
 
-- Use React; shared components belong directly in `client/web/src/components`, shared utilities in `client/web/src/utils`. Keep feature-only code inside its feature.
+- Use React. Give each shared component its own folder at `client/web/src/components/<Component>/`. Put feature components in `src/features/<feature>/components/<Component>/` and feature pages in `src/features/<feature>/pages/<Page>/`. Keep shared utilities in `src/utils`.
+- Keep frontend API modules together in `src/api`, React hooks in `src/hooks`, and English/Vietnamese resources in `src/locales`, grouped by feature or responsibility.
+- Keep page, shell and shared SCSS in `src/assets/scss`. Component-specific SCSS may live in the component's folder.
+- Use `@/` for imports across frontend directories. It maps to `client/web/src` in both TypeScript and Vite. Keep the mappings in sync. See [Frontend directory layout](docs/tech/frontend/directory-layout.md).
 - Every input form must use React Hook Form with Zod validation through zodResolver. Do not implement parallel handwritten form state/validation instead.
 - Use MUI, Axios, FullCalendar and regular SCSS. Do not use CSS Modules or `.module.scss`.
 - Use one shared Axios client. Backend remains authoritative for validation, authorization and scheduling conflicts.

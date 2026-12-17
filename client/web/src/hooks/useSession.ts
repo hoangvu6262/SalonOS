@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { HttpStatusCode, isAxiosError } from 'axios'
-import { sessionApi, type Credentials, type Session } from './sessionApi'
+import { sessionApi, type Session } from '@/api/session'
+import type { Credentials } from '@/features/authentication/schemas/signIn'
 
 type State =
   | { status: 'checking' | 'unavailable' | 'signingOut' | 'logoutFailed' }

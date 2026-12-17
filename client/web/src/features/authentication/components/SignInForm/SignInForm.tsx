@@ -2,14 +2,15 @@ import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { HttpStatusCode, isAxiosError } from 'axios'
-import { Alert, Button, IconButton, InputAdornment, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Button, IconButton, InputAdornment, Stack, Typography } from '@mui/material'
 import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded'
 import LockOutlined from '@mui/icons-material/LockOutlined'
 import MailOutlineRounded from '@mui/icons-material/MailOutlineRounded'
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined'
 import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined'
-import type { Labels } from './messages'
-import { signInSchema, type Credentials } from './sessionApi'
+import { InputField } from '@/components/InputField/InputField'
+import type { Labels } from '@/locales/authentication'
+import { signInSchema, type Credentials } from '@/features/authentication/schemas/signIn'
 
 type Props = {
   labels: Labels
@@ -46,20 +47,15 @@ export default function SignInForm({ labels, login, notice }: Props) {
       {(failure || notice) && (
         <Alert severity={failure ? 'error' : 'info'}>{failure ? labels[failure] : notice && labels[notice]}</Alert>
       )}
-      <Stack spacing={1}>
-        <label htmlFor="email">{labels.email}</label>
-        <TextField {...email} id="email" inputRef={emailRef} type="email" autoComplete="username"
-          placeholder={labels.emailHint} error={!!errors.email} helperText={errors.email && labels.invalidEmail}
-          slotProps={{ input: {
+      <InputField {...email} label={labels.email} size="medium" id="email" inputRef={emailRef} type="email" autoComplete="username"
+        placeholder={labels.emailHint} error={!!errors.email} helperText={errors.email && labels.invalidEmail}
+        slotProps={{ input: {
             startAdornment: <InputAdornment position="start"><MailOutlineRounded fontSize="small" /></InputAdornment>,
-          } }} />
-      </Stack>
-      <Stack spacing={1}>
-        <label htmlFor="password">{labels.password}</label>
-        <TextField {...password} id="password" inputRef={passwordRef} type={visible ? 'text' : 'password'}
-          autoComplete="current-password" placeholder={labels.passwordHint} error={!!errors.password}
-          helperText={errors.password && labels.requiredPassword}
-          slotProps={{ input: {
+        } }} />
+      <InputField {...password} label={labels.password} size="medium" id="password" inputRef={passwordRef} type={visible ? 'text' : 'password'}
+        autoComplete="current-password" placeholder={labels.passwordHint} error={!!errors.password}
+        helperText={errors.password && labels.requiredPassword}
+        slotProps={{ input: {
             startAdornment: <InputAdornment position="start"><LockOutlined fontSize="small" /></InputAdornment>,
             endAdornment: (
               <InputAdornment position="end">
@@ -68,8 +64,7 @@ export default function SignInForm({ labels, login, notice }: Props) {
                 </IconButton>
               </InputAdornment>
             ),
-          } }} />
-      </Stack>
+        } }} />
       <Button type="submit" variant="contained" disableElevation disabled={isSubmitting} endIcon={<ArrowForwardRounded />}>
         {isSubmitting ? labels.signingIn : labels.signIn}
       </Button>

@@ -1,13 +1,6 @@
-import { z } from 'zod'
-import { apiClient } from '../../api/client'
-import type { ApiResponse } from '../../api/response'
-
-export const signInSchema = z.object({
-  email: z.string().trim().pipe(z.email()),
-  password: z.string().min(1),
-})
-
-export type Credentials = z.infer<typeof signInSchema>
+import { apiClient } from '@/api/client'
+import type { ApiResponse } from '@/api/response'
+import type { Credentials } from '@/features/authentication/schemas/signIn'
 
 export type Session = {
   accountId: string

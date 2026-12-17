@@ -1,4 +1,4 @@
-@use '../styles/tokens' as tokens;
+@use '@/assets/scss/tokens' as tokens;
 
 .startup-page {
   padding-block: tokens.$page-padding-block;

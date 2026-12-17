@@ -4,7 +4,7 @@
 
 The user requested the TempoDesk layout with `client/web`, `server/src`, `server/tests`, `server/tools`, `database`, and `docker`. The backend follows Clean Architecture in a modular monolith. Api, Application, Domain, Infrastructure, and Worker have separate responsibilities. Each layer organizes code by feature and use case.
 
-SalonOS places shared components and utilities directly in `client/web/src/components` and `client/web/src/utils`. Avoid `shared/` and `ui/components/` for these folders. The SalonOS rules below take precedence over TempoDesk examples.
+SalonOS gives every shared component its own directory under `client/web/src/components`. Shared utilities live in `client/web/src/utils`. The SalonOS rules below take precedence over TempoDesk examples.
 
 The actual TempoDesk directories and README were reviewed on December 15, 2026. The application foundation is in place. Add business features and the DocumentProcessing project only when implementing their behavior.
 
@@ -40,29 +40,26 @@ Avoid copying Jira, workspace modules, or other TempoDesk-specific features into
 | app/ | Bootstrap, providers, shell |
 | routes/ | Route definitions and guards |
 | config/ | Reading and validating public environment settings |
-| api/ | Shared Axios instance and HTTP error normalization |
-| components/ | Components shared across features, including input and form wrappers as needed |
+| api/ | Shared Axios instance, response contracts and API modules grouped by responsibility |
+| components/<Component>/ | One folder per shared component |
 | utils/ | Shared utilities, independent of the UI where possible |
-| hooks/ | Shared hooks |
+| hooks/ | All React hooks, including feature hooks |
 | constants/ | Shared constants, codes, limits, and static settings |
 | types/ | Shared data types |
 | theme/ | MUI Theme |
-| styles/ | Global SCSS, tokens, and mixins |
-| assets/ | Static assets |
-| features/<feature>/pages/ | Feature pages |
-| features/<feature>/components/ | Feature-specific components |
+| assets/scss/ | Page and shell SCSS, shared styles and tokens |
+| assets/images/ | Images and illustration assets |
+| locales/ | English and Vietnamese resources grouped by feature or responsibility |
+| features/<feature>/pages/<Page>/ | One folder per feature page |
+| features/<feature>/components/<Component>/ | One folder per feature component |
 | features/<feature>/utils/ | Feature-specific utilities |
-| features/<feature>/api/ | Feature API functions and DTO mappings using the shared Axios client |
 | features/<feature>/schemas/ | Zod schemas for forms |
-| features/<feature>/hooks/ | Feature-specific hooks |
 | features/<feature>/constants/ | Static business values and settings for the feature |
 | features/<feature>/types/ | Feature-specific types |
 
 Example features include appointments, employees, customers, attendance, payroll, expenses, roles, and notifications. Avoid organizing code by CEO, Manager, or Staff because custom roles must reuse the same features.
 
-Place shared components and utilities in their respective folders under `src`. Keep feature-specific code inside its feature. Reuse suitable shared code without duplicating it in a feature. See the [coding conventions](coding-conventions.md) for reuse checks and rules for forms and constants.
-
-Place SCSS alongside components or pages where appropriate. Compiled CSS remains global. Avoid `.module.scss` files.
+Use `@/` for imports across directories. Keep feature UI, schemas and business utilities within the feature. Group HTTP calls, hooks and translations in the directories listed above. Keep component-specific SCSS with that component and page SCSS under `assets/scss`. See the [Frontend directory layout](frontend/directory-layout.md) and [coding conventions](coding-conventions.md).
 
 ## Backend dependency direction
 

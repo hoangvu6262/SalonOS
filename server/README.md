@@ -59,3 +59,12 @@ See [database verification](../database/README.md#verify-organization-storage) a
 After selecting an organization and optional branch, call `GET /api/v1/organizations/{organizationId}/access`. The response lists current enabled features, effective permissions and source assignments. Role, assignment, feature and permission-audit administration APIs live under the same organization-scoped V1 route. They read the actor from the verified session and never accept an account ID from the request body.
 
 Application use cases must call the shared access evaluator with the actual organization, branch, feature, permission and resource owner. The API response is suitable for hiding unavailable interface elements, but it is not proof of authorization; every operation rechecks PostgreSQL state. Role, assignment and feature mutations use expected versions, serialize administrator-affecting writes and write their audit event in the same transaction.
+
+### Workspace and assignment reads
+
+Both routes use the `/api/v1/organizations/{organizationId}` prefix and the common response envelope.
+
+| Route | Response and access |
+| --- | --- |
+| `GET /my-branches` | Returns branch ID, name and time zone for links to the current active member. An organization role alone does not add branches. |
+| `GET /role-assignment-options` | Returns active member IDs, emails and eligible branches. Requires organization-scope `administration.manage_access`. Members without roles or branches remain eligible for organization assignments. |

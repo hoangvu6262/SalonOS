@@ -1,4 +1,6 @@
 using SalonOS.Api.Authentication;
+using SalonOS.Application.RoleAssignments.ListRoleAssignmentOptions;
+using SalonOS.Application.Authorization.ListMyBranches;
 using SalonOS.Api.Configuration;
 using SalonOS.Api.Contracts.Common;
 using SalonOS.Api.Errors;
@@ -47,6 +49,8 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 builder.Services.AddSalonSessions();
 builder.Services.AddScoped<GetReadinessHandler>();
 builder.Services.AddScoped<GetMyAccessHandler>();
+builder.Services.AddScoped<ListRoleAssignmentOptionsHandler>();
+builder.Services.AddScoped<ListMyBranchesHandler>();
 builder.Services.AddScoped<GetPermissionCatalogHandler>();
 builder.Services.AddScoped<ListRolesHandler>();
 builder.Services.AddScoped<CreateRoleHandler>();

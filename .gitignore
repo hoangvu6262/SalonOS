@@ -3,6 +3,8 @@
 **/bin/
 **/obj/
 artifacts/
+/.playwright-mcp/
+/.superpowers/
 .cache/
 .env
 .env.*

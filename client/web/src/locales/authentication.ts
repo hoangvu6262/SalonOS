@@ -1,3 +1,5 @@
+import type { Language } from '@/locales/languages'
+
 export const messages = {
   vi: {
     language: 'Ngôn ngữ',
@@ -53,5 +55,4 @@ export const messages = {
   },
 } as const
 
-export type Language = keyof typeof messages
 export type Labels = (typeof messages)[Language]

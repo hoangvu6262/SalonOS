@@ -1,4 +1,4 @@
-@use '../../styles/tokens' as tokens;
+@use '@/assets/scss/tokens' as tokens;
 
 $ink: #153e35;
 $muted: #64756f;
@@ -28,7 +28,7 @@ $mobile: 760px;
 }
 
 .session-art {
-  background: $cream url('./studio.svg') center bottom / 100% auto no-repeat;
+  background: $cream url('@/assets/images/studio.svg') center bottom / 100% auto no-repeat;
   padding: 2.4rem;
 }
 
@@ -82,45 +82,6 @@ $mobile: 760px;
   position: absolute;
   right: 2rem;
   top: 1.8rem;
-  display: flex;
-  padding: .2rem;
-  border-radius: 2rem;
-  background: $sage;
-
-  button {
-    font: inherit;
-    font-size: .8rem;
-    font-weight: 600;
-    padding: .35rem .72rem;
-    color: $muted;
-    border: 0;
-    border-radius: inherit;
-    background: transparent;
-    cursor: pointer;
-
-    &[aria-pressed='true'] {
-      color: $ink;
-      background: white;
-      box-shadow: 0 1px .3rem #153e3526;
-    }
-  }
-}
-
-.session-organizations {
-  list-style: none;
-  padding: 0;
-  max-height: 45dvh;
-  overflow: auto;
-
-  li {
-    display: flex;
-    gap: .8rem;
-    align-items: center;
-    padding: 1rem;
-    border-radius: .75rem;
-    background: $sage;
-    font-weight: 600;
-  }
 }
 
 @media (max-width: $mobile) {
@@ -142,6 +103,6 @@ $mobile: 760px;
     padding: 1.2rem 1.5rem 2rem;
   }
 
-  .session-language { top: 1.6rem; right: 1.25rem; }
+  .session-language { position: static; width: fit-content; margin: 0 0 1rem auto; }
   .session-brand { font-size: 1.3rem; }
 }

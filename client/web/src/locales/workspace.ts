@@ -1,0 +1,16 @@
+export const workspaceMessages = {
+  en: { organization: 'Organization', branch: 'Branch', pickOrg: 'Choose an organization',
+    pickBranch: 'Choose a branch', emptyBranches: 'You have no assigned branches.',
+    overview: 'Overview', roles: 'Roles & permissions', assignments: 'Role assignments',
+    features: 'Features', navigation: 'Workspace navigation', menu: 'Menu', account: 'Account',
+    loading: 'Loading access…', error: 'Could not load this workspace.',
+    retry: 'Try again', signOut: 'Sign out', actions: 'Available actions',
+    noActions: 'You have no available actions in this scope.' },
+  vi: { organization: 'Doanh nghiệp', branch: 'Chi nhánh', pickOrg: 'Chọn doanh nghiệp',
+    pickBranch: 'Chọn chi nhánh', emptyBranches: 'Bạn chưa được phân vào chi nhánh nào.',
+    overview: 'Tổng quan', roles: 'Vai trò và quyền', assignments: 'Phân quyền',
+    features: 'Tính năng', navigation: 'Điều hướng không gian làm việc', menu: 'Menu', account: 'Tài khoản',
+    loading: 'Đang tải quyền truy cập…', error: 'Không thể tải không gian làm việc này.',
+    retry: 'Thử lại', signOut: 'Đăng xuất', actions: 'Thao tác được phép',
+    noActions: 'Bạn chưa có thao tác nào trong phạm vi này.' },
+} as const

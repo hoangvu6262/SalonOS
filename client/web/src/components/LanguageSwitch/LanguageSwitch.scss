@@ -1,0 +1,45 @@
+$track-color: #edf4ef;
+$option-color: #4e635b;
+$active-color: #153e35;
+$focus-color: #176b59;
+$pill-radius: 999px;
+
+.language-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: .125rem;
+  padding: .1875rem;
+  border-radius: $pill-radius;
+  background: $track-color;
+}
+
+.language-switch__option {
+  flex: 1 0 auto;
+  min-height: 2.25rem;
+  padding: .375rem .75rem;
+  border: 0;
+  border-radius: $pill-radius;
+  background: transparent;
+  color: $option-color;
+  font: inherit;
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    color: $active-color;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $focus-color;
+    outline-offset: -2px;
+  }
+
+  &[aria-pressed='true'] {
+    background: #fff;
+    color: $active-color;
+    box-shadow: 0 1px .25rem #153e3526;
+  }
+}

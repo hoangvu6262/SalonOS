@@ -1,0 +1,103 @@
+
+@use '@/assets/scss/tokens' as tokens;
+
+$sidebar-width: 14rem;
+$workspace-background: #f4f7f6;
+$workspace-ink: #203b36;
+$workspace-primary: #176b59;
+$workspace-selected: #e4f2eb;
+
+.app-shell { display: flex; min-height: 100dvh; }
+.app-shell__drawer { width: $sidebar-width; flex-shrink: 0; }
+.app-shell__main { flex: 1; min-width: 0; color: $workspace-ink; background: $workspace-background; }
+
+.app-shell__nav {
+  box-sizing: border-box;
+  width: $sidebar-width;
+  padding: 1.125rem .875rem;
+
+  a {
+    border-radius: .5rem;
+    padding: .625rem .75rem;
+    color: $workspace-ink;
+    font-weight: 500;
+    font-size: .9rem;
+    margin-block-end: .25rem;
+  }
+
+  a[aria-current='page'] { background: $workspace-selected; color: $workspace-primary; font-weight: 700; }
+}
+
+.app-shell__brand {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  padding: .125rem .625rem 1rem;
+  color: $workspace-primary;
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -.055em;
+}
+
+.app-shell__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem 1rem;
+  flex-wrap: wrap;
+  padding: .625rem clamp(.75rem, 2vw, 1.5rem);
+  border-bottom: 1px solid tokens.$card-border-color;
+  background: white;
+}
+
+.app-shell__scope,
+.app-shell__account {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app-shell__account { margin-inline-start: auto; }
+.app-shell__separator { color: #879e95; }
+.app-shell__header .app-shell__avatar {
+  width: 2rem;
+  height: 2rem;
+  background: $workspace-selected;
+  color: $workspace-primary;
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+.app-shell__email { padding: .375rem 1rem; max-width: 17rem; overflow-wrap: anywhere; }
+.app-shell__body { padding: clamp(1rem, 2vw, 1.75rem); max-width: 88rem; overflow-wrap: anywhere; }
+.app-shell__main .app-shell__title { font-size: 1.625rem; font-weight: 700; letter-spacing: -.025em; }
+.app-shell__main .app-shell__subtitle { margin-block-end: .75rem; font-size: .875rem; font-weight: 600; }
+
+.app-shell__overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: .875rem;
+}
+
+.app-shell__overview .app-shell__capability { border-color: tokens.$card-border-color; padding: 1rem; min-width: 0; }
+
+.app-shell__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+  margin: .625rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  li { max-width: 100%; }
+  .MuiChip-root { max-width: 100%; min-height: 1.5rem; height: auto; background: $workspace-background; color: $workspace-ink; }
+  .MuiChip-label { white-space: normal; overflow-wrap: anywhere; }
+}
+
+@media (max-width: 599px) {
+  .app-shell__scope { flex: 1 1 100%; }
+  .app-shell__scope .shared-field--compact { flex: 1 1 0; }
+}
