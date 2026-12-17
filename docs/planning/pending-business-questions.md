@@ -1,17 +1,24 @@
-# SOS-101 follow-up register
+# Salon business follow-up register
 
-[Discovery record](../superpowers/specs/2026-12-16-sos-101-design.md) · [Open decisions](open-decisions.md)
+[SOS-101 discovery record](../superpowers/specs/2026-12-16-sos-101-design.md) · [SOS-106 rulebook](../business/booking-and-payroll-rulebook.md) · [Open decisions](open-decisions.md)
 
-Recorded December 16, 2026. The roles below are suggested contacts. Review each item at the indicated ticket before relying on its outcome. Closing discovery does not approve the outstanding rules.
+Q01–Q07 were recorded on December 16, 2026. SOS-106 reviewed those entries and added Q08–Q14 on December 17, 2026. The responsible roles identify who should provide or confirm the decision. Review each item before its first affected ticket relies on the outcome. When the salon confirms a rule, record who approved it, the date, the decision's scope and a link to the supporting evidence.
 
-| ID | Input needed | Suggested contact | Review point |
-| --- | --- | --- | --- |
-| Q01 | How staff block and reopen time on each platform after assignment, reassignment or cancellation | Branch manager | [SOS-405](../sprints/sprint-04/SOS-405.md) |
-| Q02 | Whether overbooking is allowed, who can approve it and what limits apply | Salon owner | [SOS-106](../sprints/sprint-01/SOS-106.md) before scheduling |
-| Q03 | What to do when mail and service settings both lack a duration | Branch manager | [SOS-301](../sprints/sprint-03/SOS-301.md) |
-| Q04 | Redacted rescheduling and cancellation emails for all four platforms | Mailbox administrator | [SOS-205](../sprints/sprint-02/SOS-205.md) and [SOS-306](../sprints/sprint-03/SOS-306.md) |
-| Q05 | MINIMO and Nailbook creation samples, plus original redacted mail for both PDF examples | Mailbox administrator | [SOS-306](../sprints/sprint-03/SOS-306.md) |
-| Q06 | Payroll workbook, commission rules, pay periods, allowances and worked examples | Payroll lead | [SOS-106](../sprints/sprint-01/SOS-106.md) before SOS-501 |
-| Q07 | Approved reporting periods, currencies, points, vouchers, discounts, fees, rounding, filters and expected totals | Salon owner and finance lead | [SOS-503](../sprints/sprint-05/SOS-503.md) before report sign-off |
+| ID | Status | Decision or evidence needed | Responsible role | First affected ticket and review trigger |
+| --- | --- | --- | --- | --- |
+| Q01 | Open | Confirm how staff block and reopen time on each provider after assignment, reassignment or cancellation. | Branch manager | [SOS-405](../sprints/sprint-04/SOS-405.md), before specifying manual availability steps and acknowledgements. |
+| Q02 | Open | Confirm whether overbooking is permitted, who can approve it, what limits apply and what reason must be recorded. | Salon owner | [SOS-302](../sprints/sprint-03/SOS-302.md), before specifying scheduling exceptions. |
+| Q03 | Open | Confirm the expected outcome when booking mail and service settings both lack duration. Specify who resolves it and whether a request may reserve capacity while waiting. | Branch manager | [SOS-301](../sprints/sprint-03/SOS-301.md), before defining duration fallback and eligibility rules. |
+| Q04 | Open | Provide redacted rescheduling and cancellation emails for all four booking providers. | Mailbox administrator | [SOS-205](../sprints/sprint-02/SOS-205.md), before using the messages to validate mailbox source rules. Recheck parsing in [SOS-306](../sprints/sprint-03/SOS-306.md). |
+| Q05 | Open | Provide MINIMO and Nailbook creation samples, plus original redacted mail for both PDF examples. | Mailbox administrator | [SOS-306](../sprints/sprint-03/SOS-306.md), before validating creation templates. |
+| Q06 | Open | Supply the payroll code list and historical rate terms. Provide redacted full-time and part-time worked cases with approved totals, including a mid-period change. Confirm period boundaries, qualifying time, overtime, commission basis, allowances, currency, rounding and missing-rate behavior. | Payroll lead | [SOS-201](../sprints/sprint-02/SOS-201.md), before finalizing code fields and effective terms. Calculations and worked totals require approval before [SOS-501](../sprints/sprint-05/SOS-501.md). |
+| Q07 | Open | Confirm reporting periods, currencies, points, vouchers, discounts, fees, rounding and filters. Supply a dataset with approved totals. | Salon owner and finance lead | [SOS-503](../sprints/sprint-05/SOS-503.md), before implementing metrics and signing off report totals. |
+| Q08 | Open | Identify any shared chairs, rooms or equipment that constrain availability, with capacity and service eligibility by branch. | Branch manager | [SOS-301](../sprints/sprint-03/SOS-301.md), before modeling shared resources. |
+| Q09 | Open | Confirm the branch work date for shifts crossing midnight, whether multiple shifts per day are allowed, and who may submit or approve a correction. | Branch manager | [SOS-401](../sprints/sprint-04/SOS-401.md), before fixing work-date, recording and correction rules. |
+| Q10 | Open | Confirm whether branches can share customer profiles and histories, who can see them after reassignment, and how conflicting phone or email matches across branches are reviewed. | Salon owner | [SOS-204](../sprints/sprint-02/SOS-204.md), before implementing scoped search and contact matching. |
+| Q11 | Open | Confirm whether approved completed work can be reopened, who may do so, and what approval or audit evidence is required. | Salon owner | [SOS-305](../sprints/sprint-03/SOS-305.md), before defining exceptions to the work review lifecycle. |
+| Q12 | Open | Confirm who may correct or reverse approved attendance or expenses, which totals change and what reason and review history must be retained. | Salon owner | [SOS-401](../sprints/sprint-04/SOS-401.md), before defining approved attendance corrections. Carry the separate expense decision into [SOS-402](../sprints/sprint-04/SOS-402.md) and the review implications into [SOS-403](../sprints/sprint-04/SOS-403.md). |
+| Q13 | Open | Approve an event-by-channel recipient matrix. Include reassignment recipients, shared history access and which customer fields may be sent or displayed. | Salon owner or delegated operations owner | [SOS-404](../sprints/sprint-04/SOS-404.md), before setting notification defaults and history scope. |
+| Q14 | Open | Confirm the interval, recipient and escalation timing for overdue assignment, review or conflict reminders. | Salon owner or delegated operations owner | [SOS-406](../sprints/sprint-04/SOS-406.md), before configuring the reminder and escalation workflow. |
 
-Keep advanced reporting in V1. Use the [sample amounts](../tech/integrations/email-parsing.md) only for parsing tests. Resolve Q06 and Q07 against actual salon examples before accepting financial results.
+Advanced reporting remains in V1. The [provider sample amounts](../tech/integrations/email-parsing.md) are inputs for parsing checks. Resolve Q06 and Q07 against actual salon examples before accepting payroll or reporting results.
