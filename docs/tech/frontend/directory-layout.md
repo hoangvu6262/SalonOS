@@ -10,7 +10,7 @@ Paths below are relative to `client/web/src`.
 | `features/<feature>/schemas/` | Zod schemas for feature forms. | `features/authentication/schemas/signIn.ts` |
 | `features/<feature>/types/` and `utils/` | Types and utilities owned by one feature. | `features/access/utils/capabilities.ts` |
 | `app/components/`, `app/pages/`, `app/providers/` | Application shell, system pages and app-level providers. Give each its own folder. | `app/components/AppShell/AppShell.tsx` |
-| `assets/scss/` | Page and shell SCSS, shared styles and tokens. | `assets/scss/SessionPage.scss` |
+| `assets/scss/` | Page and shell SCSS, shared styles and `_variables.scss` for shared Sass variables. | `assets/scss/SessionPage.scss` |
 | `assets/images/` | Image files imported by pages or styles. | `assets/images/studio.svg` |
 | `api/` | All HTTP calls and API contracts, grouped by feature or responsibility. Reuse the Axios instance in `api/client.ts`. | `api/administration.ts` |
 | `hooks/` | All React hooks. Name feature hooks for their responsibility. | `hooks/useSession.ts` |
@@ -28,6 +28,10 @@ import { useSession } from '@/hooks/useSession'
 import { messages } from '@/locales/authentication'
 import '@/assets/scss/SessionPage.scss'
 ```
+
+## Shared SCSS variables
+
+Import shared colors, spacing and breakpoints with `@use '@/assets/scss/variables' as vars;`. Use `vars.$color-border` for shared surface borders. Keep variables used by a single page or component in that stylesheet.
 
 ## When adding a form or page
 

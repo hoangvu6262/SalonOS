@@ -1,8 +1,6 @@
-@use '@/assets/scss/tokens' as tokens;
+@use '@/assets/scss/variables' as vars;
 
-$ink: #153e35;
 $muted: #64756f;
-$sage: #edf4ef;
 $cream: #f3ede1;
 $mobile: 760px;
 
@@ -11,8 +9,8 @@ $mobile: 760px;
   display: grid;
   place-items: center;
   padding: 1rem clamp(1rem, 4vw, 4rem);
-  background: linear-gradient(115deg, $sage, #f8f7f3);
-  color: $ink;
+  background: linear-gradient(115deg, vars.$color-hover, #f8f7f3);
+  color: vars.$color-ink;
 }
 
 .session-panel {
@@ -20,8 +18,8 @@ $mobile: 760px;
   min-height: 39rem;
   display: grid;
   grid-template-columns: 45% minmax(0, 1fr);
-  background: white;
-  border: 1px solid tokens.$card-border-color;
+  background: vars.$color-surface;
+  border: 1px solid vars.$color-border;
   border-radius: 1.75rem;
   box-shadow: 0 1.5rem 5rem #153e3512;
   overflow: hidden;

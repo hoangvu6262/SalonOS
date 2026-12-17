@@ -1,7 +1,5 @@
+@use '@/assets/scss/variables' as vars;
 
-@use '@/assets/scss/tokens' as tokens;
-
-$border: tokens.$card-border-color;
 $heading-background: #f9fbfa;
 $secondary-ink: #526860;
 
@@ -16,7 +14,7 @@ $secondary-ink: #526860;
 .admin-heading .MuiButton-root,
 .admin-sheet .MuiButton-root { text-transform: none; font-weight: 650; }
 
-.admin-sheet { background: #fff; padding: 1.125rem; border: 1px solid $border; border-radius: .75rem; }
+.admin-sheet { background: vars.$color-surface; padding: 1.125rem; border: 1px solid vars.$color-border; border-radius: .75rem; }
 .admin-sheet--table { padding: 0; overflow: hidden; }
 .admin-sheet .MuiFormLabel-root { font-size: .8125rem; font-weight: 600; }
 
@@ -29,13 +27,13 @@ $secondary-ink: #526860;
 .admin-form__buttons { justify-content: flex-end; flex-wrap: wrap; }
 .admin-records { list-style: none; margin: 0; }
 .admin-records > li { padding: .75rem 1rem; overflow-wrap: anywhere; }
-.admin-records > li + li { border-top: 1px solid $border; }
+.admin-records > li + li { border-top: 1px solid vars.$color-border; }
 .admin-permissions {
   margin-inline: 0;
   padding: .375rem 0 .625rem;
   min-width: 0;
   border: 0;
-  border-bottom: 1px solid $border;
+  border-bottom: 1px solid vars.$color-border;
 
   legend { font-weight: 650; }
   .MuiFormControlLabel-root { margin-inline: 0 1rem; vertical-align: top; }
@@ -52,7 +50,7 @@ $secondary-ink: #526860;
   overflow-wrap: anywhere;
 }
 
-.admin-assignment + .admin-assignment { border-top: 1px solid $border; }
+.admin-assignment + .admin-assignment { border-top: 1px solid vars.$color-border; }
 .admin-assignment--header { background: $heading-background; color: $secondary-ink; font-weight: 650; }
 .admin-assignment__member { font-weight: 650; }
 .admin-assignment__label { display: none; }
@@ -69,10 +67,10 @@ $secondary-ink: #526860;
 
 .admin-feature:first-child { padding-top: 0; }
 .admin-feature:last-child { padding-bottom: 0; }
-.admin-feature + .admin-feature { border-top: 1px solid $border; }
+.admin-feature + .admin-feature { border-top: 1px solid vars.$color-border; }
 .admin-feature__state { display: flex; align-items: center; gap: .5rem; }
 
-@media (max-width: 599px) {
+@media (max-width: vars.$breakpoint-compact) {
   .admin-assignment--header { display: none; }
   .admin-assignment { grid-template-columns: minmax(0, 1fr) 2rem; align-items: start; }
   .admin-assignment [role='cell']:not(.admin-assignment__more) { grid-column: 1; }

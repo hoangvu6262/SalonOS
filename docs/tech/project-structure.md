@@ -47,7 +47,7 @@ Avoid copying Jira, workspace modules, or other TempoDesk-specific features into
 | constants/ | Shared constants, codes, limits, and static settings |
 | types/ | Shared data types |
 | theme/ | MUI Theme |
-| assets/scss/ | Page and shell SCSS, shared styles and tokens |
+| assets/scss/ | Page and shell SCSS, shared styles and `_variables.scss` |
 | assets/images/ | Images and illustration assets |
 | locales/ | English and Vietnamese resources grouped by feature or responsibility |
 | features/<feature>/pages/<Page>/ | One folder per feature page |

@@ -1,7 +1,6 @@
-$track-color: #edf4ef;
+@use '@/assets/scss/variables' as vars;
+
 $option-color: #4e635b;
-$active-color: #153e35;
-$focus-color: #176b59;
 $pill-radius: 999px;
 
 .language-switch {
@@ -10,7 +9,7 @@ $pill-radius: 999px;
   gap: .125rem;
   padding: .1875rem;
   border-radius: $pill-radius;
-  background: $track-color;
+  background: vars.$color-hover;
 }
 
 .language-switch__option {
@@ -29,17 +28,17 @@ $pill-radius: 999px;
   cursor: pointer;
 
   &:hover {
-    color: $active-color;
+    color: vars.$color-ink;
   }
 
   &:focus-visible {
-    outline: 2px solid $focus-color;
+    outline: 2px solid vars.$color-primary;
     outline-offset: -2px;
   }
 
   &[aria-pressed='true'] {
-    background: #fff;
-    color: $active-color;
+    background: vars.$color-surface;
+    color: vars.$color-ink;
     box-shadow: 0 1px .25rem #153e3526;
   }
 }

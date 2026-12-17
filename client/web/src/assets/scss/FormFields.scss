@@ -1,9 +1,4 @@
-@use '@/assets/scss/tokens' as tokens;
-
-$field-focus: #176b59;
-$field-ink: #203b36;
-$field-hover: #edf4ef;
-$field-selected: #e4f2eb;
+@use '@/assets/scss/variables' as vars;
 
 .shared-field {
   display: flex;
@@ -12,24 +7,24 @@ $field-selected: #e4f2eb;
   min-width: 0;
 
   > .MuiFormLabel-root { font-size: .875rem; font-weight: 600; }
-  > .MuiFormLabel-root:not(.Mui-error) { color: $field-ink; }
-  .MuiOutlinedInput-notchedOutline { border-color: tokens.$card-border-color; }
+  > .MuiFormLabel-root:not(.Mui-error) { color: vars.$color-text; }
+  .MuiOutlinedInput-notchedOutline { border-color: vars.$color-border; }
   .MuiOutlinedInput-root:not(.Mui-error) { border-radius: .5rem; }
   .MuiOutlinedInput-root:hover:not(.Mui-disabled, .Mui-error) .MuiOutlinedInput-notchedOutline {
-    border-color: $field-focus;
+    border-color: vars.$color-primary;
   }
 }
 
 .shared-field--compact {
   max-width: min(18rem, 100%);
 
-  .MuiOutlinedInput-root { color: $field-ink; font-size: .875rem; }
+  .MuiOutlinedInput-root { color: vars.$color-text; font-size: .875rem; }
   .MuiSelect-select { padding: .375rem 1.75rem .375rem .625rem; }
   .MuiOutlinedInput-root:not(.Mui-focused, :hover) .MuiOutlinedInput-notchedOutline { border-color: transparent; }
 }
 
 .shared-field-menu {
-  border: 1px solid tokens.$card-border-color;
+  border: 1px solid vars.$color-border;
   border-radius: .625rem;
 
   .MuiMenu-list { padding: .25rem; }
@@ -37,11 +32,11 @@ $field-selected: #e4f2eb;
   .MuiMenuItem-root {
     border-radius: .375rem;
     font-size: .875rem;
-    color: $field-ink;
+    color: vars.$color-text;
     white-space: normal;
     overflow-wrap: anywhere;
 
-    &:hover, &.Mui-focusVisible { background: $field-hover; }
-    &.Mui-selected, &.Mui-selected:hover { background: $field-selected; color: $field-focus; }
+    &:hover, &.Mui-focusVisible { background: vars.$color-hover; }
+    &.Mui-selected, &.Mui-selected:hover { background: vars.$color-selected; color: vars.$color-primary; }
   }
 }
