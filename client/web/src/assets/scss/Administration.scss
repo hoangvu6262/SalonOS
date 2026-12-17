@@ -1,8 +1,5 @@
 @use '@/assets/scss/variables' as vars;
 
-$heading-background: #f9fbfa;
-$secondary-ink: #526860;
-
 .admin-heading {
     display: flex;
     align-items: center;
@@ -14,55 +11,6 @@ $secondary-ink: #526860;
         text-transform: none;
         font-weight: 650;
     }
-}
-
-.admin-table-surface {
-    width: 100%;
-    min-width: 0;
-    overflow: hidden;
-    border-color: vars.$color-border;
-}
-
-.admin-table {
-    width: 100%;
-
-    .MuiTableCell-root {
-        color: vars.$color-text;
-        border-color: vars.$color-border;
-        padding: 0.625rem clamp(0.75rem, 1.5vw, 1.25rem);
-        overflow-wrap: anywhere;
-    }
-
-    .MuiTableCell-head {
-        background: $heading-background;
-        color: $secondary-ink;
-        font-size: 0.8125rem;
-        font-weight: 700;
-    }
-
-    .MuiTableCell-body[scope='row'] {
-        font-weight: 650;
-    }
-
-    .MuiTableBody-root tr:last-child > * {
-        border-bottom: 0;
-    }
-
-    .admin-table__actions {
-        width: 1%;
-        white-space: nowrap;
-    }
-}
-
-.admin-table__mobile-label {
-    display: none;
-}
-
-.admin-row-actions {
-    display: inline-flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 0.25rem;
 }
 
 .admin-form__fields {
@@ -89,53 +37,5 @@ $secondary-ink: #526860;
 
     .MuiFormControlLabel-label {
         font-size: 0.875rem;
-    }
-}
-
-@media (max-width: vars.$breakpoint-compact) {
-    .admin-table,
-    .admin-table .MuiTableBody-root {
-        display: block;
-    }
-
-    .admin-table .MuiTableHead-root {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-    }
-
-    .admin-table .MuiTableBody-root .MuiTableRow-root {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        align-items: start;
-        gap: 0.25rem 0.5rem;
-        padding: 0.625rem 0.75rem;
-
-        & + .MuiTableRow-root {
-            border-top: 1px solid vars.$color-border;
-        }
-    }
-
-    .admin-table .MuiTableCell-body {
-        grid-column: 1;
-        border: 0;
-        padding: 0.125rem 0;
-    }
-
-    .admin-table .admin-table__actions {
-        grid-column: 2;
-        grid-row: 1;
-        width: auto;
-    }
-
-    .admin-table__mobile-label {
-        display: inline;
-        margin-inline-end: 0.5rem;
-        color: $secondary-ink;
-        font-size: 0.8125rem;
-        font-weight: 600;
     }
 }

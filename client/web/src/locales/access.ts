@@ -31,6 +31,7 @@ export const labels: Record<string, Bilingual> = {
     'payroll.view_organization': { vi: 'Xem lương doanh nghiệp', en: 'View organization pay' },
     'payroll.calculate': { vi: 'Tính lương', en: 'Calculate payroll' },
     'payroll.approve': { vi: 'Duyệt lương', en: 'Approve payroll' },
+    'payroll.manage_codes': { vi: 'Quản lý mã lương', en: 'Manage payroll codes' },
     'payroll.export': { vi: 'Xuất bảng lương', en: 'Export payroll' },
     'customers.view': { vi: 'Xem khách hàng', en: 'View customers' },
     'customers.add': { vi: 'Thêm khách hàng', en: 'Add customers' },

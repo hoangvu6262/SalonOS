@@ -37,3 +37,7 @@ npx.cmd playwright test
 ```
 
 Playwright starts Vite on port 3105 and supplies deterministic API responses, including delayed branch reads and version conflicts. PostgreSQL integration tests separately exercise authorization and the production API contracts.
+
+## Payroll codes
+
+Open `/#payroll-codes` with an organization-scope `payroll.manage_codes` grant and Payroll enabled. The page reuses the shared table, modal and form fields. Search active and retired codes, create a code, edit its description, append a later-dated rate, review history or retire the code. An appended rate leaves existing employee assignments unchanged. The catalog starts empty.

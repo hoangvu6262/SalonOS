@@ -4,6 +4,8 @@ using SalonOS.Application.Abstractions.Authentication;
 using SalonOS.Infrastructure.Authentication;
 using SalonOS.Infrastructure.Persistence.Authentication;
 using SalonOS.Application.Abstractions.Health;
+using SalonOS.Application.Abstractions.PayrollCodes;
+using SalonOS.Infrastructure.Persistence.PayrollCodes;
 using SalonOS.Application.Organizations.ProvisionOrganization;
 using SalonOS.Infrastructure.Persistence;
 using SalonOS.Infrastructure.Persistence.Organizations;
@@ -38,6 +40,7 @@ public static class DependencyInjection
         services.AddScoped<IMyBranchesReader, MyBranchesReader>();
         services.AddScoped<AuthorizationMutationGuard>();
         services.AddScoped<IRoleQueryStore, RoleQueryStore>();
+        services.AddScoped<IPayrollCodeStore, PayrollCodeStore>();
         services.AddScoped<IRoleMutationStore, RoleMutationStore>();
         services.AddScoped<IRoleAssignmentStore, RoleAssignmentStore>();
         services.AddScoped<IFeatureStore, FeatureStore>();

@@ -1,4 +1,11 @@
 using SalonOS.Api.Authentication;
+using SalonOS.Application.PayrollCodes;
+using SalonOS.Application.PayrollCodes.ListPayrollCodes;
+using SalonOS.Application.PayrollCodes.ReadPayrollRateHistory;
+using SalonOS.Application.PayrollCodes.CreatePayrollCode;
+using SalonOS.Application.PayrollCodes.UpdatePayrollCode;
+using SalonOS.Application.PayrollCodes.AddPayrollRateRevision;
+using SalonOS.Application.PayrollCodes.RetirePayrollCode;
 using SalonOS.Application.RoleAssignments.ListRoleAssignmentOptions;
 using SalonOS.Application.Authorization.ListMyBranches;
 using SalonOS.Api.Configuration;
@@ -62,6 +69,13 @@ builder.Services.AddScoped<RemoveAssignmentHandler>();
 builder.Services.AddScoped<ListFeaturesHandler>();
 builder.Services.AddScoped<SetFeatureStateHandler>();
 builder.Services.AddScoped<ListAuditEventsHandler>();
+builder.Services.AddScoped<PayrollCodeAccess>();
+builder.Services.AddScoped<ListPayrollCodesHandler>();
+builder.Services.AddScoped<ReadPayrollRateHistoryHandler>();
+builder.Services.AddScoped<CreatePayrollCodeHandler>();
+builder.Services.AddScoped<UpdatePayrollCodeHandler>();
+builder.Services.AddScoped<AddPayrollRateRevisionHandler>();
+builder.Services.AddScoped<RetirePayrollCodeHandler>();
 builder.Services.AddInfrastructure(connectionString);
 
 var app = builder.Build();

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Chip, Stack, Switch, Tooltip, Typography } from '@mui/material'
 import LockOutlined from '@mui/icons-material/LockOutlined'
-import { AdminTable } from '@/features/administration/components/AdminTable/AdminTable'
+import { AdminTable } from '@/components/AdminTable/AdminTable'
 import { useScopedRead } from '@/hooks/useScopedRead'
 import type { AdminProps } from '@/features/administration/types/AdminProps'
 import { labels } from '@/locales/access'
