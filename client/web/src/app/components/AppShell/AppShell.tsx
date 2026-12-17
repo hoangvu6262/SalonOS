@@ -8,6 +8,7 @@ import {
     IconButton,
     List,
     ListItemButton,
+    ListItemIcon,
     Menu,
     MenuItem,
     Paper,
@@ -22,6 +23,10 @@ import { HttpStatusCode, isAxiosError } from 'axios'
 import { z } from 'zod'
 import { LanguageSwitch } from '@/components/LanguageSwitch/LanguageSwitch'
 import MenuRounded from '@mui/icons-material/MenuRounded'
+import DashboardOutlined from '@mui/icons-material/DashboardOutlined'
+import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined'
+import GroupOutlined from '@mui/icons-material/GroupOutlined'
+import TuneRounded from '@mui/icons-material/TuneRounded'
 import { SalonBrand } from '@/components/SalonBrand/SalonBrand'
 import { SelectField } from '@/components/SelectField/SelectField'
 import { access, branches, type Access } from '@/api/access'
@@ -122,7 +127,7 @@ export function AppShell(props: ShellProps) {
                 {identity}
             </header>
             <div className="app-shell__body">
-                <Typography component="h1" variant="h4">
+                <Typography className="app-shell__page-heading" component="h1" variant="h4">
                     {copy.pickOrg}
                 </Typography>
             </div>
@@ -198,6 +203,10 @@ function OrganizationWorkspace({
         return () => window.removeEventListener('hashchange', sync)
     }, [])
     const page = permitted(hash, org)
+    const scrollRegion = useRef<HTMLDivElement>(null)
+    useEffect(() => {
+        scrollRegion.current?.scrollTo({ top: 0, left: 0 })
+    }, [page, branchKey])
     useEffect(() => {
         if (org && hash && hash !== page) window.location.replace(page)
     }, [org, hash, page])
@@ -205,10 +214,10 @@ function OrganizationWorkspace({
     const desktop = useMediaQuery(theme.breakpoints.up('md'))
     const [drawerOpen, setDrawerOpen] = useState(false)
     const links = [
-        { hash: routes.overview, name: copy.overview, shown: true },
-        { hash: routes.roles, name: copy.roles, shown: can(org, grants.roles) },
-        { hash: routes.assignments, name: copy.assignments, shown: can(org, grants.roles) },
-        { hash: routes.features, name: copy.features, shown: can(org, grants.features) },
+        { hash: routes.overview, name: copy.overview, Icon: DashboardOutlined, shown: true },
+        { hash: routes.roles, name: copy.roles, Icon: AdminPanelSettingsOutlined, shown: can(org, grants.roles) },
+        { hash: routes.assignments, name: copy.assignments, Icon: GroupOutlined, shown: can(org, grants.roles) },
+        { hash: routes.features, name: copy.features, Icon: TuneRounded, shown: can(org, grants.features) },
     ]
     const adminProps = org && {
         organizationId: orgId,
@@ -227,7 +236,7 @@ function OrganizationWorkspace({
             >
                 <nav className="app-shell__nav" aria-label={copy.navigation}>
                     <SalonBrand className="app-shell__brand" />
-                    <List>
+                    <List disablePadding>
                         {links
                             .filter(link => link.shown)
                             .map(link => (
@@ -241,7 +250,10 @@ function OrganizationWorkspace({
                                         setDrawerOpen(false)
                                     }}
                                 >
-                                    {link.name}
+                                    <ListItemIcon>
+                                        <link.Icon fontSize="small" />
+                                    </ListItemIcon>
+                                    <span>{link.name}</span>
                                 </ListItemButton>
                             ))}
                     </List>
@@ -277,7 +289,7 @@ function OrganizationWorkspace({
                     </div>
                     {identity}
                 </header>
-                <div className="app-shell__body">
+                <div className="app-shell__body" ref={scrollRegion}>
                     {Boolean(failure) && (
                         <Alert severity="warning" action={<Button onClick={refresh}>{copy.retry}</Button>}>
                             {copy.error}
@@ -369,9 +381,11 @@ function Overview({
     const groups = Object.entries(available(org, branch))
     return (
         <Stack spacing={2}>
-            <Typography className="app-shell__title" component="h1">
-                {copy.overview}
-            </Typography>
+            <header className="app-shell__page-heading">
+                <Typography className="app-shell__title" component="h1">
+                    {copy.overview}
+                </Typography>
+            </header>
             {prompt && <Alert severity="info">{prompt}</Alert>}
             {branchPending ? (
                 <Typography role="status">{copy.loading}</Typography>

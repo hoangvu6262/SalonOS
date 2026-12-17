@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react'
-import { Paper, Stack, Switch, Typography } from '@mui/material'
+import { Chip, Stack, Switch, Tooltip, Typography } from '@mui/material'
+import LockOutlined from '@mui/icons-material/LockOutlined'
+import { AdminTable } from '@/features/administration/components/AdminTable/AdminTable'
 import { useScopedRead } from '@/hooks/useScopedRead'
 import type { AdminProps } from '@/features/administration/types/AdminProps'
 import { labels } from '@/locales/access'
@@ -31,7 +33,7 @@ export function FeaturesPage(props: AdminProps) {
         )
     return (
         <Stack spacing={2}>
-            <header className="admin-heading">
+            <header className="admin-heading app-shell__page-heading">
                 <div>
                     <Typography className="app-shell__title" component="h1">
                         {t('features')}
@@ -49,17 +51,30 @@ export function FeaturesPage(props: AdminProps) {
                     write.reset()
                 }}
             />
-            <Paper variant="outlined" className="admin-sheet">
-                {state.data.map(item => (
-                    <div className="admin-feature" key={item.code}>
-                        <Typography component="span" fontWeight={600}>
-                            {name(item)}
-                        </Typography>
-                        <div className="admin-feature__state">
-                            <Typography variant="body2" color="text.secondary">
-                                {t(item.isToggleable ? (item.isEnabled ? 'enabled' : 'off') : 'alwaysOn')}
-                            </Typography>
-                            {item.isToggleable && (
+            <AdminTable
+                label={t('features')}
+                rows={state.data}
+                rowKey={item => item.code}
+                columns={[
+                    { key: 'feature', label: t('features'), render: name },
+                    {
+                        key: 'status',
+                        label: t('status'),
+                        render: item => (
+                            <Chip
+                                size="small"
+                                variant="outlined"
+                                color={item.isEnabled ? 'success' : 'default'}
+                                label={t(item.isToggleable ? (item.isEnabled ? 'enabled' : 'off') : 'alwaysOn')}
+                            />
+                        ),
+                    },
+                    {
+                        key: 'actions',
+                        label: t('rowActions'),
+                        actions: true,
+                        render: item =>
+                            item.isToggleable ? (
                                 <Switch
                                     size="small"
                                     checked={item.isEnabled}
@@ -67,11 +82,14 @@ export function FeaturesPage(props: AdminProps) {
                                     disabled={reloading || write.pending || !!write.reloadRequired}
                                     onChange={() => (item.isEnabled ? setDisabling(item) : void change(item, true))}
                                 />
-                            )}
-                        </div>
-                    </div>
-                ))}
-            </Paper>
+                            ) : (
+                                <Tooltip title={t('alwaysOn')}>
+                                    <LockOutlined color="disabled" fontSize="small" aria-hidden="true" />
+                                </Tooltip>
+                            ),
+                    },
+                ]}
+            />
             <ConfirmationDialog
                 open={!!disabling}
                 title={t('disableFeature')}

@@ -1,4 +1,6 @@
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material'
+import { useId } from 'react'
+import { Button, Typography } from '@mui/material'
+import { Modal } from '@/components/Modal/Modal'
 import { useAdminCopy } from '@/hooks/useAdminCopy'
 
 type ConfirmationProps = {
@@ -12,23 +14,35 @@ type ConfirmationProps = {
 }
 export function ConfirmationDialog(props: ConfirmationProps) {
     const { t } = useAdminCopy()
+    const descriptionId = useId()
     return (
-        <Dialog
+        <Modal
             open={props.open}
-            onClose={props.pending ? undefined : props.onCancel}
-            aria-labelledby="confirmation-title"
-            aria-describedby="confirmation-body"
+            title={props.title}
+            closeLabel={t('close')}
+            onClose={props.onCancel}
+            busy={props.pending}
+            descriptionId={descriptionId}
+            actions={
+                <>
+                    <Button autoFocus disabled={props.pending} onClick={props.onCancel}>
+                        {t('cancel')}
+                    </Button>
+                    <Button
+                        variant="contained"
+                        disableElevation
+                        color="error"
+                        disabled={props.pending}
+                        onClick={props.onConfirm}
+                    >
+                        {props.confirmLabel ?? t('confirm')}
+                    </Button>
+                </>
+            }
         >
-            <DialogTitle id="confirmation-title">{props.title}</DialogTitle>
-            <DialogContent id="confirmation-body">{props.description}</DialogContent>
-            <DialogActions>
-                <Button autoFocus disabled={props.pending} onClick={props.onCancel}>
-                    {t('cancel')}
-                </Button>
-                <Button color="error" disabled={props.pending} onClick={props.onConfirm}>
-                    {props.confirmLabel ?? t('confirm')}
-                </Button>
-            </DialogActions>
-        </Dialog>
+            <Typography component="p" id={descriptionId}>
+                {props.description}
+            </Typography>
+        </Modal>
     )
 }

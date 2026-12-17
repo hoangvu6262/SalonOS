@@ -1,11 +1,15 @@
 import { useCallback, useState } from 'react'
 import { Button, Chip, Stack, Typography } from '@mui/material'
 import AddRounded from '@mui/icons-material/AddRounded'
+import BlockRounded from '@mui/icons-material/BlockRounded'
+import EditOutlined from '@mui/icons-material/EditOutlined'
 import type { AdminProps } from '@/features/administration/types/AdminProps'
 import { useScopedRead } from '@/hooks/useScopedRead'
 import { AdminLoading, AdminReadFailure, WriteError } from '@/features/administration/components/AdminState/AdminState'
 import { catalog, disableRole, roles, type Role } from '@/api/administration'
 import { ConfirmationDialog } from '@/features/administration/components/ConfirmationDialog/ConfirmationDialog'
+import { AdminTable } from '@/features/administration/components/AdminTable/AdminTable'
+import { RowAction } from '@/features/administration/components/RowAction/RowAction'
 import { RoleEditor } from '@/features/administration/components/RoleEditor/RoleEditor'
 import { useAdminCopy } from '@/hooks/useAdminCopy'
 import { useAdminWrite } from '@/hooks/useAdminWrite'
@@ -30,27 +34,25 @@ export function RolesPage(props: AdminProps) {
         item.isActive && item.permissions.every(code => organizationAccess.permissions.includes(code))
     return (
         <Stack spacing={2}>
-            <header className="admin-heading">
+            <header className="admin-heading app-shell__page-heading">
                 <div>
                     <Typography className="app-shell__title" component="h1">
-                        {t(editing ? (role ? 'editRoleTitle' : 'createRole') : 'roles')}
+                        {t('roles')}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                        {editing ? organizationName : t('roleIntro').replace('{organization}', organizationName)}
+                        {t('roleIntro').replace('{organization}', organizationName)}
                     </Typography>
                 </div>
-                {!editing && (
-                    <Button
-                        variant="contained"
-                        disableElevation
-                        startIcon={<AddRounded />}
-                        onClick={() => setEditing('new')}
-                    >
-                        {t('createRole')}
-                    </Button>
-                )}
+                <Button
+                    variant="contained"
+                    disableElevation
+                    startIcon={<AddRounded />}
+                    onClick={() => setEditing('new')}
+                >
+                    {t('createRole')}
+                </Button>
             </header>
-            {editing && (
+            {editing && (editing === 'new' || role) && (
                 <RoleEditor
                     reloading={reloading}
                     key={editing}
@@ -70,27 +72,51 @@ export function RolesPage(props: AdminProps) {
                 }}
             />
             {!items.length && <Typography>{t('noRoles')}</Typography>}
-            {!editing && !!items.length && (
-                <ul className="admin-sheet admin-sheet--table admin-records">
-                    {items.map(item => (
-                        <li key={item.id}>
-                            <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center">
-                                <Typography fontWeight="medium">{item.name}</Typography>
-                                <Chip size="small" label={t(item.isActive ? 'active' : 'disabled')} />
-                                {canEdit(item) && <Button onClick={() => setEditing(item.id)}>{t('editRole')}</Button>}
-                                {item.isActive && (
-                                    <Button
-                                        color="error"
-                                        disabled={reloading || write.pending || !!write.reloadRequired}
-                                        onClick={() => setDisabling(item)}
-                                    >
-                                        {t('disableRole')}
-                                    </Button>
-                                )}
-                            </Stack>
-                        </li>
-                    ))}
-                </ul>
+            {!!items.length && (
+                <AdminTable
+                    label={t('roles')}
+                    rows={items}
+                    rowKey={item => item.id}
+                    columns={[
+                        { key: 'role', label: t('roleLabel'), render: item => item.name },
+                        {
+                            key: 'status',
+                            label: t('status'),
+                            render: item => (
+                                <Chip
+                                    size="small"
+                                    color={item.isActive ? 'success' : 'default'}
+                                    variant="outlined"
+                                    label={t(item.isActive ? 'active' : 'disabled')}
+                                />
+                            ),
+                        },
+                        {
+                            key: 'actions',
+                            label: t('rowActions'),
+                            actions: true,
+                            render: item => (
+                                <div className="admin-row-actions">
+                                    {canEdit(item) && (
+                                        <RowAction label={t('editRole')} onClick={() => setEditing(item.id)}>
+                                            <EditOutlined fontSize="small" />
+                                        </RowAction>
+                                    )}
+                                    {item.isActive && (
+                                        <RowAction
+                                            label={t('disableRole')}
+                                            destructive
+                                            disabled={reloading || write.pending || !!write.reloadRequired}
+                                            onClick={() => setDisabling(item)}
+                                        >
+                                            <BlockRounded fontSize="small" />
+                                        </RowAction>
+                                    )}
+                                </div>
+                            ),
+                        },
+                    ]}
+                />
             )}
             <ConfirmationDialog
                 open={!!disabling}

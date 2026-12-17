@@ -1,0 +1,48 @@
+@use '@/assets/scss/variables' as vars;
+
+.salon-modal__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 1rem 1.5rem;
+    color: vars.$color-ink;
+
+    .MuiDialogTitle-root {
+        padding: 0;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+}
+
+.salon-modal__header-actions {
+    display: flex;
+    align-items: center;
+    margin-inline-start: auto;
+    gap: 0.5rem;
+}
+
+.salon-modal .salon-modal__content {
+    min-height: 0;
+    padding: 1.25rem 1.5rem;
+}
+
+.salon-modal .salon-modal__footer {
+    flex-wrap: wrap;
+    padding: 0.875rem 1.5rem;
+    background: vars.$color-background;
+
+    .MuiButton-root {
+        text-transform: none;
+        font-weight: 650;
+    }
+}
+
+@media (max-width: vars.$breakpoint-compact) {
+    .salon-modal .salon-modal__content,
+    .salon-modal .salon-modal__footer,
+    .salon-modal__header {
+        padding-inline: 1rem;
+    }
+}

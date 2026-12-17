@@ -1,8 +1,11 @@
+import { useId } from 'react'
 import { Alert, Button, Stack } from '@mui/material'
 import { SelectField, type SelectOption } from '@/components/SelectField/SelectField'
 import { Controller, useForm, useWatch, type Control } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { LanguageSwitch } from '@/components/LanguageSwitch/LanguageSwitch'
+import { Modal } from '@/components/Modal/Modal'
 import type { AdminProps } from '@/features/administration/types/AdminProps'
 import { assign, type Assignment, type Role, type Target } from '@/api/administration'
 import { WriteError } from '@/features/administration/components/AdminState/AdminState'
@@ -99,6 +102,7 @@ export function AssignmentEditor({
             ? t('organization')
             : member?.branches.find(branch => branch.id === branchId)?.name
     const write = useAdminWrite(props)
+    const formId = useId()
     const submit = form.handleSubmit(values => {
         if (reloading || write.reloadRequired) return
         const targetBranch = values.scope === scopes.organization ? null : values.branchId
@@ -112,61 +116,74 @@ export function AssignmentEditor({
         )
     })
     return (
-        <Stack className="admin-sheet" component="form" onSubmit={submit} spacing={2} noValidate>
-            <AssignmentSelect
-                name="memberId"
-                control={form.control}
-                label={t('member')}
-                entries={targets.map(target => ({ id: target.memberId, name: target.email }))}
-                onChange={id => form.reset({ ...empty, memberId: id })}
-            />
-            <div className="admin-form__fields">
+        <Modal
+            open
+            title={t('assignRole')}
+            closeLabel={t('close')}
+            onClose={onClose}
+            busy={write.pending}
+            size="wide"
+            headerActions={<LanguageSwitch />}
+            actions={
+                <>
+                    <Button type="button" onClick={onClose} disabled={write.pending}>
+                        {t('cancel')}
+                    </Button>
+                    <Button
+                        type="submit"
+                        form={formId}
+                        variant="contained"
+                        disableElevation
+                        disabled={reloading || write.pending || !!write.reloadRequired}
+                    >
+                        {t(current ? 'replaceRole' : 'save')}
+                    </Button>
+                </>
+            }
+        >
+            <Stack id={formId} component="form" onSubmit={submit} spacing={2} noValidate>
                 <AssignmentSelect
-                    name="scope"
+                    name="memberId"
                     control={form.control}
-                    label={t('scope')}
-                    entries={[
-                        { id: scopes.organization, name: t('organization') },
-                        ...(member?.branches.length ? [{ id: scopes.branch, name: t('branch') }] : []),
-                    ]}
+                    label={t('member')}
+                    entries={targets.map(target => ({ id: target.memberId, name: target.email }))}
+                    onChange={id => form.reset({ ...empty, memberId: id })}
                 />
-                {scope === scopes.branch && (
+                <div className="admin-form__fields">
                     <AssignmentSelect
-                        name="branchId"
+                        name="scope"
                         control={form.control}
-                        label={t('memberBranch')}
-                        entries={member?.branches ?? []}
+                        label={t('scope')}
+                        entries={[
+                            { id: scopes.organization, name: t('organization') },
+                            ...(member?.branches.length ? [{ id: scopes.branch, name: t('branch') }] : []),
+                        ]}
                     />
+                    {scope === scopes.branch && (
+                        <AssignmentSelect
+                            name="branchId"
+                            control={form.control}
+                            label={t('memberBranch')}
+                            entries={member?.branches ?? []}
+                        />
+                    )}
+                </div>
+                <AssignmentSelect name="roleId" control={form.control} label={t('newRole')} entries={eligible} />
+                {member && scopeLabel && newRole && (
+                    <Alert severity="info">
+                        {member.email} · {scopeLabel} · {previous ? previous.name + ' → ' : ''}
+                        {newRole.name}
+                    </Alert>
                 )}
-            </div>
-            <AssignmentSelect name="roleId" control={form.control} label={t('newRole')} entries={eligible} />
-            {member && scopeLabel && newRole && (
-                <Alert severity="info">
-                    {member.email} · {scopeLabel} · {previous ? previous.name + ' → ' : ''}
-                    {newRole.name}
-                </Alert>
-            )}
-            <WriteError
-                code={write.error}
-                reload={!!write.reloadRequired}
-                onReload={() => {
-                    reload()
-                    write.reset()
-                }}
-            />
-            <Stack className="admin-form__buttons" direction="row" gap={1}>
-                <Button type="button" onClick={onClose}>
-                    {t('cancel')}
-                </Button>
-                <Button
-                    type="submit"
-                    variant="contained"
-                    disableElevation
-                    disabled={reloading || write.pending || !!write.reloadRequired}
-                >
-                    {t(current ? 'replaceRole' : 'save')}
-                </Button>
+                <WriteError
+                    code={write.error}
+                    reload={!!write.reloadRequired}
+                    onReload={() => {
+                        reload()
+                        write.reset()
+                    }}
+                />
             </Stack>
-        </Stack>
+        </Modal>
     )
 }

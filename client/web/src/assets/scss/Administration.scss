@@ -9,27 +9,60 @@ $secondary-ink: #526860;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 0.75rem 1rem;
+
+    .MuiButton-root {
+        text-transform: none;
+        font-weight: 650;
+    }
 }
 
-.admin-heading .MuiButton-root,
-.admin-sheet .MuiButton-root {
-    text-transform: none;
-    font-weight: 650;
-}
-
-.admin-sheet {
-    background: vars.$color-surface;
-    padding: 1.125rem;
-    border: 1px solid vars.$color-border;
-    border-radius: 0.75rem;
-}
-.admin-sheet--table {
-    padding: 0;
+.admin-table-surface {
+    width: 100%;
+    min-width: 0;
     overflow: hidden;
+    border-color: vars.$color-border;
 }
-.admin-sheet .MuiFormLabel-root {
-    font-size: 0.8125rem;
-    font-weight: 600;
+
+.admin-table {
+    width: 100%;
+
+    .MuiTableCell-root {
+        color: vars.$color-text;
+        border-color: vars.$color-border;
+        padding: 0.625rem clamp(0.75rem, 1.5vw, 1.25rem);
+        overflow-wrap: anywhere;
+    }
+
+    .MuiTableCell-head {
+        background: $heading-background;
+        color: $secondary-ink;
+        font-size: 0.8125rem;
+        font-weight: 700;
+    }
+
+    .MuiTableCell-body[scope='row'] {
+        font-weight: 650;
+    }
+
+    .MuiTableBody-root tr:last-child > * {
+        border-bottom: 0;
+    }
+
+    .admin-table__actions {
+        width: 1%;
+        white-space: nowrap;
+    }
+}
+
+.admin-table__mobile-label {
+    display: none;
+}
+
+.admin-row-actions {
+    display: inline-flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.25rem;
 }
 
 .admin-form__fields {
@@ -38,21 +71,6 @@ $secondary-ink: #526860;
     gap: 0.75rem;
 }
 
-.admin-form__buttons {
-    justify-content: flex-end;
-    flex-wrap: wrap;
-}
-.admin-records {
-    list-style: none;
-    margin: 0;
-}
-.admin-records > li {
-    padding: 0.75rem 1rem;
-    overflow-wrap: anywhere;
-}
-.admin-records > li + li {
-    border-top: 1px solid vars.$color-border;
-}
 .admin-permissions {
     margin-inline: 0;
     padding: 0.375rem 0 0.625rem;
@@ -63,84 +81,61 @@ $secondary-ink: #526860;
     legend {
         font-weight: 650;
     }
+
     .MuiFormControlLabel-root {
         margin-inline: 0 1rem;
         vertical-align: top;
     }
+
     .MuiFormControlLabel-label {
         font-size: 0.875rem;
     }
 }
 
-.admin-assignment {
-    display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, 1fr) 2rem;
-    align-items: center;
-    gap: 0.625rem;
-    padding: 0.625rem 1rem;
-    font-size: 0.875rem;
-    overflow-wrap: anywhere;
-}
-
-.admin-assignment + .admin-assignment {
-    border-top: 1px solid vars.$color-border;
-}
-.admin-assignment--header {
-    background: $heading-background;
-    color: $secondary-ink;
-    font-weight: 650;
-}
-.admin-assignment__member {
-    font-weight: 650;
-}
-.admin-assignment__label {
-    display: none;
-}
-
-.admin-feature {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    padding-block: 0.75rem;
-    min-height: 3rem;
-}
-
-.admin-feature:first-child {
-    padding-top: 0;
-}
-.admin-feature:last-child {
-    padding-bottom: 0;
-}
-.admin-feature + .admin-feature {
-    border-top: 1px solid vars.$color-border;
-}
-.admin-feature__state {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
 @media (max-width: vars.$breakpoint-compact) {
-    .admin-assignment--header {
-        display: none;
+    .admin-table,
+    .admin-table .MuiTableBody-root {
+        display: block;
     }
-    .admin-assignment {
-        grid-template-columns: minmax(0, 1fr) 2rem;
+
+    .admin-table .MuiTableHead-root {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .admin-table .MuiTableBody-root .MuiTableRow-root {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
         align-items: start;
+        gap: 0.25rem 0.5rem;
+        padding: 0.625rem 0.75rem;
+
+        & + .MuiTableRow-root {
+            border-top: 1px solid vars.$color-border;
+        }
     }
-    .admin-assignment [role='cell']:not(.admin-assignment__more) {
+
+    .admin-table .MuiTableCell-body {
         grid-column: 1;
+        border: 0;
+        padding: 0.125rem 0;
     }
-    .admin-assignment__more {
+
+    .admin-table .admin-table__actions {
         grid-column: 2;
         grid-row: 1;
+        width: auto;
     }
-    .admin-assignment__label {
+
+    .admin-table__mobile-label {
         display: inline;
         margin-inline-end: 0.5rem;
-        font-weight: 600;
         color: $secondary-ink;
+        font-size: 0.8125rem;
+        font-weight: 600;
     }
 }
