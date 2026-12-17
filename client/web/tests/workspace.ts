@@ -18,3 +18,8 @@ export async function workspace(page: Page, permissions: string[] = []) {
     enabledFeatures: ['administration', 'customers'], permissions, sources: [],
   }))
 }
+
+export async function chooseOption(page: Page, label: string, option: string) {
+  await page.getByRole('combobox', { name: label, exact: true }).click()
+  await page.getByRole('option', { name: option, exact: true }).click()
+}

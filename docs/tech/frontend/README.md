@@ -70,4 +70,4 @@ Run type checks, linting, and builds. Test critical form flows. Cover branch swi
 
 ## Required structure and conventions
 
-Place shared components in `client/web/src/components` and shared utilities in `client/web/src/utils`. Before each feature, search for existing code and evaluate reuse. Create new code only when nothing fits. Avoid magic numbers and strings. Use constants, messages, configuration, and theme values at the appropriate scope. See the [coding conventions](../coding-conventions.md) and [project structure](../project-structure.md).
+Use the [Frontend directory layout](directory-layout.md) for component folders, SCSS, API modules, hooks, locales and the `@/` alias. Before each feature, search for existing code and evaluate reuse. Create new code only when nothing fits. Avoid magic numbers and strings. Use constants, messages, configuration, and theme values at the appropriate scope. See the [coding conventions](../coding-conventions.md) and [project structure](../project-structure.md).

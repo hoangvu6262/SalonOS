@@ -1,5 +1,5 @@
-import { can, grants } from '../features/access/capabilities'
-import type { Access } from '../features/access/accessApi'
+import { can, grants } from '@/features/access/utils/capabilities'
+import type { Access } from '@/api/access'
 
 export const routes = { overview: '#overview', roles: '#roles',
   assignments: '#assignments', features: '#features' } as const

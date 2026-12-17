@@ -2,6 +2,10 @@
 
 The user requires the following rules for new code and related changes. See also [AGENTS.md](../../AGENTS.md).
 
+## Frontend directory layout
+
+Follow the [Frontend directory layout](frontend/directory-layout.md) when adding or moving files. Use the `@/` alias for imports across folders.
+
 ## Check for reuse before each feature
 
 1. Read the requirements and identify the UI, forms, data processing, and rules needed.

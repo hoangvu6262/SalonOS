@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { workspace, ok } from './workspace'
+import { workspace, ok, chooseOption } from './workspace'
 test('replacement targets a member branch independently of working branch', async ({ page }) => {
   await workspace(page, ['administration.manage_access'])
   await page.route('**/api/v1/organizations/*/roles', r => ok(r, ['staff', 'reception'].map(id =>
@@ -12,12 +12,12 @@ test('replacement targets a member branch independently of working branch', asyn
   ]))
   await page.route('**/api/v1/organizations/*/members/mai/role-assignment', r => ok(r, r.request().postDataJSON()))
   await page.goto('/#assignments')
-  await page.getByLabel('Branch', { exact: true }).selectOption('A')
+  await chooseOption(page, 'Branch', 'Branch A')
   await page.getByRole('button', { name: 'Assign role' }).click()
-  await page.getByLabel('Member', { exact: true }).selectOption('mai')
-  await page.getByLabel('Scope', { exact: true }).selectOption('branch')
-  await page.getByLabel('Member branch').selectOption('B')
-  await page.getByLabel('New role').selectOption('reception')
+  await chooseOption(page, 'Member', 'mai@example.com')
+  await chooseOption(page, 'Scope', 'Branch')
+  await chooseOption(page, 'Member branch', 'Thảo Điền')
+  await chooseOption(page, 'New role', 'reception')
   const request = page.waitForRequest(r => r.method() === 'PUT')
   await page.getByRole('button', { name: 'Replace role' }).click()
   expect((await request).postDataJSON()).toEqual({ roleId: 'reception', branchId: 'B', expectedVersion: 7 })

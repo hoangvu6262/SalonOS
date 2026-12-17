@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Language } from '../features/authentication/messages'
+import type { Language } from '@/locales/languages'
 
 export const LanguageContext = createContext<{
   language: Language

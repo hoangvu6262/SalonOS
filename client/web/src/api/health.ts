@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { system } from '../constants/system'
-import { apiClient } from './client'
+import { system } from '@/constants/system'
+import { apiClient } from '@/api/client'
 
 const readinessSchema = z.object({ status: z.literal(system.healthyStatus) })
 

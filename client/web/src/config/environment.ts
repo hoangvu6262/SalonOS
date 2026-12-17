@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { system } from '../constants/system'
+import { system } from '@/constants/system'
 
 const environmentSchema = z.object({
   VITE_API_BASE_URL: z.string().refine(

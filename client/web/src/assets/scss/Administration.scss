@@ -1,0 +1,81 @@
+
+@use '@/assets/scss/tokens' as tokens;
+
+$border: tokens.$card-border-color;
+$heading-background: #f9fbfa;
+$secondary-ink: #526860;
+
+.admin-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem 1rem;
+}
+
+.admin-heading .MuiButton-root,
+.admin-sheet .MuiButton-root { text-transform: none; font-weight: 650; }
+
+.admin-sheet { background: #fff; padding: 1.125rem; border: 1px solid $border; border-radius: .75rem; }
+.admin-sheet--table { padding: 0; overflow: hidden; }
+.admin-sheet .MuiFormLabel-root { font-size: .8125rem; font-weight: 600; }
+
+.admin-form__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: .75rem;
+}
+
+.admin-form__buttons { justify-content: flex-end; flex-wrap: wrap; }
+.admin-records { list-style: none; margin: 0; }
+.admin-records > li { padding: .75rem 1rem; overflow-wrap: anywhere; }
+.admin-records > li + li { border-top: 1px solid $border; }
+.admin-permissions {
+  margin-inline: 0;
+  padding: .375rem 0 .625rem;
+  min-width: 0;
+  border: 0;
+  border-bottom: 1px solid $border;
+
+  legend { font-weight: 650; }
+  .MuiFormControlLabel-root { margin-inline: 0 1rem; vertical-align: top; }
+  .MuiFormControlLabel-label { font-size: .875rem; }
+}
+
+.admin-assignment {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, 1fr) 2rem;
+  align-items: center;
+  gap: .625rem;
+  padding: .625rem 1rem;
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-assignment + .admin-assignment { border-top: 1px solid $border; }
+.admin-assignment--header { background: $heading-background; color: $secondary-ink; font-weight: 650; }
+.admin-assignment__member { font-weight: 650; }
+.admin-assignment__label { display: none; }
+
+.admin-feature {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding-block: .75rem;
+  min-height: 3rem;
+}
+
+.admin-feature:first-child { padding-top: 0; }
+.admin-feature:last-child { padding-bottom: 0; }
+.admin-feature + .admin-feature { border-top: 1px solid $border; }
+.admin-feature__state { display: flex; align-items: center; gap: .5rem; }
+
+@media (max-width: 599px) {
+  .admin-assignment--header { display: none; }
+  .admin-assignment { grid-template-columns: minmax(0, 1fr) 2rem; align-items: start; }
+  .admin-assignment [role='cell']:not(.admin-assignment__more) { grid-column: 1; }
+  .admin-assignment__more { grid-column: 2; grid-row: 1; }
+  .admin-assignment__label { display: inline; margin-inline-end: .5rem; font-weight: 600; color: $secondary-ink; }
+}

@@ -10,9 +10,11 @@ Keep `VITE_API_BASE_URL` empty for the same-origin proxy. [Provision the account
 
 ## Rules
 
-- Place shared components in `src/components` and shared utilities in `src/utils`.
+- Follow the [Frontend directory layout](../../docs/tech/frontend/directory-layout.md) for component folders, SCSS, API modules, hooks, locales and the `@/` alias.
 - Check existing components and utilities before starting a feature. Create new ones only when none fit.
 - Every form must use React Hook Form with Zod through zodResolver.
+- Use `src/components/SelectField/SelectField.tsx` for dropdowns. Bind the value and blur handler through React Hook Form's `Controller` and pass localized labels and options from the owning feature.
+- Use `src/components/InputField/InputField.tsx` for text, email and password fields. Pass React Hook Form's registration ref as `inputRef`. The feature owns Zod validation and localized helper text.
 - Use `src/api/client.ts` for HTTP. Do not call fetch or create separate Axios clients in features.
 - Use regular SCSS. Avoid CSS Modules. Define named values in the theme or constants to avoid magic values.
 - Only standard FullCalendar plugins are included. The project has neither used Premium nor purchased a license.
