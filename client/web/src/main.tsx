@@ -9,12 +9,12 @@ const root = document.getElementById(system.rootElementId)
 if (!root) throw new Error(system.rootElementRequired)
 
 createRoot(root).render(
-  <StrictMode>
-    <StyledEngineProvider injectFirst>
-      <LanguageProvider>
-        <CssBaseline />
-        <App />
-      </LanguageProvider>
-    </StyledEngineProvider>
-  </StrictMode>,
+    <StrictMode>
+        <StyledEngineProvider injectFirst>
+            <LanguageProvider>
+                <CssBaseline />
+                <App />
+            </LanguageProvider>
+        </StyledEngineProvider>
+    </StrictMode>
 )

@@ -19,6 +19,8 @@ Keep `VITE_API_BASE_URL` empty for the same-origin proxy. [Provision the account
 - Use regular SCSS. Avoid CSS Modules. Define named values in the theme or constants to avoid magic values.
 - Only standard FullCalendar plugins are included. The project has neither used Premium nor purchased a license.
 
+Run `npm run format` to format supported frontend files with four-space indentation and a target width of 120 columns. Use `npm run format:check` to check formatting. The npm lockfile, generated output, and local environment files are excluded.
+
 Run `npm run typecheck`, `npm run lint`, and `npm run build`.
 
 See the [project structure](../../docs/tech/project-structure.md) and [coding conventions](../../docs/tech/coding-conventions.md).

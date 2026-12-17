@@ -6,11 +6,11 @@ import { SessionPage } from '@/features/authentication/pages/SessionPage/Session
 const StatusPage = lazy(() => import('@/app/pages/StatusPage/StatusPage'))
 
 export function App() {
-  if (window.location.pathname !== system.statusPath) return <SessionPage />
+    if (window.location.pathname !== system.statusPath) return <SessionPage />
 
-  return (
-    <Suspense fallback={<CircularProgress />}>
-      <StatusPage />
-    </Suspense>
-  )
+    return (
+        <Suspense fallback={<CircularProgress />}>
+            <StatusPage />
+        </Suspense>
+    )
 }

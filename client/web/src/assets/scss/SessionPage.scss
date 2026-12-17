@@ -5,102 +5,112 @@ $cream: #f3ede1;
 $mobile: 760px;
 
 .session-page {
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  padding: 1rem clamp(1rem, 4vw, 4rem);
-  background: linear-gradient(115deg, vars.$color-hover, #f8f7f3);
-  color: vars.$color-ink;
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 1rem clamp(1rem, 4vw, 4rem);
+    background: linear-gradient(115deg, vars.$color-hover, #f8f7f3);
+    color: vars.$color-ink;
 }
 
 .session-panel {
-  width: min(100%, 64rem);
-  min-height: 39rem;
-  display: grid;
-  grid-template-columns: 45% minmax(0, 1fr);
-  background: vars.$color-surface;
-  border: 1px solid vars.$color-border;
-  border-radius: 1.75rem;
-  box-shadow: 0 1.5rem 5rem #153e3512;
-  overflow: hidden;
+    width: min(100%, 64rem);
+    min-height: 39rem;
+    display: grid;
+    grid-template-columns: 45% minmax(0, 1fr);
+    background: vars.$color-surface;
+    border: 1px solid vars.$color-border;
+    border-radius: 1.75rem;
+    box-shadow: 0 1.5rem 5rem #153e3512;
+    overflow: hidden;
 }
 
 .session-art {
-  background: $cream url('@/assets/images/studio.svg') center bottom / 100% auto no-repeat;
-  padding: 2.4rem;
+    background: $cream url('@/assets/images/studio.svg') center bottom / 100% auto no-repeat;
+    padding: 2.4rem;
 }
 
 .session-brand {
-  display: flex;
-  align-items: center;
-  gap: .55rem;
-  font-size: 1.65rem;
-  font-weight: 700;
-  letter-spacing: -.06em;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 1.65rem;
+    font-weight: 700;
+    letter-spacing: -0.06em;
 
-  svg {
-    width: 2.2rem;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    fill: none;
-  }
+    svg {
+        width: 2.2rem;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        fill: none;
+    }
 }
 
 .session-content {
-  display: grid;
-  align-items: center;
-  padding: 6rem clamp(2rem, 6vw, 5rem) 5rem;
-  position: relative;
-  overflow-wrap: anywhere;
+    display: grid;
+    align-items: center;
+    padding: 6rem clamp(2rem, 6vw, 5rem) 5rem;
+    position: relative;
+    overflow-wrap: anywhere;
 
-  h1 {
-    font-weight: 670;
-    font-size: clamp(1.65rem, 2.7vw, 2.1rem);
-    letter-spacing: -.045em;
-    margin-bottom: .6rem;
-  }
+    h1 {
+        font-weight: 670;
+        font-size: clamp(1.65rem, 2.7vw, 2.1rem);
+        letter-spacing: -0.045em;
+        margin-bottom: 0.6rem;
+    }
 
-  label {
-    font-weight: 600;
-    font-size: .9rem;
-  }
+    label {
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
 
-  .MuiOutlinedInput-notchedOutline { border-color: #cbd8d2; }
-  .MuiInputAdornment-root { color: $muted; }
+    .MuiOutlinedInput-notchedOutline {
+        border-color: #cbd8d2;
+    }
+    .MuiInputAdornment-root {
+        color: $muted;
+    }
 
-  .MuiButton-root {
-    min-height: 3.25rem;
-    text-transform: none;
-    font-size: 1rem;
-    font-weight: 600;
-  }
+    .MuiButton-root {
+        min-height: 3.25rem;
+        text-transform: none;
+        font-size: 1rem;
+        font-weight: 600;
+    }
 }
 
 .session-language {
-  position: absolute;
-  right: 2rem;
-  top: 1.8rem;
+    position: absolute;
+    right: 2rem;
+    top: 1.8rem;
 }
 
 @media (max-width: $mobile) {
-  .session-panel {
-    display: block;
-    position: relative;
-    max-width: 30rem;
-    border-radius: 1.2rem;
-    min-height: auto;
-  }
+    .session-panel {
+        display: block;
+        position: relative;
+        max-width: 30rem;
+        border-radius: 1.2rem;
+        min-height: auto;
+    }
 
-  .session-art {
-    background: transparent;
-    padding: 1.5rem;
-  }
+    .session-art {
+        background: transparent;
+        padding: 1.5rem;
+    }
 
-  .session-content {
-    position: static;
-    padding: 1.2rem 1.5rem 2rem;
-  }
+    .session-content {
+        position: static;
+        padding: 1.2rem 1.5rem 2rem;
+    }
 
-  .session-language { position: static; width: fit-content; margin: 0 0 1rem auto; }
-  .session-brand { font-size: 1.3rem; }
+    .session-language {
+        position: static;
+        width: fit-content;
+        margin: 0 0 1rem auto;
+    }
+    .session-brand {
+        font-size: 1.3rem;
+    }
 }

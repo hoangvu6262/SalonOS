@@ -6,38 +6,29 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      js.configs.recommended,
-      tseslint.configs.recommended,
-      reactHooks.configs.flat.recommended,
-      reactRefresh.configs.vite,
-    ],
-    languageOptions: {
-      globals: globals.browser,
+    globalIgnores(['dist']),
+    {
+        files: ['**/*.{ts,tsx}'],
+        extends: [
+            js.configs.recommended,
+            tseslint.configs.recommended,
+            reactHooks.configs.flat.recommended,
+            reactRefresh.configs.vite,
+        ],
+        languageOptions: { globals: globals.browser },
     },
-  },
-  {
-    files: [
-      'src/features/**/*.{ts,tsx}',
-      'src/app/**/*.{ts,tsx}',
-      'src/App.tsx',
-    ],
-    rules: {
-      'no-restricted-globals': [
-        'error',
-        { name: 'fetch', message: 'Use the shared API client.' },
-      ],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector:
-            "CallExpression[callee.object.name=/^(window|globalThis)$/][callee.property.name='fetch']",
-          message: 'Use the shared API client.',
+    {
+        files: ['src/features/**/*.{ts,tsx}', 'src/app/**/*.{ts,tsx}', 'src/App.tsx'],
+        rules: {
+            'no-restricted-globals': ['error', { name: 'fetch', message: 'Use the shared API client.' }],
+            'no-restricted-syntax': [
+                'error',
+                {
+                    selector:
+                        "CallExpression[callee.object.name=/^(window|globalThis)$/][callee.property.name='fetch']",
+                    message: 'Use the shared API client.',
+                },
+            ],
         },
-      ],
     },
-  },
 ])

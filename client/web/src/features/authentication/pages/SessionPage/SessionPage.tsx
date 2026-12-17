@@ -8,51 +8,57 @@ import { useSession } from '@/hooks/useSession'
 import '@/assets/scss/SessionPage.scss'
 
 const AppShell = lazy(async () => {
-  const module = await import('@/app/components/AppShell/AppShell')
-  return { default: module.AppShell }
+    const module = await import('@/app/components/AppShell/AppShell')
+    return { default: module.AppShell }
 })
 const SignInForm = lazy(() => import('@/features/authentication/components/SignInForm/SignInForm'))
 
 export function SessionPage() {
-  const { language } = useLanguage()
-  const labels = messages[language]
-  const { state, login, logout, restore } = useSession()
+    const { language } = useLanguage()
+    const labels = messages[language]
+    const { state, login, logout, restore } = useSession()
 
-  if (state.status === 'authenticated') return (
-    <Suspense fallback={<CircularProgress aria-label={labels.checking} />}>
-      <AppShell key={state.session.accountId} session={state.session} logout={logout} restore={restore} />
-    </Suspense>
-  )
-
-  return (
-    <main className="session-page">
-      <div className="session-panel">
-        <div className="session-art">
-          <SalonBrand className="session-brand" />
-        </div>
-        <div className="session-content">
-          <div className="session-language"><LanguageSwitch /></div>
-          {state.status === 'anonymous' && (
-            <Suspense fallback={<CircularProgress size="2rem" aria-label={labels.checking} />}>
-              <SignInForm labels={labels} login={login} notice={state.notice} />
+    if (state.status === 'authenticated')
+        return (
+            <Suspense fallback={<CircularProgress aria-label={labels.checking} />}>
+                <AppShell key={state.session.accountId} session={state.session} logout={logout} restore={restore} />
             </Suspense>
-          )}
-          {(state.status === 'checking' || state.status === 'signingOut') && (
-            <Stack alignItems="center" spacing={2} role="status">
-              <CircularProgress size="2rem" />
-              <Typography>{labels[state.status]}</Typography>
-            </Stack>
-          )}
-          {(state.status === 'unavailable' || state.status === 'logoutFailed') && (
-            <Stack spacing={2}>
-              <Alert severity="warning">{labels[state.status]}</Alert>
-              <Button variant="outlined" onClick={() => state.status === 'logoutFailed' ? logout() : restore()}>
-                {state.status === 'logoutFailed' ? labels.signOut : labels.retry}
-              </Button>
-            </Stack>
-          )}
-        </div>
-      </div>
-    </main>
-  )
+        )
+
+    return (
+        <main className="session-page">
+            <div className="session-panel">
+                <div className="session-art">
+                    <SalonBrand className="session-brand" />
+                </div>
+                <div className="session-content">
+                    <div className="session-language">
+                        <LanguageSwitch />
+                    </div>
+                    {state.status === 'anonymous' && (
+                        <Suspense fallback={<CircularProgress size="2rem" aria-label={labels.checking} />}>
+                            <SignInForm labels={labels} login={login} notice={state.notice} />
+                        </Suspense>
+                    )}
+                    {(state.status === 'checking' || state.status === 'signingOut') && (
+                        <Stack alignItems="center" spacing={2} role="status">
+                            <CircularProgress size="2rem" />
+                            <Typography>{labels[state.status]}</Typography>
+                        </Stack>
+                    )}
+                    {(state.status === 'unavailable' || state.status === 'logoutFailed') && (
+                        <Stack spacing={2}>
+                            <Alert severity="warning">{labels[state.status]}</Alert>
+                            <Button
+                                variant="outlined"
+                                onClick={() => (state.status === 'logoutFailed' ? logout() : restore())}
+                            >
+                                {state.status === 'logoutFailed' ? labels.signOut : labels.retry}
+                            </Button>
+                        </Stack>
+                    )}
+                </div>
+            </div>
+        </main>
+    )
 }

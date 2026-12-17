@@ -21,6 +21,7 @@ SalonOS supports multiple independent businesses and branches across nail, hair,
 - Use `@/` for imports across frontend directories. It maps to `client/web/src` in both TypeScript and Vite. Keep the mappings in sync. See [Frontend directory layout](docs/tech/frontend/directory-layout.md).
 - Every input form must use React Hook Form with Zod validation through zodResolver. Do not implement parallel handwritten form state/validation instead.
 - Use MUI, Axios, FullCalendar and regular SCSS. Do not use CSS Modules or `.module.scss`.
+- Format frontend source, config and tests with the Prettier config in `client/web/.prettierrc.json`. Use four spaces per indentation level and a target line width of 120 columns. Run `npm run format:check` in `client/web`.
 - Use one shared Axios client. Backend remains authoritative for validation, authorization and scheduling conflicts.
 
 ## Reuse before creating

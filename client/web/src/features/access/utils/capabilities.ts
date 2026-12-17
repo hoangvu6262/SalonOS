@@ -3,20 +3,27 @@ import { labels } from '@/locales/access'
 
 export const grants = { roles: 'administration.manage_access', features: 'administration.manage_features' }
 export function can(access: Access | undefined, code: string) {
-  const [feature] = code.split('.')
-  return !!access && access.enabledFeatures.includes(feature) && access.permissions.includes(code)
+    const [feature] = code.split('.')
+    return !!access && access.enabledFeatures.includes(feature) && access.permissions.includes(code)
 }
 
 export function byFeature<T>(items: readonly T[], key: (item: T) => string) {
-  return items.reduce<Record<string, T[]>>((groups, item) => {
-    const name = key(item)
-    if (!Object.hasOwn(groups, name)) groups[name] = []
-    groups[name].push(item)
-    return groups
-  }, Object.create(null) as Record<string, T[]>)
+    return items.reduce<Record<string, T[]>>(
+        (groups, item) => {
+            const name = key(item)
+            if (!Object.hasOwn(groups, name)) groups[name] = []
+            groups[name].push(item)
+            return groups
+        },
+        Object.create(null) as Record<string, T[]>
+    )
 }
 export function available(org: Access, branch?: Access) {
-  const current = branch ?? org
-  return byFeature(current.permissions.filter(code => Object.hasOwn(labels, code) &&
-    can(code.startsWith('administration.') ? org : current, code)), code => code.split('.')[0])
+    const current = branch ?? org
+    return byFeature(
+        current.permissions.filter(
+            code => Object.hasOwn(labels, code) && can(code.startsWith('administration.') ? org : current, code)
+        ),
+        code => code.split('.')[0]
+    )
 }

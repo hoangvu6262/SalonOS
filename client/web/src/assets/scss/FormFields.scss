@@ -1,42 +1,67 @@
 @use '@/assets/scss/variables' as vars;
 
 .shared-field {
-  display: flex;
-  flex-direction: column;
-  gap: .375rem;
-  min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
 
-  > .MuiFormLabel-root { font-size: .875rem; font-weight: 600; }
-  > .MuiFormLabel-root:not(.Mui-error) { color: vars.$color-text; }
-  .MuiOutlinedInput-notchedOutline { border-color: vars.$color-border; }
-  .MuiOutlinedInput-root:not(.Mui-error) { border-radius: .5rem; }
-  .MuiOutlinedInput-root:hover:not(.Mui-disabled, .Mui-error) .MuiOutlinedInput-notchedOutline {
-    border-color: vars.$color-primary;
-  }
+    > .MuiFormLabel-root {
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+    > .MuiFormLabel-root:not(.Mui-error) {
+        color: vars.$color-text;
+    }
+    .MuiOutlinedInput-notchedOutline {
+        border-color: vars.$color-border;
+    }
+    .MuiOutlinedInput-root:not(.Mui-error) {
+        border-radius: 0.5rem;
+    }
+    .MuiOutlinedInput-root:hover:not(.Mui-disabled, .Mui-error) .MuiOutlinedInput-notchedOutline {
+        border-color: vars.$color-primary;
+    }
 }
 
 .shared-field--compact {
-  max-width: min(18rem, 100%);
+    max-width: min(18rem, 100%);
 
-  .MuiOutlinedInput-root { color: vars.$color-text; font-size: .875rem; }
-  .MuiSelect-select { padding: .375rem 1.75rem .375rem .625rem; }
-  .MuiOutlinedInput-root:not(.Mui-focused, :hover) .MuiOutlinedInput-notchedOutline { border-color: transparent; }
+    .MuiOutlinedInput-root {
+        color: vars.$color-text;
+        font-size: 0.875rem;
+    }
+    .MuiSelect-select {
+        padding: 0.375rem 1.75rem 0.375rem 0.625rem;
+    }
+    .MuiOutlinedInput-root:not(.Mui-focused, :hover) .MuiOutlinedInput-notchedOutline {
+        border-color: transparent;
+    }
 }
 
 .shared-field-menu {
-  border: 1px solid vars.$color-border;
-  border-radius: .625rem;
+    border: 1px solid vars.$color-border;
+    border-radius: 0.625rem;
 
-  .MuiMenu-list { padding: .25rem; }
+    .MuiMenu-list {
+        padding: 0.25rem;
+    }
 
-  .MuiMenuItem-root {
-    border-radius: .375rem;
-    font-size: .875rem;
-    color: vars.$color-text;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    .MuiMenuItem-root {
+        border-radius: 0.375rem;
+        font-size: 0.875rem;
+        color: vars.$color-text;
+        white-space: normal;
+        overflow-wrap: anywhere;
 
-    &:hover, &.Mui-focusVisible { background: vars.$color-hover; }
-    &.Mui-selected, &.Mui-selected:hover { background: vars.$color-selected; color: vars.$color-primary; }
-  }
+        &:hover,
+        &.Mui-focusVisible {
+            background: vars.$color-hover;
+        }
+        &.Mui-selected,
+        &.Mui-selected:hover {
+            background: vars.$color-selected;
+            color: vars.$color-primary;
+        }
+    }
 }
