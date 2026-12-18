@@ -261,7 +261,7 @@ function OrganizationWorkspace({
                                     <ListItemIcon>
                                         <link.Icon fontSize="small" />
                                     </ListItemIcon>
-                                    <span>{link.name}</span>
+                                    <span className="app-shell__nav-label">{link.name}</span>
                                 </ListItemButton>
                             ))}
                     </List>

@@ -1,11 +1,23 @@
-$color-primary: #176b59;
-$color-background: #f4f7f6;
+$color-primary: #6647f0;
+$color-primary-dark: #5136c9;
+$color-interactive: #0091ff;
+$color-support: #e9ebf0;
+$color-background: #fff;
 $color-surface: #fff;
-$color-text: #203b36;
-$color-ink: #153e35;
-$color-border: #dce5e1;
-$color-hover: #edf4ef;
-$color-selected: #e4f2eb;
+$color-surface-subtle: #f8f9fa;
+$color-text: #202020;
+$color-ink: #202020;
+$color-muted: #646464;
+$color-tertiary: #838383;
+$color-border: #e8e8e8;
+$color-hover: #f4f2ff;
+$color-selected: #eeeaff;
+
+$radius-control: 9px;
+$radius-card: 12px;
+$radius-pill: 9999px;
+$transition-ui: 200ms ease;
+$header-height: 64px;
 
 $page-padding-block: 4rem;
 $card-padding: 2rem;

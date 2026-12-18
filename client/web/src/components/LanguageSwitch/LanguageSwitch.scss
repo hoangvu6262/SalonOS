@@ -1,7 +1,7 @@
 @use '@/assets/scss/variables' as vars;
 
-$option-color: #4e635b;
-$pill-radius: 999px;
+$option-color: vars.$color-muted;
+$pill-radius: vars.$radius-pill;
 
 .language-switch {
     display: inline-flex;
@@ -26,19 +26,20 @@ $pill-radius: 999px;
     line-height: 1.25;
     white-space: nowrap;
     cursor: pointer;
+    transition: background-color vars.$transition-ui, color vars.$transition-ui;
 
     &:hover {
         color: vars.$color-ink;
     }
 
     &:focus-visible {
-        outline: 2px solid vars.$color-primary;
+        outline: 2px solid vars.$color-interactive;
         outline-offset: -2px;
     }
 
     &[aria-pressed='true'] {
         background: vars.$color-surface;
         color: vars.$color-ink;
-        box-shadow: 0 1px 0.25rem #153e3526;
+        box-shadow: none;
     }
 }

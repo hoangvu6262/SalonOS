@@ -1,10 +1,15 @@
 @use '@/assets/scss/variables' as vars;
 
 .startup-page {
+    min-height: 100dvh;
     padding-block: vars.$page-padding-block;
+    background: vars.$color-background;
 
     &__card {
         padding: vars.$card-padding;
         border: 1px solid vars.$color-border;
+        border-radius: vars.$radius-card;
+        background: vars.$color-surface;
+        box-shadow: none;
     }
 }
