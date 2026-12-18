@@ -1,5 +1,10 @@
 @use '@/assets/scss/variables' as vars;
 
+.salon-modal .MuiDialog-paper {
+    border-radius: vars.$radius-card;
+    box-shadow: none;
+}
+
 .salon-modal__header {
     display: flex;
     align-items: center;
@@ -31,6 +36,7 @@
 .salon-modal .salon-modal__footer {
     flex-wrap: wrap;
     padding: 0.875rem 1.5rem;
+    border-top: 1px solid vars.$color-border;
     background: vars.$color-background;
 
     .MuiButton-root {

@@ -17,7 +17,10 @@
         border-color: vars.$color-border;
     }
     .MuiOutlinedInput-root:not(.Mui-error) {
-        border-radius: 0.5rem;
+        border-radius: vars.$radius-control;
+    }
+    .MuiOutlinedInput-root {
+        transition: border-color vars.$transition-ui, background-color vars.$transition-ui;
     }
     .MuiOutlinedInput-root:hover:not(.Mui-disabled, .Mui-error) .MuiOutlinedInput-notchedOutline {
         border-color: vars.$color-primary;
@@ -41,14 +44,16 @@
 
 .shared-field-menu {
     border: 1px solid vars.$color-border;
-    border-radius: 0.625rem;
+    border-radius: vars.$radius-card;
+    box-shadow: none;
+    background: vars.$color-surface;
 
     .MuiMenu-list {
         padding: 0.25rem;
     }
 
     .MuiMenuItem-root {
-        border-radius: 0.375rem;
+        border-radius: vars.$radius-control;
         font-size: 0.875rem;
         color: vars.$color-text;
         white-space: normal;

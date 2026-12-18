@@ -1,13 +1,15 @@
 @use '@/assets/scss/variables' as vars;
 
-$heading-background: #f9fbfa;
-$secondary-ink: #526860;
+$heading-background: vars.$color-background;
+$secondary-ink: vars.$color-muted;
 
 .admin-table-surface {
     width: 100%;
     min-width: 0;
     overflow: hidden;
     border-color: vars.$color-border;
+    border-radius: vars.$radius-card;
+    box-shadow: none;
 }
 
 .admin-table {
