@@ -1,19 +1,23 @@
-$color-primary: #789575;
-$color-primary-dark: #536b51;
-$color-support: #e5e8ce;
-$color-background: #f6f7ef;
+$color-primary: #6647f0;
+$color-primary-dark: #5136c9;
+$color-interactive: #0091ff;
+$color-support: #e9ebf0;
+$color-background: #fff;
 $color-surface: #fff;
-$color-text: #343a31;
-$color-ink: #1f261e;
-$color-muted: #687065;
-$color-border: #dfe3d7;
-$color-hover: #f0f2e4;
-$color-selected: #e5e8ce;
+$color-surface-subtle: #f8f9fa;
+$color-text: #202020;
+$color-ink: #202020;
+$color-muted: #646464;
+$color-tertiary: #838383;
+$color-border: #e8e8e8;
+$color-hover: #f4f2ff;
+$color-selected: #eeeaff;
 
-$radius-control: 5px;
+$radius-control: 9px;
 $radius-card: 12px;
 $radius-pill: 9999px;
 $transition-ui: 200ms ease;
+$header-height: 64px;
 
 $page-padding-block: 4rem;
 $card-padding: 2rem;

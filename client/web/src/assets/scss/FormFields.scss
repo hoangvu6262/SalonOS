@@ -23,7 +23,7 @@
         transition: border-color vars.$transition-ui, background-color vars.$transition-ui;
     }
     .MuiOutlinedInput-root:hover:not(.Mui-disabled, .Mui-error) .MuiOutlinedInput-notchedOutline {
-        border-color: vars.$color-primary;
+        border-color: vars.$color-interactive;
     }
 }
 

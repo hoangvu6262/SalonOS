@@ -33,7 +33,7 @@ $pill-radius: vars.$radius-pill;
     }
 
     &:focus-visible {
-        outline: 2px solid vars.$color-primary;
+        outline: 2px solid vars.$color-interactive;
         outline-offset: -2px;
     }
 
