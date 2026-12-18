@@ -1,6 +1,6 @@
 @use '@/assets/scss/variables' as vars;
 
-$sidebar-width: 14rem;
+$sidebar-width: 15rem;
 
 .app-shell {
     display: flex;
@@ -45,6 +45,13 @@ $sidebar-width: 14rem;
         &:hover {
             background: vars.$color-hover;
         }
+    }
+
+    .app-shell__nav-label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .MuiListItemIcon-root {
