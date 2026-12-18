@@ -22,5 +22,8 @@
 .payroll-code-empty {
     padding: 1.5rem;
     border-color: vars.$color-border;
+    border-radius: vars.$radius-card;
+    background: vars.$color-surface;
+    box-shadow: none;
     color: vars.$color-text;
 }

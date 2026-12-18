@@ -1,7 +1,5 @@
 @use '@/assets/scss/variables' as vars;
 
-$muted: #64756f;
-$cream: #f3ede1;
 $mobile: 760px;
 
 .session-page {
@@ -9,7 +7,7 @@ $mobile: 760px;
     display: grid;
     place-items: center;
     padding: 1rem clamp(1rem, 4vw, 4rem);
-    background: linear-gradient(115deg, vars.$color-hover, #f8f7f3);
+    background: vars.$color-background;
     color: vars.$color-ink;
 }
 
@@ -20,13 +18,13 @@ $mobile: 760px;
     grid-template-columns: 45% minmax(0, 1fr);
     background: vars.$color-surface;
     border: 1px solid vars.$color-border;
-    border-radius: 1.75rem;
-    box-shadow: 0 1.5rem 5rem #153e3512;
+    border-radius: vars.$radius-card;
+    box-shadow: none;
     overflow: hidden;
 }
 
 .session-art {
-    background: $cream url('@/assets/images/studio.svg') center bottom / 100% auto no-repeat;
+    background: vars.$color-support url('@/assets/images/studio.svg') center bottom / 100% auto no-repeat;
     padding: 2.4rem;
 }
 
@@ -66,10 +64,10 @@ $mobile: 760px;
     }
 
     .MuiOutlinedInput-notchedOutline {
-        border-color: #cbd8d2;
+        border-color: vars.$color-border;
     }
     .MuiInputAdornment-root {
-        color: $muted;
+        color: vars.$color-muted;
     }
 
     .MuiButton-root {
@@ -91,7 +89,7 @@ $mobile: 760px;
         display: block;
         position: relative;
         max-width: 30rem;
-        border-radius: 1.2rem;
+        border-radius: vars.$radius-card;
         min-height: auto;
     }
 

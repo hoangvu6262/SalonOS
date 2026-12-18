@@ -8,8 +8,10 @@
     gap: 0.75rem 1rem;
 
     .MuiButton-root {
+        border-radius: vars.$radius-control;
         text-transform: none;
         font-weight: 650;
+        transition: background-color vars.$transition-ui, border-color vars.$transition-ui;
     }
 }
 
