@@ -9,6 +9,8 @@ public sealed class DefaultRoleTemplatesTests
     public void CeoHasEveryPermission()
     {
         Assert.Equal(PermissionCodes.All.Order(), DefaultRoleTemplates.Ceo.Permissions.Order());
+        Assert.Contains(PermissionCodes.EmployeesViewCompensation, DefaultRoleTemplates.Ceo.Permissions);
+        Assert.Contains(PermissionCodes.EmployeesEditCompensation, DefaultRoleTemplates.Ceo.Permissions);
     }
 
     [Fact]
@@ -22,6 +24,8 @@ public sealed class DefaultRoleTemplatesTests
             code => code.StartsWith("payroll.", StringComparison.Ordinal));
         Assert.DoesNotContain(manager.Permissions,
             code => code.StartsWith("administration.", StringComparison.Ordinal));
+        Assert.DoesNotContain(PermissionCodes.EmployeesViewCompensation, manager.Permissions);
+        Assert.DoesNotContain(PermissionCodes.EmployeesEditCompensation, manager.Permissions);
     }
 
     [Fact]
@@ -34,5 +38,7 @@ public sealed class DefaultRoleTemplatesTests
         Assert.DoesNotContain(PermissionCodes.CustomersEdit, staff.Permissions);
         Assert.DoesNotContain(PermissionCodes.CustomersExport, staff.Permissions);
         Assert.DoesNotContain(PermissionCodes.ExpensesApprove, staff.Permissions);
+        Assert.DoesNotContain(PermissionCodes.EmployeesViewCompensation, staff.Permissions);
+        Assert.DoesNotContain(PermissionCodes.EmployeesEditCompensation, staff.Permissions);
     }
 }
