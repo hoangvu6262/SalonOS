@@ -83,13 +83,18 @@ internal sealed class EmployeeStore(SalonOSDbContext db) : IEmployeeStore
             if (!rate.IsActive)
                 return OperationResult<EmployeeDirectoryItem>.Failure(EmployeeErrors.InactivePayrollCode);
 
-            var sequence = await db.Database.SqlQuery<long>($"""
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO public.organization_employee_counters(organization_id, next_value)
-                VALUES ({organizationId}, 2)
-                ON CONFLICT (organization_id) DO UPDATE
-                SET next_value = public.organization_employee_counters.next_value + 1
-                RETURNING next_value - 1 AS "Value"
-                """).SingleAsync(ct);
+                VALUES ({organizationId}, 1)
+                ON CONFLICT (organization_id) DO NOTHING
+                """, ct);
+            var counter = db.OrganizationEmployeeCounters.FromSqlInterpolated($"""
+                SELECT * FROM public.organization_employee_counters
+                WHERE organization_id = {organizationId}
+                FOR UPDATE
+                """).AsEnumerable().Single();
+            var sequence = counter.NextValue;
+            db.Entry(counter).Property(x => x.NextValue).CurrentValue = sequence + 1;
             var accountId = Guid.NewGuid();
             var memberId = Guid.NewGuid();
             var employeeId = Guid.NewGuid();

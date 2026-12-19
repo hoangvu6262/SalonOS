@@ -26,6 +26,16 @@ using SalonOS.Application.RoleAssignments.RemoveAssignment;
 using SalonOS.Application.Features.ListFeatures;
 using SalonOS.Application.Features.SetFeatureState;
 using SalonOS.Application.PermissionAudit.ListAuditEvents;
+using SalonOS.Application.Employees;
+using SalonOS.Application.Employees.ChangeEmployeeBranches;
+using SalonOS.Application.Employees.ChangeEmployeeCompensation;
+using SalonOS.Application.Employees.CreateEmployee;
+using SalonOS.Application.Employees.GetEmployee;
+using SalonOS.Application.Employees.Invitations;
+using SalonOS.Application.Employees.ListEmployeeCompensation;
+using SalonOS.Application.Employees.ListEmployees;
+using SalonOS.Application.Employees.TerminateEmployee;
+using SalonOS.Application.Employees.UpdateEmployee;
 
 var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString(ApiConstants.DatabaseConnectionName)
@@ -76,6 +86,18 @@ builder.Services.AddScoped<CreatePayrollCodeHandler>();
 builder.Services.AddScoped<UpdatePayrollCodeHandler>();
 builder.Services.AddScoped<AddPayrollRateRevisionHandler>();
 builder.Services.AddScoped<RetirePayrollCodeHandler>();
+builder.Services.AddScoped<EmployeeAccess>();
+builder.Services.AddScoped<ListEmployeesHandler>();
+builder.Services.AddScoped<GetEmployeeHandler>();
+builder.Services.AddScoped<CreateEmployeeHandler>();
+builder.Services.AddScoped<UpdateEmployeeHandler>();
+builder.Services.AddScoped<ChangeEmployeeBranchesHandler>();
+builder.Services.AddScoped<ListEmployeeCompensationHandler>();
+builder.Services.AddScoped<ChangeEmployeeCompensationHandler>();
+builder.Services.AddScoped<TerminateEmployeeHandler>();
+builder.Services.AddScoped<ReadInvitationHandler>();
+builder.Services.AddScoped<AcceptInvitationHandler>();
+builder.Services.AddScoped<ResendInvitationHandler>();
 builder.Services.AddInfrastructure(connectionString);
 
 var app = builder.Build();
