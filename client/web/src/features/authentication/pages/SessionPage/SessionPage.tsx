@@ -6,6 +6,7 @@ import { SalonBrand } from '@/components/SalonBrand/SalonBrand'
 import { messages } from '@/locales/authentication'
 import { useSession } from '@/hooks/useSession'
 import '@/assets/scss/SessionPage.scss'
+import { AcceptEmployeeInvitationPage } from '@/features/authentication/pages/AcceptEmployeeInvitationPage/AcceptEmployeeInvitationPage'
 
 const AppShell = lazy(async () => {
     const module = await import('@/app/components/AppShell/AppShell')
@@ -17,6 +18,10 @@ export function SessionPage() {
     const { language } = useLanguage()
     const labels = messages[language]
     const { state, login, logout, restore } = useSession()
+    const invitationToken = new URLSearchParams(window.location.search).get('token')
+
+    if (window.location.pathname === '/accept-invitation' && invitationToken)
+        return <AcceptEmployeeInvitationPage token={invitationToken} />
 
     if (state.status === 'authenticated')
         return (

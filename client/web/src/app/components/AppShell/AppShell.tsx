@@ -27,7 +27,9 @@ import DashboardOutlined from '@mui/icons-material/DashboardOutlined'
 import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined'
 import GroupOutlined from '@mui/icons-material/GroupOutlined'
 import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined'
+import BadgeOutlined from '@mui/icons-material/BadgeOutlined'
 import { PayrollCodesPage } from '@/features/payrollCodes/pages/PayrollCodesPage/PayrollCodesPage'
+import { EmployeesPage } from '@/features/employees/pages/EmployeesPage/EmployeesPage'
 import TuneRounded from '@mui/icons-material/TuneRounded'
 import { SalonBrand } from '@/components/SalonBrand/SalonBrand'
 import { SelectField } from '@/components/SelectField/SelectField'
@@ -226,6 +228,12 @@ function OrganizationWorkspace({
             Icon: PaymentsOutlined,
             shown: can(org, grants.payrollCodes),
         },
+        {
+            hash: routes.employees,
+            name: copy.employees,
+            Icon: BadgeOutlined,
+            shown: can(org, grants.employees),
+        },
     ]
     const adminProps = org && {
         organizationId: orgId,
@@ -324,6 +332,7 @@ function OrganizationWorkspace({
                             {page === routes.assignments && adminProps && <AssignmentsPage {...adminProps} />}
                             {page === routes.features && adminProps && <FeaturesPage {...adminProps} />}
                             {page === routes.payrollCodes && adminProps && <PayrollCodesPage {...adminProps} />}
+                            {page === routes.employees && adminProps && <EmployeesPage {...adminProps} />}
                         </div>
                     )}
                 </div>
