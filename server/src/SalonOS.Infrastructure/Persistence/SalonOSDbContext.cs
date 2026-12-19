@@ -3,6 +3,7 @@ using SalonOS.Infrastructure.Persistence.Entities.Authentication;
 using SalonOS.Infrastructure.Persistence.Entities.Organizations;
 using SalonOS.Infrastructure.Persistence.Entities.Authorization;
 using SalonOS.Infrastructure.Persistence.Entities.PayrollCodes;
+using SalonOS.Infrastructure.Persistence.Entities.Employees;
 
 namespace SalonOS.Infrastructure.Persistence;
 
@@ -25,6 +26,11 @@ public sealed class SalonOSDbContext(DbContextOptions<SalonOSDbContext> options)
 
     public DbSet<PayrollCodeEntity> PayrollCodes => Set<PayrollCodeEntity>();
     public DbSet<PayrollRateRevisionEntity> PayrollCodeRevisions => Set<PayrollRateRevisionEntity>();
+    public DbSet<OrganizationEmployeeCounterEntity> OrganizationEmployeeCounters => Set<OrganizationEmployeeCounterEntity>();
+    public DbSet<EmployeeEntity> Employees => Set<EmployeeEntity>();
+    public DbSet<EmployeeBranchAssignmentEntity> EmployeeBranchAssignments => Set<EmployeeBranchAssignmentEntity>();
+    public DbSet<EmployeeCompensationEntity> EmployeeCompensationAssignments => Set<EmployeeCompensationEntity>();
+    public DbSet<EmployeeInvitationEntity> EmployeeInvitations => Set<EmployeeInvitationEntity>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SalonOSDbContext).Assembly);
