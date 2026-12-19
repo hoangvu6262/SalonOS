@@ -48,6 +48,7 @@ public static class DependencyInjection
         services.AddScoped<IFeatureStore, FeatureStore>();
         services.AddScoped<IPermissionAuditReader, PermissionAuditReader>();
         services.AddScoped<IEmployeeStore, EmployeeStore>();
+        services.AddScoped<IEmployeeInvitationStore, EmployeeInvitationStore>();
         return services;
     }
 }
