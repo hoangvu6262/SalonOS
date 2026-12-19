@@ -15,6 +15,15 @@ public sealed record CreateEmployeeData(string Email, string FullName, string Ph
     IReadOnlyList<NewEmployeeBranch> Branches, EmployeeCompensationInput Compensation,
     string InvitationTokenHash, DateTimeOffset InvitationCreatedAt, DateTimeOffset InvitationExpiresAt);
 public sealed record CreatedEmployee(EmployeeDirectoryItem Employee, string InvitationToken);
+public sealed record UpdateEmployeeCommand(string FullName, string Phone, long ExpectedVersion);
+public sealed record ChangeEmployeeBranchesCommand(DateOnly EffectiveFrom,
+    IReadOnlyList<Guid> BranchIds, long ExpectedVersion);
+public sealed record ChangeEmployeeCompensationCommand(Guid PayrollCodeId, Guid RevisionId,
+    DateOnly EffectiveFrom, decimal TravelAllowance, long ExpectedVersion);
+public sealed record TerminateEmployeeCommand(DateOnly TerminationDate, long ExpectedVersion);
+public sealed record EmployeeCompensationView(Guid Id, Guid PayrollCodeId, string PayrollCode,
+    string EmploymentType, Guid RevisionId, string Currency, decimal? MonthlyAmount,
+    decimal? HourlyAmount, DateOnly EffectiveFrom, DateOnly? EffectiveTo, decimal TravelAllowance);
 
 public interface IEmployeeStore
 {
@@ -23,4 +32,14 @@ public interface IEmployeeStore
     Task<OperationResult<EmployeeDirectoryItem>> GetAsync(Guid organizationId, Guid employeeId, CancellationToken ct);
     Task<OperationResult<EmployeeDirectoryItem>> CreateAsync(Guid organizationId, CreateEmployeeData data,
         CancellationToken ct);
+    Task<OperationResult<EmployeeDirectoryItem>> UpdateAsync(Guid organizationId, Guid employeeId,
+        UpdateEmployeeCommand command, CancellationToken ct);
+    Task<OperationResult<EmployeeDirectoryItem>> ChangeBranchesAsync(Guid organizationId, Guid employeeId,
+        ChangeEmployeeBranchesCommand command, CancellationToken ct);
+    Task<IReadOnlyList<EmployeeCompensationView>> ListCompensationAsync(Guid organizationId,
+        Guid employeeId, CancellationToken ct);
+    Task<OperationResult<EmployeeCompensationView>> ChangeCompensationAsync(Guid organizationId, Guid employeeId,
+        ChangeEmployeeCompensationCommand command, CancellationToken ct);
+    Task<OperationResult<EmployeeDirectoryItem>> TerminateAsync(Guid organizationId, Guid employeeId,
+        TerminateEmployeeCommand command, DateTimeOffset now, CancellationToken ct);
 }

@@ -127,6 +127,166 @@ internal sealed class EmployeeStore(SalonOSDbContext db) : IEmployeeStore
         }
     }
 
+    public async Task<OperationResult<EmployeeDirectoryItem>> UpdateAsync(Guid organizationId, Guid employeeId,
+        UpdateEmployeeCommand command, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var employee = await LockEmployee(organizationId, employeeId, ct);
+        if (employee is null) return OperationResult<EmployeeDirectoryItem>.Failure(EmployeeErrors.NotFound);
+        if (employee.Version != command.ExpectedVersion)
+            return OperationResult<EmployeeDirectoryItem>.Failure(EmployeeErrors.StaleVersion);
+        db.Entry(employee).Property(x => x.FullName).CurrentValue = command.FullName;
+        db.Entry(employee).Property(x => x.Phone).CurrentValue = command.Phone;
+        IncrementVersion(employee);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return await GetAsync(organizationId, employeeId, ct);
+    }
+
+    public async Task<OperationResult<EmployeeDirectoryItem>> ChangeBranchesAsync(Guid organizationId,
+        Guid employeeId, ChangeEmployeeBranchesCommand command, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        var employee = await LockEmployee(organizationId, employeeId, ct);
+        if (employee is null) return OperationResult<EmployeeDirectoryItem>.Failure(EmployeeErrors.NotFound);
+        if (employee.Version != command.ExpectedVersion)
+            return OperationResult<EmployeeDirectoryItem>.Failure(EmployeeErrors.StaleVersion);
+        if (command.EffectiveFrom < employee.StartDate ||
+            employee.TerminationDate is not null && command.EffectiveFrom > employee.TerminationDate)
+            return OperationResult<EmployeeDirectoryItem>.Failure(EmployeeErrors.Field(
+                "effectiveFrom", "employees.assignment_outside_employment"));
+        if (await db.Branches.CountAsync(x => x.OrganizationId == organizationId &&
+                command.BranchIds.Contains(x.Id), ct) != command.BranchIds.Count)
+            return OperationResult<EmployeeDirectoryItem>.Failure(EmployeeErrors.InvalidBranch);
+
+        var priorDate = command.EffectiveFrom.AddDays(-1);
+        await db.EmployeeBranchAssignments.Where(x => x.OrganizationId == organizationId &&
+            x.EmployeeId == employeeId && x.EffectiveFrom < command.EffectiveFrom &&
+            (x.EffectiveTo == null || x.EffectiveTo >= command.EffectiveFrom))
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.EffectiveTo, priorDate), ct);
+        db.EmployeeBranchAssignments.AddRange(command.BranchIds.Select(branchId =>
+            new EmployeeBranchAssignmentEntity(organizationId, Guid.NewGuid(), employeeId,
+                branchId, command.EffectiveFrom, employee.TerminationDate)));
+        IncrementVersion(employee);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            return await GetAsync(organizationId, employeeId, ct);
+        }
+        catch (DbUpdateException error) when (error.InnerException is PostgresException { SqlState: "23P01" })
+        {
+            return OperationResult<EmployeeDirectoryItem>.Failure(EmployeeErrors.Overlap);
+        }
+    }
+
+    public async Task<IReadOnlyList<EmployeeCompensationView>> ListCompensationAsync(Guid organizationId,
+        Guid employeeId, CancellationToken ct) => await (
+        from assignment in db.EmployeeCompensationAssignments.AsNoTracking()
+        join code in db.PayrollCodes.AsNoTracking()
+            on new { assignment.OrganizationId, Id = assignment.PayrollCodeId }
+            equals new { code.OrganizationId, code.Id }
+        join revision in db.PayrollCodeRevisions.AsNoTracking()
+            on new { assignment.OrganizationId, PayrollCodeId = assignment.PayrollCodeId,
+                Id = assignment.PayrollRateRevisionId }
+            equals new { revision.OrganizationId, revision.PayrollCodeId, revision.Id }
+        where assignment.OrganizationId == organizationId && assignment.EmployeeId == employeeId
+        orderby assignment.EffectiveFrom descending
+        select new EmployeeCompensationView(assignment.Id, code.Id, code.Code,
+            code.EmploymentType.ToString(), revision.Id, revision.Currency, revision.MonthlyAmount,
+            revision.HourlyAmount, assignment.EffectiveFrom, assignment.EffectiveTo,
+            assignment.TravelAllowance)).ToArrayAsync(ct);
+
+    public async Task<OperationResult<EmployeeCompensationView>> ChangeCompensationAsync(Guid organizationId,
+        Guid employeeId, ChangeEmployeeCompensationCommand command, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        var employee = await LockEmployee(organizationId, employeeId, ct);
+        if (employee is null) return OperationResult<EmployeeCompensationView>.Failure(EmployeeErrors.NotFound);
+        if (employee.Version != command.ExpectedVersion)
+            return OperationResult<EmployeeCompensationView>.Failure(EmployeeErrors.StaleVersion);
+        if (command.EffectiveFrom < employee.StartDate ||
+            employee.TerminationDate is not null && command.EffectiveFrom > employee.TerminationDate)
+            return OperationResult<EmployeeCompensationView>.Failure(EmployeeErrors.Field(
+                "effectiveFrom", "employees.assignment_outside_employment"));
+        var rate = await (from code in db.PayrollCodes
+                          join revision in db.PayrollCodeRevisions
+                            on new { code.OrganizationId, PayrollCodeId = code.Id }
+                            equals new { revision.OrganizationId, revision.PayrollCodeId }
+                          where code.OrganizationId == organizationId && code.Id == command.PayrollCodeId &&
+                                revision.Id == command.RevisionId
+                          select new { code.IsActive, revision.EffectiveFrom }).SingleOrDefaultAsync(ct);
+        if (rate is null || rate.EffectiveFrom > command.EffectiveFrom)
+            return OperationResult<EmployeeCompensationView>.Failure(EmployeeErrors.InvalidPayrollRevision);
+        if (!rate.IsActive)
+            return OperationResult<EmployeeCompensationView>.Failure(EmployeeErrors.InactivePayrollCode);
+
+        var priorDate = command.EffectiveFrom.AddDays(-1);
+        await db.EmployeeCompensationAssignments.Where(x => x.OrganizationId == organizationId &&
+            x.EmployeeId == employeeId && x.EffectiveFrom < command.EffectiveFrom &&
+            (x.EffectiveTo == null || x.EffectiveTo >= command.EffectiveFrom))
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.EffectiveTo, priorDate), ct);
+        var id = Guid.NewGuid();
+        db.EmployeeCompensationAssignments.Add(new(organizationId, id, employeeId, command.PayrollCodeId,
+            command.RevisionId, command.EffectiveFrom, employee.TerminationDate, command.TravelAllowance));
+        IncrementVersion(employee);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            await transaction.CommitAsync(ct);
+            var result = await ListCompensationAsync(organizationId, employeeId, ct);
+            return OperationResult<EmployeeCompensationView>.Success(result.Single(x => x.Id == id));
+        }
+        catch (DbUpdateException error) when (error.InnerException is PostgresException { SqlState: "23P01" })
+        {
+            return OperationResult<EmployeeCompensationView>.Failure(EmployeeErrors.Overlap);
+        }
+    }
+
+    public async Task<OperationResult<EmployeeDirectoryItem>> TerminateAsync(Guid organizationId,
+        Guid employeeId, TerminateEmployeeCommand command, DateTimeOffset now, CancellationToken ct)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var employee = await LockEmployee(organizationId, employeeId, ct);
+        if (employee is null) return OperationResult<EmployeeDirectoryItem>.Failure(EmployeeErrors.NotFound);
+        if (employee.Version != command.ExpectedVersion)
+            return OperationResult<EmployeeDirectoryItem>.Failure(EmployeeErrors.StaleVersion);
+        if (command.TerminationDate < employee.StartDate)
+            return OperationResult<EmployeeDirectoryItem>.Failure(EmployeeErrors.Field(
+                "terminationDate", "employees.termination_before_start"));
+        db.Entry(employee).Property(x => x.TerminationDate).CurrentValue = command.TerminationDate;
+        IncrementVersion(employee);
+        await db.EmployeeBranchAssignments.Where(x => x.OrganizationId == organizationId &&
+            x.EmployeeId == employeeId && (x.EffectiveTo == null || x.EffectiveTo > command.TerminationDate))
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.EffectiveTo, command.TerminationDate), ct);
+        await db.EmployeeCompensationAssignments.Where(x => x.OrganizationId == organizationId &&
+            x.EmployeeId == employeeId && (x.EffectiveTo == null || x.EffectiveTo > command.TerminationDate))
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.EffectiveTo, command.TerminationDate), ct);
+        await db.EmployeeInvitations.Where(x => x.OrganizationId == organizationId && x.EmployeeId == employeeId &&
+            x.AcceptedAt == null && x.RevokedAt == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.RevokedAt, now), ct);
+        var member = await db.OrganizationMembers.SingleAsync(x => x.OrganizationId == organizationId &&
+            x.Id == employee.MemberId, ct);
+        db.Entry(member).Property(x => x.IsActive).CurrentValue = false;
+        var credentialIds = from credential in db.AccountCredentials
+                            where credential.AccountId == member.AccountId
+                            select credential.Id;
+        await db.LoginSessions.Where(x => credentialIds.Contains(x.CredentialId)).ExecuteDeleteAsync(ct);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return await GetAsync(organizationId, employeeId, ct);
+    }
+
+    private Task<EmployeeEntity?> LockEmployee(Guid organizationId, Guid employeeId, CancellationToken ct) =>
+        db.Employees.FromSqlInterpolated($"""
+            SELECT * FROM public.employees
+            WHERE organization_id = {organizationId} AND id = {employeeId}
+            FOR UPDATE
+            """).SingleOrDefaultAsync(ct);
+
+    private void IncrementVersion(EmployeeEntity employee) =>
+        db.Entry(employee).Property(x => x.Version).CurrentValue = employee.Version + 1;
+
     private async Task<IReadOnlyList<EmployeeDirectoryItem>> WithBranches(Guid organizationId,
         IReadOnlyList<(EmployeeEntity Employee, string Email)> rows, CancellationToken ct)
     {

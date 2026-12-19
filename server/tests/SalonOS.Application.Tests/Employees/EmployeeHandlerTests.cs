@@ -116,5 +116,23 @@ public sealed class EmployeeHandlerTests
         public Task<OperationResult<EmployeeDirectoryItem>> GetAsync(
             Guid organizationId, Guid employeeId, CancellationToken ct) =>
             throw new NotSupportedException();
+
+        public Task<OperationResult<EmployeeDirectoryItem>> UpdateAsync(Guid organizationId, Guid employeeId,
+            UpdateEmployeeCommand command, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<OperationResult<EmployeeDirectoryItem>> ChangeBranchesAsync(Guid organizationId,
+            Guid employeeId, ChangeEmployeeBranchesCommand command, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<EmployeeCompensationView>> ListCompensationAsync(Guid organizationId,
+            Guid employeeId, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<OperationResult<EmployeeCompensationView>> ChangeCompensationAsync(Guid organizationId,
+            Guid employeeId, ChangeEmployeeCompensationCommand command, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<OperationResult<EmployeeDirectoryItem>> TerminateAsync(Guid organizationId, Guid employeeId,
+            TerminateEmployeeCommand command, DateTimeOffset now, CancellationToken ct) =>
+            throw new NotSupportedException();
     }
 }
