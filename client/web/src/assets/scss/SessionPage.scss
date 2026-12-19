@@ -36,11 +36,10 @@ $mobile: 760px;
     font-weight: 700;
     letter-spacing: -0.06em;
 
-    svg {
+    img {
         width: 2.2rem;
-        stroke: currentColor;
-        stroke-width: 1.8;
-        fill: none;
+        height: 2.2rem;
+        object-fit: contain;
     }
 }
 
