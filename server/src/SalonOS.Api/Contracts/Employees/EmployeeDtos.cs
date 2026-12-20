@@ -34,7 +34,7 @@ public sealed record CreateEmployeeRequestDto(string? Email, string? FullName, s
 public sealed record CreateEmployeeResponseDto(EmployeeResponseDto Employee, string InvitationToken);
 public sealed record UpdateEmployeeRequestDto(string? FullName, string? Phone, long ExpectedVersion);
 public sealed record ChangeEmployeeBranchesRequestDto(DateOnly EffectiveFrom,
-    IReadOnlyList<Guid>? BranchIds, long ExpectedVersion);
+    IReadOnlyList<Guid>? BranchIds, long ExpectedVersion, bool AdvanceStartDate = false);
 public sealed record ChangeEmployeeCompensationRequestDto(Guid PayrollCodeId, Guid RevisionId,
     DateOnly EffectiveFrom, decimal TravelAllowance, long ExpectedVersion);
 public sealed record TerminateEmployeeRequestDto(DateOnly TerminationDate, long ExpectedVersion);

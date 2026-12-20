@@ -66,7 +66,7 @@ public sealed class EmployeesController(ListEmployeesHandler list, GetEmployeeHa
     public async Task<ActionResult<ApiResponseDto<EmployeeResponseDto>>> ChangeBranches(Guid organizationId, Guid id,
         ChangeEmployeeBranchesRequestDto request, CancellationToken ct) => this.ToActionResult(
             (await changeBranches.HandleAsync(AccountId(), organizationId, id,
-                new(request.EffectiveFrom, request.BranchIds ?? [], request.ExpectedVersion), ct))
+                new(request.EffectiveFrom, request.BranchIds ?? [], request.ExpectedVersion, request.AdvanceStartDate), ct))
             .Map(EmployeeResponseDto.From));
 
     [HttpGet("{id:guid}/compensation")]

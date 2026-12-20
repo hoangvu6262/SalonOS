@@ -59,7 +59,7 @@ export const updateEmployee = (organizationId: string, employee: Employee, body:
 export const changeEmployeeBranches = (
     organizationId: string,
     employee: Employee,
-    body: { effectiveFrom: string; branchIds: string[] }
+    body: { effectiveFrom: string; branchIds: string[]; advanceStartDate?: boolean }
 ) =>
     apiClient.post<ApiResponse<Employee>>(orgPath(organizationId) + employeePath(employee.id) + '/branches', {
         ...body,

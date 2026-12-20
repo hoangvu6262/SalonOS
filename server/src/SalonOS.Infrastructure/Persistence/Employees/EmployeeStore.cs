@@ -9,7 +9,7 @@ using SalonOS.Infrastructure.Persistence.Entities.Organizations;
 
 namespace SalonOS.Infrastructure.Persistence.Employees;
 
-internal sealed class EmployeeStore(SalonOSDbContext db) : IEmployeeStore
+internal sealed class EmployeeStore(SalonOSDbContext db, TimeProvider clock) : IEmployeeStore
 {
     public async Task<IReadOnlyList<EmployeeDirectoryItem>> ListAsync(Guid organizationId, Guid? branchId,
         DateOnly effectiveOn, string search, bool? active, CancellationToken ct)
@@ -156,22 +156,48 @@ internal sealed class EmployeeStore(SalonOSDbContext db) : IEmployeeStore
         if (employee is null) return OperationResult<EmployeeDirectoryItem>.Failure(EmployeeErrors.NotFound);
         if (employee.Version != command.ExpectedVersion)
             return OperationResult<EmployeeDirectoryItem>.Failure(EmployeeErrors.StaleVersion);
-        if (command.EffectiveFrom < employee.StartDate ||
-            employee.TerminationDate is not null && command.EffectiveFrom > employee.TerminationDate)
+        var date = command.EffectiveFrom;
+        if ((date < employee.StartDate && !command.AdvanceStartDate) || employee.TerminationDate is not null)
             return OperationResult<EmployeeDirectoryItem>.Failure(EmployeeErrors.Field(
                 "effectiveFrom", "employees.assignment_outside_employment"));
-        if (await db.Branches.CountAsync(x => x.OrganizationId == organizationId &&
-                command.BranchIds.Contains(x.Id), ct) != command.BranchIds.Count)
+        var zones = await db.Branches.Where(x => x.OrganizationId == organizationId && command.BranchIds.Contains(x.Id))
+            .Select(x => x.TimeZone).ToListAsync(ct);
+        if (zones.Count != command.BranchIds.Count)
             return OperationResult<EmployeeDirectoryItem>.Failure(EmployeeErrors.InvalidBranch);
+        var now = clock.GetUtcNow();
+        if (zones.Any(zone => date < DateOnly.FromDateTime(
+                TimeZoneInfo.ConvertTimeBySystemTimeZoneId(now, zone).DateTime)))
+            return OperationResult<EmployeeDirectoryItem>.Failure(EmployeeErrors.Field(
+                "effectiveFrom", "employees.assignment_in_past"));
 
-        var priorDate = command.EffectiveFrom.AddDays(-1);
-        await db.EmployeeBranchAssignments.Where(x => x.OrganizationId == organizationId &&
-            x.EmployeeId == employeeId && x.EffectiveFrom < command.EffectiveFrom &&
-            (x.EffectiveTo == null || x.EffectiveTo >= command.EffectiveFrom))
-            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.EffectiveTo, priorDate), ct);
-        db.EmployeeBranchAssignments.AddRange(command.BranchIds.Select(branchId =>
-            new EmployeeBranchAssignmentEntity(organizationId, Guid.NewGuid(), employeeId,
-                branchId, command.EffectiveFrom, employee.TerminationDate)));
+        var assignments = await db.EmployeeBranchAssignments.Where(x => x.OrganizationId == organizationId &&
+            x.EmployeeId == employeeId && (x.EffectiveTo == null || x.EffectiveTo >= date))
+            .OrderBy(x => x.EffectiveFrom).ToListAsync(ct);
+        var active = assignments.Where(x => x.EffectiveFrom <= date).ToArray();
+        if (active.Select(x => x.BranchId).ToHashSet().SetEquals(command.BranchIds))
+            return await GetAsync(organizationId, employeeId, ct);
+
+        if (date < employee.StartDate)
+            db.Entry(employee).Property(x => x.StartDate).CurrentValue = date;
+
+        // A transfer on the first day has no prior period to close.
+        if (active.Length == 1 && active[0].EffectiveFrom == date && command.BranchIds.Count == 1)
+            db.Entry(active[0]).Property(x => x.BranchId).CurrentValue = command.BranchIds[0];
+
+        foreach (var current in active.Where(x => x.EffectiveFrom < date && !command.BranchIds.Contains(x.BranchId)))
+            db.Entry(current).Property(x => x.EffectiveTo).CurrentValue = date.AddDays(-1);
+
+        // Keep later transfers intact. If the next assignment is the requested one, bring it forward in place.
+        var nextDate = assignments.FirstOrDefault(x => x.EffectiveFrom > date)?.EffectiveFrom;
+        foreach (var branchId in command.BranchIds.Except(active.Select(x => x.BranchId)))
+        {
+            var scheduled = assignments.FirstOrDefault(x => x.BranchId == branchId && x.EffectiveFrom == nextDate);
+            if (scheduled is not null)
+                db.Entry(scheduled).Property(x => x.EffectiveFrom).CurrentValue = date;
+            else
+                db.EmployeeBranchAssignments.Add(new(organizationId, Guid.NewGuid(), employeeId,
+                    branchId, date, nextDate?.AddDays(-1)));
+        }
         IncrementVersion(employee);
         try
         {

@@ -17,7 +17,7 @@ public sealed record CreateEmployeeData(string Email, string FullName, string Ph
 public sealed record CreatedEmployee(EmployeeDirectoryItem Employee, string InvitationToken);
 public sealed record UpdateEmployeeCommand(string FullName, string Phone, long ExpectedVersion);
 public sealed record ChangeEmployeeBranchesCommand(DateOnly EffectiveFrom,
-    IReadOnlyList<Guid> BranchIds, long ExpectedVersion);
+    IReadOnlyList<Guid> BranchIds, long ExpectedVersion, bool AdvanceStartDate = false);
 public sealed record ChangeEmployeeCompensationCommand(Guid PayrollCodeId, Guid RevisionId,
     DateOnly EffectiveFrom, decimal TravelAllowance, long ExpectedVersion);
 public sealed record TerminateEmployeeCommand(DateOnly TerminationDate, long ExpectedVersion);
