@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState } from 'react'
-import { Alert, Button, Divider, Paper, Stack, Typography } from '@mui/material'
+import { Alert, Button, Paper, Stack, Tab, Tabs, Typography } from '@mui/material'
 import ContentCopyRounded from '@mui/icons-material/ContentCopyRounded'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form'
@@ -50,6 +50,8 @@ type Props = AdminProps & {
     reload: () => void
 }
 
+type EmployeeTab = 'profile' | 'branches' | 'compensation' | 'account'
+
 export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose, reload, ...props }: Props) {
     const { t } = useEmployeeCopy()
     const write = useAdminWrite(props)
@@ -93,6 +95,7 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
     const termination = useForm({ resolver: zodResolver(terminationSchema), defaultValues: { terminationDate: '' } })
     const payrollCodeId = useWatch({ control: compensationForm.control, name: 'payrollCodeId' })
     const [rates, setRates] = useState<Rate[]>([])
+    const [tab, setTab] = useState<EmployeeTab>('profile')
     const [terminateOpen, setTerminateOpen] = useState(false)
     const [invitationToken, setInvitationToken] = useState<string>()
     const [copied, setCopied] = useState(false)
@@ -136,11 +139,7 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                 closeLabel={t('close')}
                 onClose={onClose}
                 busy={write.pending}
-                actions={
-                    <Button variant="contained" onClick={onClose}>
-                        {t('close')}
-                    </Button>
-                }
+                actions={<Button onClick={onClose}>{t('close')}</Button>}
             >
                 <Stack spacing={2} className="employee-details">
                     <div>
@@ -150,216 +149,237 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                         </Typography>
                     </div>
                     {write.error && <Alert severity="error">{t('saveFailed')}</Alert>}
-                    <section>
-                        <Typography component="h3" variant="subtitle1" fontWeight={700}>
-                            {t('profile')}
-                        </Typography>
-                        <Stack
-                            id={profileId}
-                            component="form"
-                            spacing={2}
-                            className="employee-section"
-                            onSubmit={profile.handleSubmit(value => {
-                                if (!mayEdit) return
-                                void write.run(
-                                    () => updateEmployee(props.organizationId, employee, value),
-                                    saveAndReload
-                                )
-                            })}
-                        >
-                            <div className="employee-form-grid">
-                                {field(
-                                    profile,
-                                    'fullName',
-                                    t('fullName'),
-                                    feedback(profile, 'fullName'),
-                                    'text',
-                                    !mayEdit
-                                )}
-                                {field(profile, 'phone', t('phone'), feedback(profile, 'phone'), 'text', !mayEdit)}
-                            </div>
-                            {mayEdit && (
-                                <Button type="submit" variant="contained" disabled={write.pending}>
-                                    {t('updateProfile')}
-                                </Button>
-                            )}
-                        </Stack>
-                    </section>
-                    <Divider />
-                    <section>
-                        <Typography component="h3" variant="subtitle1" fontWeight={700}>
-                            {t('assignmentHistory')}
-                        </Typography>
-                        <Stack spacing={1} className="employee-history">
-                            {employee.branches.map(item => (
-                                <Paper variant="outlined" key={item.id} className="employee-history-row">
-                                    <strong>{item.branchName}</strong>
-                                    <span>
-                                        {item.effectiveFrom} → {item.effectiveTo ?? t('noEndDate')}
-                                    </span>
-                                </Paper>
-                            ))}
-                        </Stack>
-                        {mayEdit && (
+                    <Tabs
+                        value={tab}
+                        onChange={(_, value: EmployeeTab) => setTab(value)}
+                        variant="scrollable"
+                        scrollButtons="auto"
+                        className="employee-details-tabs"
+                        aria-label={t('manage')}
+                    >
+                        <Tab value="profile" label={t('profile')} />
+                        <Tab value="branches" label={t('branches')} />
+                        {mayViewCompensation && <Tab value="compensation" label={t('compensation')} />}
+                        {mayEdit && <Tab value="account" label={t('account')} />}
+                    </Tabs>
+                    {tab === 'profile' && (
+                        <section className="employee-tab-panel">
+                            <Typography component="h3" variant="subtitle1" fontWeight={700}>
+                                {t('profile')}
+                            </Typography>
                             <Stack
-                                id={branchId}
+                                id={profileId}
                                 component="form"
                                 spacing={2}
                                 className="employee-section"
-                                onSubmit={assignment.handleSubmit(
-                                    value =>
-                                        void write.run(
-                                            () =>
-                                                changeEmployeeBranches(props.organizationId, employee, {
-                                                    effectiveFrom: value.effectiveFrom,
-                                                    branchIds: [value.branchId],
-                                                }),
-                                            saveAndReload
-                                        )
-                                )}
+                                onSubmit={profile.handleSubmit(value => {
+                                    if (!mayEdit) return
+                                    void write.run(
+                                        () => updateEmployee(props.organizationId, employee, value),
+                                        saveAndReload
+                                    )
+                                })}
                             >
-                                <Typography component="h4" variant="subtitle2">
-                                    {t('changeBranch')}
-                                </Typography>
                                 <div className="employee-form-grid">
-                                    <Controller
-                                        control={assignment.control}
-                                        name="branchId"
-                                        render={({ field: control }) => (
-                                            <SelectField
-                                                label={t('branch')}
-                                                options={branchOptions.map(item => ({ id: item.id, name: item.name }))}
-                                                value={control.value}
-                                                onChange={control.onChange}
-                                                inputRef={control.ref}
-                                                error={!!feedback(assignment, 'branchId')}
-                                                helperText={feedback(assignment, 'branchId')}
-                                            />
-                                        )}
-                                    />
                                     {field(
-                                        assignment,
-                                        'effectiveFrom',
-                                        t('effectiveFrom'),
-                                        feedback(assignment, 'effectiveFrom'),
-                                        'date'
+                                        profile,
+                                        'fullName',
+                                        t('fullName'),
+                                        feedback(profile, 'fullName'),
+                                        'text',
+                                        !mayEdit
                                     )}
+                                    {field(profile, 'phone', t('phone'), feedback(profile, 'phone'), 'text', !mayEdit)}
                                 </div>
-                                <Button type="submit" variant="contained" disabled={write.pending}>
-                                    {t('applyBranch')}
-                                </Button>
+                                {mayEdit && (
+                                    <Button type="submit" variant="contained" disabled={write.pending}>
+                                        {t('updateProfile')}
+                                    </Button>
+                                )}
                             </Stack>
-                        )}
-                    </section>
-                    {mayViewCompensation && (
-                        <>
-                            <Divider />
-                            <section>
-                                <Typography component="h3" variant="subtitle1" fontWeight={700}>
-                                    {t('compensation')}
-                                </Typography>
-                                {compensation.state.status === 'loading' && <Typography>{t('loading')}</Typography>}
-                                {compensation.state.status === 'failed' && <Alert severity="error">{t('error')}</Alert>}
-                                {compensation.state.status === 'ready' && (
-                                    <Stack spacing={1} className="employee-history">
-                                        {compensationItems.length === 0 && (
-                                            <Typography>{t('noCompensation')}</Typography>
-                                        )}
-                                        {compensationItems.map(item => (
-                                            <Paper variant="outlined" key={item.id} className="employee-history-row">
-                                                <span>
-                                                    <strong>{item.payrollCode}</strong> ·{' '}
-                                                    {item.monthlyAmount ?? item.hourlyAmount} {item.currency}
-                                                </span>
-                                                <span>
-                                                    {item.effectiveFrom} → {item.effectiveTo ?? t('noEndDate')} ·{' '}
-                                                    {t('travelAllowance')}: {item.travelAllowance}
-                                                </span>
-                                            </Paper>
-                                        ))}
-                                    </Stack>
-                                )}
-                                {mayEditCompensation && (
-                                    <Stack
-                                        id={compensationId}
-                                        component="form"
-                                        spacing={2}
-                                        className="employee-section"
-                                        onSubmit={compensationForm.handleSubmit(
-                                            value =>
-                                                void write.run(
-                                                    () =>
-                                                        changeEmployeeCompensation(props.organizationId, employee, {
-                                                            payrollCodeId: value.payrollCodeId,
-                                                            revisionId: value.revisionId,
-                                                            effectiveFrom: value.effectiveFrom,
-                                                            travelAllowance: Number(value.travelAllowance),
-                                                        }),
-                                                    saveAndReload
-                                                )
-                                        )}
-                                    >
-                                        <div className="employee-form-grid">
-                                            <Controller
-                                                control={compensationForm.control}
-                                                name="payrollCodeId"
-                                                render={({ field: control }) => (
-                                                    <SelectField
-                                                        label={t('payrollCode')}
-                                                        options={payrollCodes.map(item => ({
-                                                            id: item.id,
-                                                            name: item.code,
-                                                        }))}
-                                                        value={control.value}
-                                                        onChange={control.onChange}
-                                                        inputRef={control.ref}
-                                                    />
-                                                )}
-                                            />
-                                            <Controller
-                                                control={compensationForm.control}
-                                                name="revisionId"
-                                                render={({ field: control }) => (
-                                                    <SelectField
-                                                        label={t('revision')}
-                                                        options={rates.map(item => ({
-                                                            id: item.id,
-                                                            name: `${item.effectiveFrom} · ${item.monthlyAmount ?? item.hourlyAmount} ${item.currency}`,
-                                                        }))}
-                                                        value={control.value}
-                                                        onChange={control.onChange}
-                                                        inputRef={control.ref}
-                                                    />
-                                                )}
-                                            />
-                                            {field(
-                                                compensationForm,
-                                                'effectiveFrom',
-                                                t('effectiveFrom'),
-                                                feedback(compensationForm, 'effectiveFrom'),
-                                                'date'
-                                            )}
-                                            {field(
-                                                compensationForm,
-                                                'travelAllowance',
-                                                t('travelAllowance'),
-                                                feedback(compensationForm, 'travelAllowance')
-                                            )}
-                                        </div>
-                                        <Button type="submit" variant="contained" disabled={write.pending}>
-                                            {t('applyCompensation')}
-                                        </Button>
-                                    </Stack>
-                                )}
-                            </section>
-                        </>
+                        </section>
                     )}
-                    {mayEdit && (
-                        <>
-                            <Divider />
-                            <section className="employee-danger-zone">
+                    {tab === 'branches' && (
+                        <section className="employee-tab-panel">
+                            <Typography component="h3" variant="subtitle1" fontWeight={700}>
+                                {t('assignmentHistory')}
+                            </Typography>
+                            <Stack spacing={1} className="employee-history">
+                                {employee.branches.map(item => (
+                                    <Paper variant="outlined" key={item.id} className="employee-history-row">
+                                        <strong>{item.branchName}</strong>
+                                        <span>
+                                            {item.effectiveFrom} → {item.effectiveTo ?? t('noEndDate')}
+                                        </span>
+                                    </Paper>
+                                ))}
+                            </Stack>
+                            {mayEdit && (
+                                <Stack
+                                    id={branchId}
+                                    component="form"
+                                    spacing={2}
+                                    className="employee-section"
+                                    onSubmit={assignment.handleSubmit(
+                                        value =>
+                                            void write.run(
+                                                () =>
+                                                    changeEmployeeBranches(props.organizationId, employee, {
+                                                        effectiveFrom: value.effectiveFrom,
+                                                        branchIds: [value.branchId],
+                                                    }),
+                                                saveAndReload
+                                            )
+                                    )}
+                                >
+                                    <Typography component="h4" variant="subtitle2">
+                                        {t('changeBranch')}
+                                    </Typography>
+                                    <div className="employee-form-grid">
+                                        <Controller
+                                            control={assignment.control}
+                                            name="branchId"
+                                            render={({ field: control }) => (
+                                                <SelectField
+                                                    label={t('branch')}
+                                                    options={branchOptions.map(item => ({
+                                                        id: item.id,
+                                                        name: item.name,
+                                                    }))}
+                                                    value={control.value}
+                                                    onChange={control.onChange}
+                                                    inputRef={control.ref}
+                                                    error={!!feedback(assignment, 'branchId')}
+                                                    helperText={feedback(assignment, 'branchId')}
+                                                />
+                                            )}
+                                        />
+                                        {field(
+                                            assignment,
+                                            'effectiveFrom',
+                                            t('effectiveFrom'),
+                                            feedback(assignment, 'effectiveFrom'),
+                                            'date'
+                                        )}
+                                    </div>
+                                    <Button type="submit" variant="contained" disabled={write.pending}>
+                                        {t('applyBranch')}
+                                    </Button>
+                                </Stack>
+                            )}
+                        </section>
+                    )}
+                    {tab === 'compensation' && mayViewCompensation && (
+                        <section className="employee-tab-panel">
+                            <Typography component="h3" variant="subtitle1" fontWeight={700}>
+                                {t('compensation')}
+                            </Typography>
+                            {compensation.state.status === 'loading' && <Typography>{t('loading')}</Typography>}
+                            {compensation.state.status === 'failed' && <Alert severity="error">{t('error')}</Alert>}
+                            {compensation.state.status === 'ready' && (
+                                <Stack spacing={1} className="employee-history">
+                                    {compensationItems.length === 0 && <Typography>{t('noCompensation')}</Typography>}
+                                    {compensationItems.map(item => (
+                                        <Paper variant="outlined" key={item.id} className="employee-history-row">
+                                            <span>
+                                                <strong>{item.payrollCode}</strong> ·{' '}
+                                                {item.monthlyAmount ?? item.hourlyAmount} {item.currency}
+                                            </span>
+                                            <span>
+                                                {item.effectiveFrom} → {item.effectiveTo ?? t('noEndDate')} ·{' '}
+                                                {t('travelAllowance')}: {item.travelAllowance}
+                                            </span>
+                                        </Paper>
+                                    ))}
+                                </Stack>
+                            )}
+                            {mayEditCompensation && (
+                                <Stack
+                                    id={compensationId}
+                                    component="form"
+                                    spacing={2}
+                                    className="employee-section"
+                                    onSubmit={compensationForm.handleSubmit(
+                                        value =>
+                                            void write.run(
+                                                () =>
+                                                    changeEmployeeCompensation(props.organizationId, employee, {
+                                                        payrollCodeId: value.payrollCodeId,
+                                                        revisionId: value.revisionId,
+                                                        effectiveFrom: value.effectiveFrom,
+                                                        travelAllowance: Number(value.travelAllowance),
+                                                    }),
+                                                saveAndReload
+                                            )
+                                    )}
+                                >
+                                    <div className="employee-form-grid">
+                                        <Controller
+                                            control={compensationForm.control}
+                                            name="payrollCodeId"
+                                            render={({ field: control }) => (
+                                                <SelectField
+                                                    label={t('payrollCode')}
+                                                    options={payrollCodes.map(item => ({
+                                                        id: item.id,
+                                                        name: item.code,
+                                                    }))}
+                                                    value={control.value}
+                                                    onChange={control.onChange}
+                                                    inputRef={control.ref}
+                                                />
+                                            )}
+                                        />
+                                        <Controller
+                                            control={compensationForm.control}
+                                            name="revisionId"
+                                            render={({ field: control }) => (
+                                                <SelectField
+                                                    label={t('revision')}
+                                                    options={rates.map(item => ({
+                                                        id: item.id,
+                                                        name: `${item.effectiveFrom} · ${item.monthlyAmount ?? item.hourlyAmount} ${item.currency}`,
+                                                    }))}
+                                                    value={control.value}
+                                                    onChange={control.onChange}
+                                                    inputRef={control.ref}
+                                                />
+                                            )}
+                                        />
+                                        {field(
+                                            compensationForm,
+                                            'effectiveFrom',
+                                            t('effectiveFrom'),
+                                            feedback(compensationForm, 'effectiveFrom'),
+                                            'date'
+                                        )}
+                                        {field(
+                                            compensationForm,
+                                            'travelAllowance',
+                                            t('travelAllowance'),
+                                            feedback(compensationForm, 'travelAllowance')
+                                        )}
+                                    </div>
+                                    <Button type="submit" variant="contained" disabled={write.pending}>
+                                        {t('applyCompensation')}
+                                    </Button>
+                                </Stack>
+                            )}
+                        </section>
+                    )}
+                    {tab === 'account' && mayEdit && (
+                        <section className="employee-tab-panel employee-account-actions">
+                            <div>
+                                <Stack spacing={0.5}>
+                                    <Typography component="h3" variant="subtitle1" fontWeight={700}>
+                                        {t('resendInvitation')}
+                                    </Typography>
+                                    <Typography variant="body2" color="text.secondary">
+                                        {t('invitationHelp')}
+                                    </Typography>
+                                </Stack>
                                 <Button
-                                    variant="contained"
+                                    variant="outlined"
                                     onClick={() =>
                                         void write.run(
                                             async () => {
@@ -375,27 +395,27 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                                 >
                                     {t('resendInvitation')}
                                 </Button>
-                                <Stack
-                                    id={terminationId}
-                                    component="form"
-                                    direction="row"
-                                    spacing={2}
-                                    alignItems="end"
-                                    onSubmit={termination.handleSubmit(() => setTerminateOpen(true))}
-                                >
-                                    {field(
-                                        termination,
-                                        'terminationDate',
-                                        t('terminationDate'),
-                                        feedback(termination, 'terminationDate'),
-                                        'date'
-                                    )}
-                                    <Button type="submit" variant="contained">
-                                        {t('terminate')}
-                                    </Button>
-                                </Stack>
-                            </section>
-                        </>
+                            </div>
+                            <Stack
+                                id={terminationId}
+                                component="form"
+                                direction="row"
+                                spacing={2}
+                                alignItems="end"
+                                onSubmit={termination.handleSubmit(() => setTerminateOpen(true))}
+                            >
+                                {field(
+                                    termination,
+                                    'terminationDate',
+                                    t('terminationDate'),
+                                    feedback(termination, 'terminationDate'),
+                                    'date'
+                                )}
+                                <Button type="submit" color="error" variant="contained">
+                                    {t('terminate')}
+                                </Button>
+                            </Stack>
+                        </section>
                     )}
                 </Stack>
             </Modal>
