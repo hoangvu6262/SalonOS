@@ -3,6 +3,7 @@ import { Alert, Button, Chip, Paper, Stack, Typography } from '@mui/material'
 import AddRounded from '@mui/icons-material/AddRounded'
 import ContentCopyRounded from '@mui/icons-material/ContentCopyRounded'
 import SearchRounded from '@mui/icons-material/SearchRounded'
+import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -10,6 +11,7 @@ import { branches, type Branch } from '@/api/access'
 import { createEmployee, listEmployees, type CreatedEmployee } from '@/api/employees'
 import { listPayrollCodes, type PayrollCode } from '@/api/payrollCodes'
 import { AdminTable } from '@/components/AdminTable/AdminTable'
+import { RowAction } from '@/components/RowAction/RowAction'
 import { InputField } from '@/components/InputField/InputField'
 import { Modal } from '@/components/Modal/Modal'
 import { SelectField } from '@/components/SelectField/SelectField'
@@ -19,6 +21,7 @@ import { employeeFormSchema, toNewEmployee, type EmployeeForm } from '@/features
 import { can, grants } from '@/features/access/utils/capabilities'
 import { useEmployeeCopy } from '@/hooks/useEmployeeCopy'
 import { useScopedRead } from '@/hooks/useScopedRead'
+import { EmployeeDetails } from '@/features/employees/components/EmployeeDetails/EmployeeDetails'
 import '@/assets/scss/Administration.scss'
 import '@/assets/scss/Employees.scss'
 
@@ -28,6 +31,7 @@ export function EmployeesPage(props: AdminProps) {
     const { t } = useEmployeeCopy()
     const [query, setQuery] = useState('')
     const [creating, setCreating] = useState(false)
+    const [selectedId, setSelectedId] = useState<string>()
     const search = useForm({ resolver: zodResolver(searchSchema), defaultValues: { query: '' } })
     const { ref, ...searchInput } = search.register('query')
     const load = useCallback(
@@ -42,6 +46,7 @@ export function EmployeesPage(props: AdminProps) {
     const { state, retry } = useScopedRead(JSON.stringify([props.organizationId, query]), load)
     const data = state.status === 'ready' ? state.data : undefined
     const items = data?.[0] ?? []
+    const selected = items.find(item => item.id === selectedId)
     const mayCreate =
         can(props.organizationAccess, grants.employeeAdd) &&
         can(props.organizationAccess, grants.employeeCompensationEdit) &&
@@ -51,47 +56,114 @@ export function EmployeesPage(props: AdminProps) {
         <Stack spacing={2}>
             <header className="admin-heading app-shell__page-heading">
                 <div>
-                    <Typography className="app-shell__title" component="h1">{t('title')}</Typography>
+                    <Typography className="app-shell__title" component="h1">
+                        {t('title')}
+                    </Typography>
                     <Typography variant="body2" color="text.secondary">
                         {t('summary').replace('{organization}', props.organizationName)}
                     </Typography>
                 </div>
-                {mayCreate && <Button variant="contained" startIcon={<AddRounded />} onClick={() => setCreating(true)}>{t('create')}</Button>}
+                {mayCreate && (
+                    <Button variant="contained" startIcon={<AddRounded />} onClick={() => setCreating(true)}>
+                        {t('create')}
+                    </Button>
+                )}
             </header>
             <form className="employees-search" onSubmit={search.handleSubmit(value => setQuery(value.query))}>
                 <InputField {...searchInput} inputRef={ref} type="search" label={t('search')} />
-                <Button type="submit" variant="outlined" startIcon={<SearchRounded />}>{t('searchAction')}</Button>
+                <Button type="submit" variant="outlined" startIcon={<SearchRounded />}>
+                    {t('searchAction')}
+                </Button>
             </form>
             {state.status === 'loading' && <AdminLoading />}
             {state.status === 'failed' && <AdminReadFailure {...props} error={state.error} retry={retry} />}
-            {state.status === 'ready' && (items.length ? (
-                <AdminTable
-                    label={t('title')}
-                    rows={items}
-                    rowKey={row => row.id}
-                    columns={[
-                        { key: 'code', label: t('code'), render: row => row.code },
-                        { key: 'employee', label: t('employee'), render: row => <><strong>{row.fullName}</strong><br /><small>{row.email}</small></> },
-                        { key: 'contact', label: t('contact'), render: row => row.phone },
-                        { key: 'branches', label: t('branches'), render: row => row.branches.map(item => item.branchName).join(', ') },
-                        { key: 'status', label: t('status'), render: row => <Chip size="small" variant="outlined" color={row.terminationDate ? 'default' : 'success'} label={t(row.terminationDate ? 'terminated' : 'active')} /> },
-                    ]}
-                />
-            ) : <Paper variant="outlined" className="employees-empty"><Typography>{t(query ? 'noMatches' : 'empty')}</Typography></Paper>)}
+            {state.status === 'ready' &&
+                (items.length ? (
+                    <AdminTable
+                        label={t('title')}
+                        rows={items}
+                        rowKey={row => row.id}
+                        columns={[
+                            { key: 'code', label: t('code'), render: row => row.code },
+                            {
+                                key: 'employee',
+                                label: t('employee'),
+                                render: row => (
+                                    <>
+                                        <strong>{row.fullName}</strong>
+                                        <br />
+                                        <small>{row.email}</small>
+                                    </>
+                                ),
+                            },
+                            { key: 'contact', label: t('contact'), render: row => row.phone },
+                            {
+                                key: 'branches',
+                                label: t('branches'),
+                                render: row => row.branches.map(item => item.branchName).join(', '),
+                            },
+                            {
+                                key: 'status',
+                                label: t('status'),
+                                render: row => (
+                                    <Chip
+                                        size="small"
+                                        variant="outlined"
+                                        color={row.terminationDate ? 'default' : 'success'}
+                                        label={t(row.terminationDate ? 'terminated' : 'active')}
+                                    />
+                                ),
+                            },
+                            {
+                                key: 'actions',
+                                label: t('actions'),
+                                actions: true,
+                                render: row => (
+                                    <RowAction label={t('manage')} onClick={() => setSelectedId(row.id)}>
+                                        <ManageAccountsOutlined fontSize="small" />
+                                    </RowAction>
+                                ),
+                            },
+                        ]}
+                    />
+                ) : (
+                    <Paper variant="outlined" className="employees-empty">
+                        <Typography>{t(query ? 'noMatches' : 'empty')}</Typography>
+                    </Paper>
+                ))}
             {creating && data && (
                 <EmployeeEditor
                     organizationId={props.organizationId}
                     branchOptions={data[1]}
                     payrollCodes={data[2].filter(code => code.isActive)}
                     onClose={() => setCreating(false)}
-                    onSaved={() => { setCreating(false); retry() }}
+                    onSaved={() => {
+                        setCreating(false)
+                        retry()
+                    }}
+                />
+            )}
+            {selected && data && (
+                <EmployeeDetails
+                    {...props}
+                    employee={selected}
+                    branchOptions={data[1]}
+                    payrollCodes={data[2].filter(code => code.isActive)}
+                    onClose={() => setSelectedId(undefined)}
+                    reload={retry}
                 />
             )}
         </Stack>
     )
 }
 
-function EmployeeEditor({ organizationId, branchOptions, payrollCodes, onClose, onSaved }: {
+function EmployeeEditor({
+    organizationId,
+    branchOptions,
+    payrollCodes,
+    onClose,
+    onSaved,
+}: {
     organizationId: string
     branchOptions: Branch[]
     payrollCodes: PayrollCode[]
@@ -106,7 +178,15 @@ function EmployeeEditor({ organizationId, branchOptions, payrollCodes, onClose, 
     const [copied, setCopied] = useState(false)
     const form = useForm<EmployeeForm>({
         resolver: zodResolver(employeeFormSchema),
-        defaultValues: { email: '', fullName: '', phone: '', startDate: '', branchId: '', payrollCodeId: '', travelAllowance: '0' },
+        defaultValues: {
+            email: '',
+            fullName: '',
+            phone: '',
+            startDate: '',
+            branchId: '',
+            payrollCodeId: '',
+            travelAllowance: '0',
+        },
     })
     const feedback = (name: keyof EmployeeForm) => {
         const message = form.formState.errors[name]?.message
@@ -117,7 +197,9 @@ function EmployeeEditor({ organizationId, branchOptions, payrollCodes, onClose, 
     const input = (name: keyof EmployeeForm, label: Parameters<typeof t>[0], type = 'text') => {
         const { ref, ...field } = form.register(name)
         const message = feedback(name)
-        return <InputField {...field} inputRef={ref} type={type} label={t(label)} error={!!message} helperText={message} />
+        return (
+            <InputField {...field} inputRef={ref} type={type} label={t(label)} error={!!message} helperText={message} />
+        )
     }
     const submit = form.handleSubmit(async value => {
         const payroll = payrollCodes.find(code => code.id === value.payrollCodeId)
@@ -133,23 +215,94 @@ function EmployeeEditor({ organizationId, branchOptions, payrollCodes, onClose, 
             setPending(false)
         }
     })
-    if (created) return (
-        <Modal open title={t('invitation')} closeLabel={t('close')} onClose={onSaved} actions={<Button onClick={onSaved}>{t('close')}</Button>}>
-            <Stack spacing={2}>
-                <Alert severity="success">{created.employee.code} · {created.employee.fullName}</Alert>
-                <Typography>{t('invitationHelp')}</Typography>
-                <Paper variant="outlined" className="employee-invitation-token">{created.invitationToken}</Paper>
-                <Button startIcon={<ContentCopyRounded />} onClick={() => { void navigator.clipboard.writeText(created.invitationToken); setCopied(true) }}>{t(copied ? 'copied' : 'copy')}</Button>
-            </Stack>
-        </Modal>
-    )
+    if (created)
+        return (
+            <Modal
+                open
+                title={t('invitation')}
+                closeLabel={t('close')}
+                onClose={onSaved}
+                actions={<Button onClick={onSaved}>{t('close')}</Button>}
+            >
+                <Stack spacing={2}>
+                    <Alert severity="success">
+                        {created.employee.code} · {created.employee.fullName}
+                    </Alert>
+                    <Typography>{t('invitationHelp')}</Typography>
+                    <Paper variant="outlined" className="employee-invitation-token">
+                        {created.invitationToken}
+                    </Paper>
+                    <Button
+                        startIcon={<ContentCopyRounded />}
+                        onClick={() => {
+                            void navigator.clipboard.writeText(created.invitationToken)
+                            setCopied(true)
+                        }}
+                    >
+                        {t(copied ? 'copied' : 'copy')}
+                    </Button>
+                </Stack>
+            </Modal>
+        )
     return (
-        <Modal open size="wide" title={t('create')} closeLabel={t('close')} onClose={onClose} busy={pending} actions={<><Button onClick={onClose}>{t('cancel')}</Button><Button type="submit" form={formId} variant="contained" disabled={pending}>{t('save')}</Button></>}>
+        <Modal
+            open
+            size="wide"
+            title={t('create')}
+            closeLabel={t('close')}
+            onClose={onClose}
+            busy={pending}
+            actions={
+                <>
+                    <Button onClick={onClose}>{t('cancel')}</Button>
+                    <Button type="submit" form={formId} variant="contained" disabled={pending}>
+                        {t('save')}
+                    </Button>
+                </>
+            }
+        >
             <Stack id={formId} component="form" onSubmit={submit} noValidate spacing={2}>
-                <div className="employee-form-grid">{input('fullName', 'fullName')}{input('email', 'email', 'email')}{input('phone', 'phone', 'tel')}{input('startDate', 'startDate', 'date')}</div>
                 <div className="employee-form-grid">
-                    <Controller control={form.control} name="branchId" render={({ field }) => <SelectField label={t('branch')} options={branchOptions.map(item => ({ id: item.id, name: item.name }))} placeholder={t('branch')} value={field.value} onChange={field.onChange} onBlur={field.onBlur} inputRef={field.ref} error={!!feedback('branchId')} helperText={feedback('branchId')} />} />
-                    <Controller control={form.control} name="payrollCodeId" render={({ field }) => <SelectField label={t('payrollCode')} options={payrollCodes.map(item => ({ id: item.id, name: item.code }))} placeholder={t('payrollCode')} value={field.value} onChange={field.onChange} onBlur={field.onBlur} inputRef={field.ref} error={!!feedback('payrollCodeId')} helperText={feedback('payrollCodeId')} />} />
+                    {input('fullName', 'fullName')}
+                    {input('email', 'email', 'email')}
+                    {input('phone', 'phone', 'tel')}
+                    {input('startDate', 'startDate', 'date')}
+                </div>
+                <div className="employee-form-grid">
+                    <Controller
+                        control={form.control}
+                        name="branchId"
+                        render={({ field }) => (
+                            <SelectField
+                                label={t('branch')}
+                                options={branchOptions.map(item => ({ id: item.id, name: item.name }))}
+                                placeholder={t('branch')}
+                                value={field.value}
+                                onChange={field.onChange}
+                                onBlur={field.onBlur}
+                                inputRef={field.ref}
+                                error={!!feedback('branchId')}
+                                helperText={feedback('branchId')}
+                            />
+                        )}
+                    />
+                    <Controller
+                        control={form.control}
+                        name="payrollCodeId"
+                        render={({ field }) => (
+                            <SelectField
+                                label={t('payrollCode')}
+                                options={payrollCodes.map(item => ({ id: item.id, name: item.code }))}
+                                placeholder={t('payrollCode')}
+                                value={field.value}
+                                onChange={field.onChange}
+                                onBlur={field.onBlur}
+                                inputRef={field.ref}
+                                error={!!feedback('payrollCodeId')}
+                                helperText={feedback('payrollCodeId')}
+                            />
+                        )}
+                    />
                     {input('travelAllowance', 'travelAllowance')}
                 </div>
                 {failed && <Alert severity="error">{t('createFailed')}</Alert>}
