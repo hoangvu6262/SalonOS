@@ -1,0 +1,111 @@
+@use '@/assets/scss/variables' as vars;
+
+.employees-search {
+    display: flex;
+    gap: 12px;
+    align-items: end;
+    max-width: 620px;
+}
+.employees-search .shared-field {
+    flex: 1;
+}
+.employees-empty {
+    padding: 24px;
+}
+.employee-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+}
+.employee-invitation-token {
+    padding: 12px;
+    overflow-wrap: anywhere;
+    font-family: monospace;
+}
+.employee-section {
+    margin-top: 10px;
+}
+.employee-section > button {
+    align-self: flex-start;
+    min-height: 34px;
+    padding-inline: 16px;
+}
+.employee-history {
+    margin-top: 8px;
+}
+.employee-history-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    min-height: 44px;
+    padding: 8px 12px;
+}
+.employee-history-row span:last-child {
+    color: vars.$color-muted;
+}
+.employee-details-modal {
+    .salon-modal__content {
+        padding-block: 16px;
+    }
+
+    .employee-details-tabs {
+        min-height: 42px;
+        border-bottom: 1px solid vars.$color-border;
+    }
+
+    .employee-details-tabs .MuiTab-root {
+        min-height: 42px;
+        padding: 8px 16px;
+        text-transform: none;
+        font-weight: 650;
+    }
+
+    .employee-tab-panel {
+        min-height: 260px;
+        padding-top: 4px;
+    }
+
+    .employee-account-actions {
+        display: grid;
+        gap: 24px;
+    }
+
+    .employee-account-actions > div,
+    .employee-account-actions > form {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 16px;
+        border: 1px solid vars.$color-border;
+        border-radius: vars.$radius-card;
+    }
+
+    .employee-account-actions > div {
+        flex-wrap: wrap;
+    }
+
+    .employee-account-actions > div .MuiButton-root {
+        margin-inline-start: auto;
+    }
+}
+@media (max-width: 700px) {
+    .employee-form-grid {
+        grid-template-columns: 1fr;
+    }
+    .employees-search {
+        align-items: stretch;
+        flex-direction: column;
+    }
+    .employee-history-row,
+    .employee-details-modal .employee-account-actions > div,
+    .employee-details-modal .employee-account-actions > form {
+        align-items: stretch;
+        flex-direction: column;
+    }
+    .employee-details-modal .employee-account-actions > div .MuiButton-root {
+        align-self: flex-start;
+        margin-inline-start: 0;
+    }
+}

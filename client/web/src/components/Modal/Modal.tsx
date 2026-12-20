@@ -23,6 +23,7 @@ type Props = {
     descriptionId?: string
     size?: 'compact' | 'wide'
     busy?: boolean
+    className?: string
 }
 
 export function Modal({
@@ -36,6 +37,7 @@ export function Modal({
     descriptionId,
     size = 'compact',
     busy = false,
+    className,
 }: Props) {
     const titleId = useId()
     const theme = useTheme()
@@ -51,7 +53,7 @@ export function Modal({
             scroll="paper"
             aria-labelledby={titleId}
             aria-describedby={descriptionId}
-            slotProps={{ paper: { className: 'salon-modal' } }}
+            slotProps={{ paper: { className: className ? `salon-modal ${className}` : 'salon-modal' } }}
         >
             <header className="salon-modal__header">
                 <DialogTitle id={titleId}>{title}</DialogTitle>

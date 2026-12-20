@@ -53,6 +53,13 @@ internal sealed class AuthorizationScenario : IAsyncDisposable
     public Guid AdminAccountId { get; }
     public Guid MemberAccountId { get; }
 
+    public async Task<HttpClient> CreateSignedInClientAsync(string email, string password)
+    {
+        var client = CreateClient(factory);
+        await SignInAsync(client, email, password);
+        return client;
+    }
+
     public static async Task<AuthorizationScenario> CreateAsync()
     {
         var connection = PostgresFactAttribute.ConnectionString!;
@@ -141,6 +148,19 @@ internal sealed class AuthorizationScenario : IAsyncDisposable
         MemberClient.Dispose();
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SalonOSDbContext>();
+        var employeeAccountIds = await (from employee in db.Employees
+                                        join member in db.OrganizationMembers
+                                          on new { employee.OrganizationId, Id = employee.MemberId }
+                                          equals new { member.OrganizationId, member.Id }
+                                        where employee.OrganizationId == OrganizationId
+                                        select member.AccountId).ToArrayAsync();
+        var employeeCredentialIds = await db.AccountCredentials.Where(x => employeeAccountIds.Contains(x.AccountId))
+            .Select(x => x.Id).ToArrayAsync();
+        await db.LoginSessions.Where(x => employeeCredentialIds.Contains(x.CredentialId)).ExecuteDeleteAsync();
+        await db.EmployeeInvitations.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.EmployeeCompensationAssignments.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.EmployeeBranchAssignments.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.Employees.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.PayrollCodeRevisions.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.PayrollCodes.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.PermissionAuditEvents.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
@@ -153,8 +173,10 @@ internal sealed class AuthorizationScenario : IAsyncDisposable
         await db.Branches.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.Organizations.Where(x => x.Id == OrganizationId).ExecuteDeleteAsync();
         await db.AccountCredentials.Where(x =>
-            x.AccountId == AdminAccountId || x.AccountId == MemberAccountId).ExecuteDeleteAsync();
-        await db.Accounts.Where(x => x.Id == AdminAccountId || x.Id == MemberAccountId || additionalAccounts.Contains(x.Id)).ExecuteDeleteAsync();
+            x.AccountId == AdminAccountId || x.AccountId == MemberAccountId || employeeAccountIds.Contains(x.AccountId))
+            .ExecuteDeleteAsync();
+        await db.Accounts.Where(x => x.Id == AdminAccountId || x.Id == MemberAccountId ||
+            additionalAccounts.Contains(x.Id) || employeeAccountIds.Contains(x.Id)).ExecuteDeleteAsync();
         await factory.DisposeAsync();
     }
 

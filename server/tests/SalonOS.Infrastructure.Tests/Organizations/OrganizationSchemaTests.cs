@@ -1,6 +1,7 @@
 using Npgsql;
 using Microsoft.EntityFrameworkCore;
 using SalonOS.Infrastructure.Persistence;
+using SalonOS.Domain.Authorization;
 using Xunit;
 
 namespace SalonOS.Infrastructure.Tests.Organizations;
@@ -27,13 +28,22 @@ public sealed class OrganizationSchemaTests
         {
             "organizations", "branches", "accounts", "organization_members", "branch_members",
             "features", "permissions", "organization_features", "roles", "role_permissions",
-            "role_assignments", "permission_audit_events"
+            "role_assignments", "permission_audit_events", "organization_employee_counters",
+            "employees", "employee_branch_assignments", "employee_compensation_assignments",
+            "employee_invitations"
         })
         {
             await using var command = new NpgsqlCommand("SELECT to_regclass(@table) IS NOT NULL", connection);
             command.Parameters.AddWithValue("table", $"public.{table}");
             Assert.True((bool)(await command.ExecuteScalarAsync())!, $"Missing public.{table}");
         }
+        await using var permissions = new NpgsqlCommand("""
+            SELECT count(*) FROM public.permissions
+            WHERE code IN (@view, @edit)
+            """, connection);
+        permissions.Parameters.AddWithValue("view", PermissionCodes.EmployeesViewCompensation);
+        permissions.Parameters.AddWithValue("edit", PermissionCodes.EmployeesEditCompensation);
+        Assert.Equal(2L, (long)(await permissions.ExecuteScalarAsync())!);
     }
 
     [PostgresFact]

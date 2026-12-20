@@ -25,7 +25,7 @@ public sealed class AccessSnapshotTests
                 $"{Guid.NewGuid():N}@example.com"), default);
         db.ChangeTracker.Clear();
 
-        var snapshot = await new AccessSnapshotReader(db).ReadAsync(
+        var snapshot = await new AccessSnapshotReader(db, TimeProvider.System).ReadAsync(
             result.AccountId, organizationId, result.BranchId, default);
 
         Assert.NotNull(snapshot);

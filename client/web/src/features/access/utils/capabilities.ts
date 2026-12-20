@@ -5,6 +5,11 @@ export const grants = {
     roles: 'administration.manage_access',
     features: 'administration.manage_features',
     payrollCodes: 'payroll.manage_codes',
+    employees: 'employees.view',
+    employeeAdd: 'employees.add',
+    employeeEdit: 'employees.edit',
+    employeeCompensationView: 'employees.view_compensation',
+    employeeCompensationEdit: 'employees.edit_compensation',
 }
 export function can(access: Access | undefined, code: string) {
     const [feature] = code.split('.')
@@ -28,7 +33,12 @@ export function available(org: Access, branch?: Access) {
         current.permissions.filter(
             code =>
                 Object.hasOwn(labels, code) &&
-                can(code.startsWith('administration.') || code === grants.payrollCodes ? org : current, code)
+                can(
+                    code.startsWith('administration.') || code === grants.payrollCodes || code.startsWith('employees.')
+                        ? org
+                        : current,
+                    code
+                )
         ),
         code => code.split('.')[0]
     )

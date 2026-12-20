@@ -44,6 +44,8 @@ public static class PermissionCodes
     public const string EmployeesView = "employees.view";
     public const string EmployeesAdd = "employees.add";
     public const string EmployeesEdit = "employees.edit";
+    public const string EmployeesViewCompensation = "employees.view_compensation";
+    public const string EmployeesEditCompensation = "employees.edit_compensation";
 
     public const string CatalogsView = "catalogs.view";
     public const string CatalogsManage = "catalogs.manage";
@@ -73,6 +75,7 @@ public static class PermissionCodes
         ExpensesSubmitOwn, ExpensesViewOwn, ExpensesViewBranch, ExpensesViewOrganization,
         ExpensesApprove, ExpensesViewReports,
         EmployeesView, EmployeesAdd, EmployeesEdit,
+        EmployeesViewCompensation, EmployeesEditCompensation,
         CatalogsView, CatalogsManage, StatisticsView, StatisticsExport,
         GmailConfigureConnections, GmailManageRouting,
         NotificationsRead, NotificationsConfigure,

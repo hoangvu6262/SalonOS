@@ -5,7 +5,7 @@ using SalonOS.Domain.Authorization;
 
 namespace SalonOS.Infrastructure.Persistence.Authorization;
 
-public sealed class AccessSnapshotReader(SalonOSDbContext db) : IAccessSnapshotReader
+public sealed class AccessSnapshotReader(SalonOSDbContext db, TimeProvider clock) : IAccessSnapshotReader
 {
     public async Task<AccessSnapshot?> ReadAsync(
         Guid accountId,
@@ -21,10 +21,24 @@ public sealed class AccessSnapshotReader(SalonOSDbContext db) : IAccessSnapshotR
         if (memberId is null)
             return null;
 
-        if (branchId is not null && !await db.BranchMembers.AsNoTracking().AnyAsync(link =>
+        if (branchId is not null)
+        {
+            var effectiveOn = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+            var isDirectoryMember = await db.BranchMembers.AsNoTracking().AnyAsync(link =>
                 link.OrganizationId == organizationId && link.BranchId == branchId &&
-                link.MemberId == memberId, cancellationToken))
-            return null;
+                link.MemberId == memberId, cancellationToken);
+            var isAssignedEmployee = isDirectoryMember || await (
+                from employee in db.Employees.AsNoTracking()
+                join assignment in db.EmployeeBranchAssignments.AsNoTracking()
+                    on new { employee.OrganizationId, EmployeeId = employee.Id }
+                    equals new { assignment.OrganizationId, assignment.EmployeeId }
+                where employee.OrganizationId == organizationId && employee.MemberId == memberId &&
+                      assignment.BranchId == branchId && assignment.EffectiveFrom <= effectiveOn &&
+                      (assignment.EffectiveTo == null || assignment.EffectiveTo >= effectiveOn)
+                select assignment.Id).AnyAsync(cancellationToken);
+            if (!isAssignedEmployee)
+                return null;
+        }
 
         var assignments = await (
             from assignment in db.RoleAssignments.AsNoTracking()
