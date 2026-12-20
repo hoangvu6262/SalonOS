@@ -131,13 +131,18 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
             <Modal
                 open
                 size="wide"
+                className="employee-details-modal"
                 title={`${t('manage')} · ${employee.code}`}
                 closeLabel={t('close')}
                 onClose={onClose}
                 busy={write.pending}
-                actions={<Button onClick={onClose}>{t('close')}</Button>}
+                actions={
+                    <Button variant="contained" onClick={onClose}>
+                        {t('close')}
+                    </Button>
+                }
             >
-                <Stack spacing={3}>
+                <Stack spacing={2} className="employee-details">
                     <div>
                         <Typography variant="h6">{employee.fullName}</Typography>
                         <Typography color="text.secondary">
@@ -174,7 +179,7 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                                 {field(profile, 'phone', t('phone'), feedback(profile, 'phone'), 'text', !mayEdit)}
                             </div>
                             {mayEdit && (
-                                <Button type="submit" variant="outlined" disabled={write.pending}>
+                                <Button type="submit" variant="contained" disabled={write.pending}>
                                     {t('updateProfile')}
                                 </Button>
                             )}
@@ -240,7 +245,7 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                                         'date'
                                     )}
                                 </div>
-                                <Button type="submit" variant="outlined" disabled={write.pending}>
+                                <Button type="submit" variant="contained" disabled={write.pending}>
                                     {t('applyBranch')}
                                 </Button>
                             </Stack>
@@ -341,7 +346,7 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                                                 feedback(compensationForm, 'travelAllowance')
                                             )}
                                         </div>
-                                        <Button type="submit" variant="outlined" disabled={write.pending}>
+                                        <Button type="submit" variant="contained" disabled={write.pending}>
                                             {t('applyCompensation')}
                                         </Button>
                                     </Stack>
@@ -354,7 +359,7 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                             <Divider />
                             <section className="employee-danger-zone">
                                 <Button
-                                    variant="outlined"
+                                    variant="contained"
                                     onClick={() =>
                                         void write.run(
                                             async () => {
@@ -385,7 +390,7 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                                         feedback(termination, 'terminationDate'),
                                         'date'
                                     )}
-                                    <Button type="submit" color="error" variant="outlined">
+                                    <Button type="submit" variant="contained">
                                         {t('terminate')}
                                     </Button>
                                 </Stack>

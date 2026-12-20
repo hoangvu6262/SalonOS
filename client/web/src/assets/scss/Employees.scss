@@ -13,7 +13,7 @@
 .employee-form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    gap: 12px 16px;
 }
 .employee-invitation-token {
     padding: 12px;
@@ -21,19 +21,23 @@
     font-family: monospace;
 }
 .employee-section {
-    margin-top: 14px;
+    margin-top: 10px;
 }
 .employee-section > button {
     align-self: flex-start;
+    min-height: 34px;
+    padding-inline: 16px;
 }
 .employee-history {
-    margin-top: 10px;
+    margin-top: 8px;
 }
 .employee-history-row {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     gap: 16px;
-    padding: 12px;
+    min-height: 44px;
+    padding: 8px 12px;
 }
 .employee-history-row span:last-child {
     color: #666;
@@ -44,6 +48,39 @@
     gap: 16px;
     align-items: end;
     flex-wrap: wrap;
+}
+.employee-details-modal {
+    .salon-modal__content {
+        padding-block: 18px;
+    }
+
+    .salon-modal__footer .MuiButton-root,
+    .employee-details .MuiButton-contained {
+        min-height: 34px;
+        border-radius: 5px;
+        background: #202020;
+        color: #fff;
+        box-shadow: none;
+        font-weight: 650;
+
+        &:hover {
+            background: #000;
+            box-shadow: none;
+        }
+
+        &:disabled {
+            background: #d5d5d5;
+            color: #777;
+        }
+    }
+
+    .employee-details > .MuiDivider-root {
+        margin-block: 2px;
+    }
+
+    .employee-details section > .MuiTypography-subtitle1 {
+        margin-bottom: 2px;
+    }
 }
 @media (max-width: 700px) {
     .employee-form-grid {
