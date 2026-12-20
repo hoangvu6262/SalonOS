@@ -15,7 +15,7 @@ internal static class ApiErrorWriter
         context.Response.StatusCode = statusCode;
         context.Response.ContentType = "application/json";
         await context.Response.WriteAsJsonAsync(
-            ApiErrorResponse.From(code, message, context.TraceIdentifier, fieldErrors),
+            ApiErrorResponseDto.From(code, message, context.TraceIdentifier, fieldErrors),
             cancellationToken);
     }
 }

@@ -2,7 +2,7 @@ using SalonOS.Application.Abstractions.PermissionAudit;
 
 namespace SalonOS.Api.Contracts.Authorization;
 
-public sealed record PermissionAuditResponse(
+public sealed record PermissionAuditResponseDto(
     Guid Id,
     DateTimeOffset OccurredAt,
     Guid ActorAccountId,
@@ -14,7 +14,7 @@ public sealed record PermissionAuditResponse(
     string? AfterState,
     string CorrelationId)
 {
-    public static PermissionAuditResponse From(PermissionAuditItem item) => new(
+    public static PermissionAuditResponseDto From(PermissionAuditItem item) => new(
         item.Id, item.OccurredAt, item.ActorAccountId, item.ActorMemberId,
         item.ActionCode, item.TargetType, item.TargetId, item.BeforeState,
         item.AfterState, item.CorrelationId);

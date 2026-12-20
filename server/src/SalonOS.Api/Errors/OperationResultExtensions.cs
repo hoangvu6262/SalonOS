@@ -6,12 +6,12 @@ namespace SalonOS.Api.Errors;
 
 internal static class OperationResultExtensions
 {
-    internal static ActionResult<ApiResponse<T>> ToActionResult<T>(
+    internal static ActionResult<ApiResponseDto<T>> ToActionResult<T>(
         this ControllerBase controller,
         OperationResult<T> result)
     {
         if (result.Error is null)
-            return controller.Ok(ApiResponse<T>.From(result.Value!));
+            return controller.Ok(ApiResponseDto<T>.From(result.Value!));
 
         var statusCode = result.Error.Kind switch
         {
@@ -23,7 +23,7 @@ internal static class OperationResultExtensions
             ErrorKind.Unavailable => StatusCodes.Status503ServiceUnavailable,
             _ => StatusCodes.Status500InternalServerError
         };
-        return new ObjectResult(ApiErrorResponse.From(result.Error.Code, result.Error.Message,
+        return new ObjectResult(ApiErrorResponseDto.From(result.Error.Code, result.Error.Message,
             controller.HttpContext.TraceIdentifier, result.Error.FieldErrors))
         {
             StatusCode = statusCode

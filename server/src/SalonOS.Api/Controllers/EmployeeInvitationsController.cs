@@ -15,13 +15,13 @@ public sealed class EmployeeInvitationsController(ReadInvitationHandler read, Ac
     : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<ApiResponse<InvitationContextResponse>>> Read(
+    public async Task<ActionResult<ApiResponseDto<InvitationContextResponseDto>>> Read(
         [FromQuery] string token, CancellationToken ct) => this.ToActionResult(
-            (await read.HandleAsync(token, ct)).Map(InvitationContextResponse.From));
+            (await read.HandleAsync(token, ct)).Map(InvitationContextResponseDto.From));
 
     [HttpPost("accept")]
-    public async Task<ActionResult<ApiResponse<AcceptEmployeeInvitationResponse>>> Accept(
-        AcceptEmployeeInvitationRequest request, CancellationToken ct) => this.ToActionResult(
+    public async Task<ActionResult<ApiResponseDto<AcceptEmployeeInvitationResponseDto>>> Accept(
+        AcceptEmployeeInvitationRequestDto request, CancellationToken ct) => this.ToActionResult(
             (await accept.HandleAsync(request.Token ?? string.Empty, request.Password ?? string.Empty, ct))
-            .Map(x => new AcceptEmployeeInvitationResponse(x)));
+            .Map(x => new AcceptEmployeeInvitationResponseDto(x)));
 }

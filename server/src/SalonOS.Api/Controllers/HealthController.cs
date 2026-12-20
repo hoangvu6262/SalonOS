@@ -12,14 +12,14 @@ namespace SalonOS.Api.Controllers;
 public sealed class HealthController(GetReadinessHandler readiness) : ControllerBase
 {
     [HttpGet(ApiConstants.LiveRoute)]
-    public ActionResult<HealthResponse> Live() => Ok(new HealthResponse(ApiConstants.Healthy));
+    public ActionResult<HealthResponseDto> Live() => Ok(new HealthResponseDto(ApiConstants.Healthy));
 
     [HttpGet(ApiConstants.ReadyRoute)]
-    public async Task<ActionResult<HealthResponse>> Ready(CancellationToken cancellationToken)
+    public async Task<ActionResult<HealthResponseDto>> Ready(CancellationToken cancellationToken)
     {
         var canConnect = await readiness.HandleAsync(cancellationToken);
         return canConnect
-            ? Ok(new HealthResponse(ApiConstants.Healthy))
-            : StatusCode(StatusCodes.Status503ServiceUnavailable, new HealthResponse(ApiConstants.Unavailable));
+            ? Ok(new HealthResponseDto(ApiConstants.Healthy))
+            : StatusCode(StatusCodes.Status503ServiceUnavailable, new HealthResponseDto(ApiConstants.Unavailable));
     }
 }

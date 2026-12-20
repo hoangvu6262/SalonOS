@@ -26,71 +26,67 @@ public sealed class PayrollCodesController(
     RetirePayrollCodeHandler retire) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<ApiResponse<IReadOnlyList<PayrollCodeResponse>>>> List(
+    public async Task<ActionResult<ApiResponseDto<IReadOnlyList<PayrollCodeResponseDto>>>> List(
         Guid organizationId, [FromQuery] string? search, CancellationToken ct)
     {
         var result = await list.HandleAsync(AccountId(), organizationId, search, ct);
-        return this.ToActionResult(result.Map<IReadOnlyList<PayrollCodeResponse>>(items =>
-            items.Select(PayrollCodeResponse.From).ToArray()));
+        return this.ToActionResult(result.Map<IReadOnlyList<PayrollCodeResponseDto>>(items =>
+            items.Select(PayrollCodeResponseDto.From).ToArray()));
     }
 
     [HttpGet("{id:guid}/revisions")]
-    public async Task<ActionResult<ApiResponse<IReadOnlyList<PayrollRateResponse>>>> History(
+    public async Task<ActionResult<ApiResponseDto<IReadOnlyList<PayrollRateResponseDto>>>> History(
         Guid organizationId, Guid id, CancellationToken ct)
     {
         var result = await history.HandleAsync(AccountId(), organizationId, id, ct);
-        return this.ToActionResult(result.Map<IReadOnlyList<PayrollRateResponse>>(items =>
-            items.Select(PayrollRateResponse.From).ToArray()));
+        return this.ToActionResult(result.Map<IReadOnlyList<PayrollRateResponseDto>>(items =>
+            items.Select(PayrollRateResponseDto.From).ToArray()));
     }
 
     [HttpPost]
-    public async Task<ActionResult<ApiResponse<PayrollCodeResponse>>> Create(
-        Guid organizationId, CreatePayrollCodeRequest request, CancellationToken ct)
+    public async Task<ActionResult<ApiResponseDto<PayrollCodeResponseDto>>> Create(
+        Guid organizationId, CreatePayrollCodeRequestDto request, CancellationToken ct)
     {
-        var employmentType = PayrollCodeValues.ParseEmploymentType(request.EmploymentType);
-        if (employmentType is null)
-            return Invalid(PayrollCodeErrors.Field("employmentType", PayrollCodeErrors.InvalidEmploymentType));
-        var rate = ParseRate(request.Rate);
-        if (!rate.IsSuccess) return Invalid(rate.Error!);
+        var command = request.Parse();
+        if (!command.IsSuccess) return Invalid(command.Error!);
 
-        var result = await create.HandleAsync(AccountId(), organizationId,
-            request.Code ?? string.Empty, request.Description ?? string.Empty, employmentType.Value, rate.Value!, ct);
-        return this.ToActionResult(result.Map(PayrollCodeResponse.From));
+        var result = await create.HandleAsync(AccountId(), organizationId, command.Value!, ct);
+        return this.ToActionResult(result.Map(PayrollCodeResponseDto.From));
     }
 
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<ApiResponse<PayrollCodeResponse>>> Update(
-        Guid organizationId, Guid id, UpdatePayrollCodeRequest request, CancellationToken ct)
+    public async Task<ActionResult<ApiResponseDto<PayrollCodeResponseDto>>> Update(
+        Guid organizationId, Guid id, UpdatePayrollCodeRequestDto request, CancellationToken ct)
     {
         if (request.Description is null)
             return Invalid(PayrollCodeErrors.Field("description", PayrollCodeErrors.DescriptionRequired));
         var result = await update.HandleAsync(AccountId(), organizationId, id, request.ExpectedVersion, request.Description, ct);
-        return this.ToActionResult(result.Map(PayrollCodeResponse.From));
+        return this.ToActionResult(result.Map(PayrollCodeResponseDto.From));
     }
 
     [HttpPost("{id:guid}/revisions")]
-    public async Task<ActionResult<ApiResponse<PayrollCodeResponse>>> AddRevision(
-        Guid organizationId, Guid id, AddPayrollRateRequest request, CancellationToken ct)
+    public async Task<ActionResult<ApiResponseDto<PayrollCodeResponseDto>>> AddRevision(
+        Guid organizationId, Guid id, AddPayrollRateRequestDto request, CancellationToken ct)
     {
         var rate = ParseRate(request.Rate);
         if (!rate.IsSuccess) return Invalid(rate.Error!);
         var result = await addRevision.HandleAsync(AccountId(), organizationId, id, request.ExpectedVersion, rate.Value!, ct);
-        return this.ToActionResult(result.Map(PayrollCodeResponse.From));
+        return this.ToActionResult(result.Map(PayrollCodeResponseDto.From));
     }
 
     [HttpPost("{id:guid}/retire")]
-    public async Task<ActionResult<ApiResponse<PayrollCodeResponse>>> Retire(
-        Guid organizationId, Guid id, RetirePayrollCodeRequest request, CancellationToken ct)
+    public async Task<ActionResult<ApiResponseDto<PayrollCodeResponseDto>>> Retire(
+        Guid organizationId, Guid id, RetirePayrollCodeRequestDto request, CancellationToken ct)
     {
         var result = await retire.HandleAsync(AccountId(), organizationId, id, request.ExpectedVersion, ct);
-        return this.ToActionResult(result.Map(PayrollCodeResponse.From));
+        return this.ToActionResult(result.Map(PayrollCodeResponseDto.From));
     }
 
-    private static OperationResult<PayrollRateTerms> ParseRate(PayrollRateInput? rate) =>
+    private static OperationResult<PayrollRateTerms> ParseRate(PayrollRateInputDto? rate) =>
         rate?.Parse() ?? OperationResult<PayrollRateTerms>.Failure(PayrollCodeErrors.Field("rate", PayrollCodeErrors.RateRequired));
 
-    private ActionResult<ApiResponse<PayrollCodeResponse>> Invalid(ApplicationError error) =>
-        this.ToActionResult(OperationResult<PayrollCodeResponse>.Failure(error));
+    private ActionResult<ApiResponseDto<PayrollCodeResponseDto>> Invalid(ApplicationError error) =>
+        this.ToActionResult(OperationResult<PayrollCodeResponseDto>.Failure(error));
 
     private Guid AccountId() => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }

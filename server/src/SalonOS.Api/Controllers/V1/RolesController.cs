@@ -21,61 +21,61 @@ public sealed class RolesController(
     DisableRoleHandler disableRole) : ControllerBase
 {
     [HttpGet("permission-catalog")]
-    public async Task<ActionResult<ApiResponse<IReadOnlyList<PermissionCatalogResponse>>>> PermissionCatalog(
+    public async Task<ActionResult<ApiResponseDto<IReadOnlyList<PermissionCatalogResponseDto>>>> PermissionCatalog(
         Guid organizationId,
         CancellationToken cancellationToken)
     {
         var result = await getCatalog.HandleAsync(AccountId(), organizationId, cancellationToken);
-        return this.ToActionResult(result.Map<IReadOnlyList<PermissionCatalogResponse>>(items =>
-            items.Select(PermissionCatalogResponse.From).ToArray()));
+        return this.ToActionResult(result.Map<IReadOnlyList<PermissionCatalogResponseDto>>(items =>
+            items.Select(PermissionCatalogResponseDto.From).ToArray()));
     }
 
     [HttpGet("roles")]
-    public async Task<ActionResult<ApiResponse<IReadOnlyList<RoleResponse>>>> List(
+    public async Task<ActionResult<ApiResponseDto<IReadOnlyList<RoleResponseDto>>>> List(
         Guid organizationId,
         CancellationToken cancellationToken)
     {
         var result = await listRoles.HandleAsync(AccountId(), organizationId, cancellationToken);
-        return this.ToActionResult(result.Map<IReadOnlyList<RoleResponse>>(roles =>
-            roles.Select(RoleResponse.From).ToArray()));
+        return this.ToActionResult(result.Map<IReadOnlyList<RoleResponseDto>>(roles =>
+            roles.Select(RoleResponseDto.From).ToArray()));
     }
 
     [HttpPost("roles")]
-    public async Task<ActionResult<ApiResponse<RoleResponse>>> Create(
+    public async Task<ActionResult<ApiResponseDto<RoleResponseDto>>> Create(
         Guid organizationId,
-        CreateRoleRequest request,
+        CreateRoleRequestDto request,
         CancellationToken cancellationToken)
     {
         var result = await createRole.HandleAsync(new(
             AccountId(), organizationId, request.Name, request.Permissions,
             HttpContext.TraceIdentifier), cancellationToken);
-        return this.ToActionResult(result.Map(RoleResponse.From));
+        return this.ToActionResult(result.Map(RoleResponseDto.From));
     }
 
     [HttpPut("roles/{roleId:guid}")]
-    public async Task<ActionResult<ApiResponse<RoleResponse>>> Update(
+    public async Task<ActionResult<ApiResponseDto<RoleResponseDto>>> Update(
         Guid organizationId,
         Guid roleId,
-        UpdateRoleRequest request,
+        UpdateRoleRequestDto request,
         CancellationToken cancellationToken)
     {
         var result = await updateRole.HandleAsync(new(
             AccountId(), organizationId, roleId, request.Name, request.Permissions,
             request.ExpectedVersion, HttpContext.TraceIdentifier), cancellationToken);
-        return this.ToActionResult(result.Map(RoleResponse.From));
+        return this.ToActionResult(result.Map(RoleResponseDto.From));
     }
 
     [HttpPost("roles/{roleId:guid}/disable")]
-    public async Task<ActionResult<ApiResponse<RoleResponse>>> Disable(
+    public async Task<ActionResult<ApiResponseDto<RoleResponseDto>>> Disable(
         Guid organizationId,
         Guid roleId,
-        DisableRoleRequest request,
+        DisableRoleRequestDto request,
         CancellationToken cancellationToken)
     {
         var result = await disableRole.HandleAsync(new(
             AccountId(), organizationId, roleId, request.ExpectedVersion,
             HttpContext.TraceIdentifier), cancellationToken);
-        return this.ToActionResult(result.Map(RoleResponse.From));
+        return this.ToActionResult(result.Map(RoleResponseDto.From));
     }
 
     private Guid AccountId() => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
