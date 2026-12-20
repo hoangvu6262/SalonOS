@@ -53,6 +53,13 @@ internal sealed class AuthorizationScenario : IAsyncDisposable
     public Guid AdminAccountId { get; }
     public Guid MemberAccountId { get; }
 
+    public async Task<HttpClient> CreateSignedInClientAsync(string email, string password)
+    {
+        var client = CreateClient(factory);
+        await SignInAsync(client, email, password);
+        return client;
+    }
+
     public static async Task<AuthorizationScenario> CreateAsync()
     {
         var connection = PostgresFactAttribute.ConnectionString!;

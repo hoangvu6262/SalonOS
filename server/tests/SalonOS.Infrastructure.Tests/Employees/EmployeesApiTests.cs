@@ -20,13 +20,13 @@ public sealed class EmployeesApiTests
             email,
             fullName = "Nguyen An",
             phone = "+84901234567",
-            startDate = "2027-01-01",
-            branches = new[] { new { branchId = scenario.BranchAId, effectiveFrom = "2027-01-01" } },
+            startDate = "2026-01-01",
+            branches = new[] { new { branchId = scenario.BranchAId, effectiveFrom = "2026-01-01" } },
             compensation = new
             {
                 payrollCodeId = payroll.CodeId,
                 revisionId = payroll.RevisionId,
-                effectiveFrom = "2027-01-01",
+                effectiveFrom = "2026-01-01",
                 travelAllowance = 150000
             }
         };
@@ -57,6 +57,17 @@ public sealed class EmployeesApiTests
             new { token, password = "Employee-password-123" });
         Assert.Equal(HttpStatusCode.NotFound, replay.StatusCode);
 
+        using var employeeClient = await scenario.CreateSignedInClientAsync(email, "Employee-password-123");
+        using var employeeBranches = await employeeClient.GetAsync(
+            $"/api/v1/organizations/{scenario.OrganizationId}/my-branches");
+        employeeBranches.EnsureSuccessStatusCode();
+        using var branchesJson = JsonDocument.Parse(await employeeBranches.Content.ReadAsStringAsync());
+        var assignedBranch = Assert.Single(branchesJson.RootElement.GetProperty("data").EnumerateArray());
+        Assert.Equal(scenario.BranchAId, assignedBranch.GetProperty("id").GetGuid());
+        using var branchAccess = await employeeClient.GetAsync(
+            $"/api/v1/organizations/{scenario.OrganizationId}/access?branchId={scenario.BranchAId}");
+        branchAccess.EnsureSuccessStatusCode();
+
         using var compensation = await scenario.AdminClient.GetAsync($"{employeePath}/{employeeId}/compensation");
         compensation.EnsureSuccessStatusCode();
         Assert.Contains("150000", await compensation.Content.ReadAsStringAsync(), StringComparison.Ordinal);
@@ -72,7 +83,7 @@ public sealed class EmployeesApiTests
             employmentType = "full_time",
             rate = new
             {
-                effectiveFrom = "2027-01-01", currency = "VND", monthlyAmount = "10000000",
+                effectiveFrom = "2026-01-01", currency = "VND", monthlyAmount = "10000000",
                 hourlyAmount = (string?)null, overtimeAmountPerHour = "100000",
                 commissionMode = "none", commissionValue = (string?)null
             }
