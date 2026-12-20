@@ -28,6 +28,8 @@ import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOu
 import GroupOutlined from '@mui/icons-material/GroupOutlined'
 import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined'
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined'
+import CategoryOutlined from '@mui/icons-material/CategoryOutlined'
+import { CatalogsPage } from '@/features/catalogs/pages/CatalogsPage/CatalogsPage'
 import { PayrollCodesPage } from '@/features/payrollCodes/pages/PayrollCodesPage/PayrollCodesPage'
 import { EmployeesPage } from '@/features/employees/pages/EmployeesPage/EmployeesPage'
 import TuneRounded from '@mui/icons-material/TuneRounded'
@@ -206,19 +208,28 @@ function OrganizationWorkspace({
         window.addEventListener('hashchange', sync)
         return () => window.removeEventListener('hashchange', sync)
     }, [])
-    const page = permitted(hash, org)
+    const branchAccess = branch.state.status === 'ready' ? branch.state.data : undefined
+    const waitingForBranch = !!branchId && branch.state.status === 'loading'
+    const page = permitted(hash, org, branchAccess)
     const scrollRegion = useRef<HTMLDivElement>(null)
     useEffect(() => {
         scrollRegion.current?.scrollTo({ top: 0, left: 0 })
     }, [page, branchKey])
     useEffect(() => {
+        if (hash === routes.catalogs && waitingForBranch) return
         if (org && hash && hash !== page) window.location.replace(page)
-    }, [org, hash, page])
+    }, [org, hash, page, waitingForBranch])
     const theme = useTheme()
     const desktop = useMediaQuery(theme.breakpoints.up('md'))
     const [drawerOpen, setDrawerOpen] = useState(false)
     const links = [
         { hash: routes.overview, name: copy.overview, Icon: DashboardOutlined, shown: true },
+        {
+            hash: routes.catalogs,
+            name: copy.catalogs,
+            Icon: CategoryOutlined,
+            shown: permitted(routes.catalogs, org, branchAccess) === routes.catalogs,
+        },
         { hash: routes.roles, name: copy.roles, Icon: AdminPanelSettingsOutlined, shown: can(org, grants.roles) },
         { hash: routes.assignments, name: copy.assignments, Icon: GroupOutlined, shown: can(org, grants.roles) },
         { hash: routes.features, name: copy.features, Icon: TuneRounded, shown: can(org, grants.features) },
@@ -228,12 +239,7 @@ function OrganizationWorkspace({
             Icon: PaymentsOutlined,
             shown: can(org, grants.payrollCodes),
         },
-        {
-            hash: routes.employees,
-            name: copy.employees,
-            Icon: BadgeOutlined,
-            shown: can(org, grants.employees),
-        },
+        { hash: routes.employees, name: copy.employees, Icon: BadgeOutlined, shown: can(org, grants.employees) },
     ]
     const adminProps = org && {
         organizationId: orgId,
@@ -333,6 +339,11 @@ function OrganizationWorkspace({
                             {page === routes.features && adminProps && <FeaturesPage {...adminProps} />}
                             {page === routes.payrollCodes && adminProps && <PayrollCodesPage {...adminProps} />}
                             {page === routes.employees && adminProps && <EmployeesPage {...adminProps} />}
+                            {page === routes.catalogs &&
+                                adminProps &&
+                                (!branchId || branchAccess || can(org, grants.catalogsManage)) && (
+                                    <CatalogsPage {...adminProps} branchId={branchId || undefined} />
+                                )}
                         </div>
                     )}
                 </div>

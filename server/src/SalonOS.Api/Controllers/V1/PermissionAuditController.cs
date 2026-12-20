@@ -12,7 +12,7 @@ namespace SalonOS.Api.Controllers.V1;
 public sealed class PermissionAuditController(ListAuditEventsHandler listAudit) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<ApiResponse<IReadOnlyList<PermissionAuditResponse>>>> List(
+    public async Task<ActionResult<ApiResponseDto<IReadOnlyList<PermissionAuditResponseDto>>>> List(
         Guid organizationId,
         [FromQuery] string? cursor,
         [FromQuery] int? pageSize,
@@ -25,10 +25,10 @@ public sealed class PermissionAuditController(ListAuditEventsHandler listAudit) 
             pageSize,
             cancellationToken);
         if (!result.IsSuccess)
-            return this.ToActionResult(result.Map<IReadOnlyList<PermissionAuditResponse>>(_ => []));
+            return this.ToActionResult(result.Map<IReadOnlyList<PermissionAuditResponseDto>>(_ => []));
 
-        var data = result.Value!.Items.Select(PermissionAuditResponse.From).ToArray();
-        return Ok(ApiResponse<IReadOnlyList<PermissionAuditResponse>>.From(
-            data, new ApiResponseMeta(result.Value.NextCursor)));
+        var data = result.Value!.Items.Select(PermissionAuditResponseDto.From).ToArray();
+        return Ok(ApiResponseDto<IReadOnlyList<PermissionAuditResponseDto>>.From(
+            data, new ApiResponseMetaDto(result.Value.NextCursor)));
     }
 }

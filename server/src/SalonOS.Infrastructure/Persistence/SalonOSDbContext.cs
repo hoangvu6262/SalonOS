@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SalonOS.Infrastructure.Persistence.Entities.Catalogs;
 using SalonOS.Infrastructure.Persistence.Entities.Authentication;
 using SalonOS.Infrastructure.Persistence.Entities.Organizations;
 using SalonOS.Infrastructure.Persistence.Entities.Authorization;
@@ -25,6 +26,8 @@ public sealed class SalonOSDbContext(DbContextOptions<SalonOSDbContext> options)
     public DbSet<PermissionAuditEventEntity> PermissionAuditEvents => Set<PermissionAuditEventEntity>();
 
     public DbSet<PayrollCodeEntity> PayrollCodes => Set<PayrollCodeEntity>();
+    public DbSet<PaymentMethodEntity> PaymentMethods => Set<PaymentMethodEntity>();
+    public DbSet<CustomerSourceEntity> CustomerSources => Set<CustomerSourceEntity>();
     public DbSet<PayrollRateRevisionEntity> PayrollCodeRevisions => Set<PayrollRateRevisionEntity>();
     public DbSet<OrganizationEmployeeCounterEntity> OrganizationEmployeeCounters => Set<OrganizationEmployeeCounterEntity>();
     public DbSet<EmployeeEntity> Employees => Set<EmployeeEntity>();

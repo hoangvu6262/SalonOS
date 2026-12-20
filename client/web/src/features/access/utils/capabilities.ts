@@ -2,6 +2,8 @@ import type { Access } from '@/api/access'
 import { labels } from '@/locales/access'
 
 export const grants = {
+    catalogsView: 'catalogs.view',
+    catalogsManage: 'catalogs.manage',
     roles: 'administration.manage_access',
     features: 'administration.manage_features',
     payrollCodes: 'payroll.manage_codes',
@@ -34,7 +36,10 @@ export function available(org: Access, branch?: Access) {
             code =>
                 Object.hasOwn(labels, code) &&
                 can(
-                    code.startsWith('administration.') || code === grants.payrollCodes || code.startsWith('employees.')
+                    code.startsWith('administration.') ||
+                        code === grants.payrollCodes ||
+                        code === grants.catalogsManage ||
+                        code.startsWith('employees.')
                         ? org
                         : current,
                     code

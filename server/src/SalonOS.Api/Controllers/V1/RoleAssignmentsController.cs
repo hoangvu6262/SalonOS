@@ -18,30 +18,30 @@ public sealed class RoleAssignmentsController(
     RemoveAssignmentHandler removeAssignment) : ControllerBase
 {
     [HttpGet("role-assignments")]
-    public async Task<ActionResult<ApiResponse<IReadOnlyList<RoleAssignmentResponse>>>> List(
+    public async Task<ActionResult<ApiResponseDto<IReadOnlyList<RoleAssignmentResponseDto>>>> List(
         Guid organizationId,
         CancellationToken cancellationToken)
     {
         var result = await listAssignments.HandleAsync(AccountId(), organizationId, cancellationToken);
-        return this.ToActionResult(result.Map<IReadOnlyList<RoleAssignmentResponse>>(items =>
-            items.Select(RoleAssignmentResponse.From).ToArray()));
+        return this.ToActionResult(result.Map<IReadOnlyList<RoleAssignmentResponseDto>>(items =>
+            items.Select(RoleAssignmentResponseDto.From).ToArray()));
     }
 
     [HttpPut("members/{memberId:guid}/role-assignment")]
-    public async Task<ActionResult<ApiResponse<RoleAssignmentResponse>>> Assign(
+    public async Task<ActionResult<ApiResponseDto<RoleAssignmentResponseDto>>> Assign(
         Guid organizationId,
         Guid memberId,
-        AssignRoleRequest request,
+        AssignRoleRequestDto request,
         CancellationToken cancellationToken)
     {
         var result = await assignRole.HandleAsync(new(
             AccountId(), organizationId, memberId, request.RoleId, request.BranchId,
             request.ExpectedVersion, HttpContext.TraceIdentifier), cancellationToken);
-        return this.ToActionResult(result.Map(RoleAssignmentResponse.From));
+        return this.ToActionResult(result.Map(RoleAssignmentResponseDto.From));
     }
 
     [HttpDelete("role-assignments/{assignmentId:guid}")]
-    public async Task<ActionResult<ApiResponse<RoleAssignmentResponse>>> Remove(
+    public async Task<ActionResult<ApiResponseDto<RoleAssignmentResponseDto>>> Remove(
         Guid organizationId,
         Guid assignmentId,
         [FromQuery] long expectedVersion,
@@ -50,18 +50,18 @@ public sealed class RoleAssignmentsController(
         var result = await removeAssignment.HandleAsync(new(
             AccountId(), organizationId, assignmentId, expectedVersion,
             HttpContext.TraceIdentifier), cancellationToken);
-        return this.ToActionResult(result.Map(RoleAssignmentResponse.From));
+        return this.ToActionResult(result.Map(RoleAssignmentResponseDto.From));
     }
 
     [HttpGet("role-assignment-options")]
-    public async Task<ActionResult<ApiResponse<IReadOnlyList<AssignmentOptionResponse>>>> RoleAssignmentOptions(
+    public async Task<ActionResult<ApiResponseDto<IReadOnlyList<AssignmentOptionResponseDto>>>> RoleAssignmentOptions(
         Guid organizationId, [FromServices] ListRoleAssignmentOptionsHandler handler, CancellationToken ct)
     {
         var actor = AccountId();
         var result = await handler.HandleAsync(actor, organizationId, ct);
-        return this.ToActionResult(result.Map<IReadOnlyList<AssignmentOptionResponse>>(items =>
-            items.Select(x => new AssignmentOptionResponse(x.MemberId, x.Email,
-                x.Branches.Select(b => new TargetBranchResponse(b.Id, b.Name)).ToArray())).ToArray()));
+        return this.ToActionResult(result.Map<IReadOnlyList<AssignmentOptionResponseDto>>(items =>
+            items.Select(x => new AssignmentOptionResponseDto(x.MemberId, x.Email,
+                x.Branches.Select(b => new TargetBranchResponseDto(b.Id, b.Name)).ToArray())).ToArray()));
     }
 
     private Guid AccountId() => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);

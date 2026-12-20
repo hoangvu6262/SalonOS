@@ -1,0 +1,70 @@
+@use '@/assets/scss/variables' as vars;
+
+.catalog-tabs {
+    border-bottom: 1px solid vars.$color-border;
+
+    .MuiTab-root {
+        min-height: 3rem;
+        padding: 0.75rem 1rem;
+    }
+}
+
+.admin-heading.catalog-toolbar {
+    align-items: end;
+
+    .MuiButton-root {
+        min-height: 2.5rem;
+    }
+}
+
+.catalog-search {
+    display: flex;
+    flex: 1 1 30rem;
+    align-items: end;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+
+    .shared-field {
+        flex: 1 1 14rem;
+        max-width: 30rem;
+    }
+}
+
+.catalog-empty {
+    display: grid;
+    justify-items: center;
+    gap: 0.875rem;
+    padding: 3.5rem 1rem;
+    text-align: center;
+
+    > span {
+        display: grid;
+        place-items: center;
+        width: 3rem;
+        height: 3rem;
+        border-radius: vars.$radius-pill;
+        background: vars.$color-hover;
+        color: vars.$color-primary;
+    }
+}
+
+@media (max-width: vars.$breakpoint-compact) {
+    .catalog-tabs .MuiTab-root {
+        flex: 1;
+        padding-inline: 0.375rem;
+
+        .MuiTab-icon {
+            display: none;
+        }
+    }
+
+    .catalog-search .shared-field {
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    .catalog-search .MuiButton-root,
+    .catalog-toolbar > .MuiButton-root {
+        flex: 1 1 auto;
+    }
+}

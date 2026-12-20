@@ -30,7 +30,17 @@ const profileSchema = z.object({
     fullName: z.string().trim().min(1, 'required').max(160, 'tooLong'),
     phone: z.string().trim().min(1, 'required').max(40, 'tooLong'),
 })
-const branchSchema = z.object({ branchId: z.string().min(1, 'required'), effectiveFrom: z.string().min(1, 'required') })
+function todayAt(branch?: Branch) {
+    return new Intl.DateTimeFormat('sv-SE', { timeZone: branch?.timeZone }).format(new Date())
+}
+const branchSchema = (branches: Branch[]) =>
+    z
+        .object({ branchId: z.string().min(1, 'required'), effectiveFrom: z.iso.date('required') })
+        .refine(value => value.effectiveFrom >= todayAt(branches.find(branch => branch.id === value.branchId)), {
+            path: ['effectiveFrom'],
+            message: 'beforeToday',
+        })
+type BranchChange = z.infer<ReturnType<typeof branchSchema>>
 const compensationSchema = z.object({
     payrollCodeId: z.string().min(1, 'required'),
     revisionId: z.string().min(1, 'required'),
@@ -53,8 +63,10 @@ type Props = AdminProps & {
 type EmployeeTab = 'profile' | 'branches' | 'compensation' | 'account'
 
 export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose, reload, ...props }: Props) {
-    const { t } = useEmployeeCopy()
+    const { language, t } = useEmployeeCopy()
     const write = useAdminWrite(props)
+    const formatDate = (date: string) => new Date(date).toLocaleDateString(language, { timeZone: 'UTC' })
+    const startDate = formatDate(employee.startDate)
     const mayEdit = can(props.organizationAccess, grants.employeeEdit) && !employee.terminationDate
     const mayViewCompensation =
         can(props.organizationAccess, grants.employeeCompensationView) &&
@@ -78,10 +90,30 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
         resolver: zodResolver(profileSchema),
         defaultValues: { fullName: employee.fullName, phone: employee.phone },
     })
+    const firstAssignment = employee.branches.find(item => item.effectiveFrom === employee.startDate)
+    const initialBranch = branchOptions.find(item => item.id === firstAssignment?.branchId)
+    const canStartEarlier = mayEdit && employee.startDate > todayAt(initialBranch)
     const assignment = useForm({
-        resolver: zodResolver(branchSchema),
-        defaultValues: { branchId: '', effectiveFrom: '' },
+        resolver: zodResolver(branchSchema(branchOptions)),
+        defaultValues: {
+            branchId: canStartEarlier ? (initialBranch?.id ?? '') : '',
+            effectiveFrom: todayAt(initialBranch),
+        },
     })
+    const [selectedId, effectiveFrom] = useWatch({ control: assignment.control, name: ['branchId', 'effectiveFrom'] })
+    const selectedBranch = branchOptions.find(item => item.id === selectedId)
+    const today = todayAt(selectedBranch ?? initialBranch)
+    const [confirmEarlier, setConfirmEarlier] = useState(false)
+    const active = employee.branches.filter(
+        item => item.effectiveFrom <= effectiveFrom && (!item.effectiveTo || item.effectiveTo >= effectiveFrom)
+    )
+    const unchanged = active.length === 1 && active[0].branchId === selectedId
+    const nextDate = employee.branches
+        .map(item => item.effectiveFrom)
+        .filter(date => date > effectiveFrom)
+        .sort()[0]
+    const retainsTransfer =
+        nextDate && !employee.branches.some(item => item.branchId === selectedId && item.effectiveFrom === nextDate)
     const latestCompensation = compensation.state.status === 'ready' ? compensation.state.data[0] : undefined
     const compensationForm = useForm({
         resolver: zodResolver(compensationSchema),
@@ -96,6 +128,12 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
     const payrollCodeId = useWatch({ control: compensationForm.control, name: 'payrollCodeId' })
     const [rates, setRates] = useState<Rate[]>([])
     const [tab, setTab] = useState<EmployeeTab>('profile')
+    const serverDateError = tab === 'branches' && write.fieldErrors?.effectiveFrom?.[0]
+    const { ref: dateRef, ...dateInput } = assignment.register('effectiveFrom', {
+        onChange: () => {
+            if (serverDateError || write.error === 'employees.assignment_overlap') write.reset()
+        },
+    })
     const [terminateOpen, setTerminateOpen] = useState(false)
     const [invitationToken, setInvitationToken] = useState<string>()
     const [copied, setCopied] = useState(false)
@@ -124,6 +162,36 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
         if (message === 'required' || message === 'tooLong' || message === 'amountInvalid') return t(message)
         return undefined
     }
+    function saveBranch(value: BranchChange, advanceStartDate = false) {
+        if (value.effectiveFrom < employee.startDate && !advanceStartDate) {
+            setConfirmEarlier(true)
+            return
+        }
+        void write.run(
+            () =>
+                changeEmployeeBranches(props.organizationId, employee, {
+                    effectiveFrom: value.effectiveFrom,
+                    branchIds: [value.branchId],
+                    ...(advanceStartDate && { advanceStartDate }),
+                }),
+            saveAndReload,
+            () => setConfirmEarlier(false)
+        )
+    }
+    const dateError =
+        serverDateError === 'employees.assignment_outside_employment'
+            ? t('outsideEmployment')
+            : serverDateError === 'employees.assignment_in_past' ||
+                assignment.formState.errors.effectiveFrom?.message === 'beforeToday'
+              ? t('beforeToday').replace('{date}', formatDate(today))
+              : feedback(assignment, 'effectiveFrom')
+    function saveError() {
+        if (write.error === 'employees.assignment_overlap') return t('overlap')
+        if (write.error === 'employees.stale_version') return t('stale')
+        if (write.fieldErrors?.branches) return t('invalidBranch')
+        if (write.fieldErrors?.['compensation.revisionId']) return t('invalidRate')
+        return t('saveFailed')
+    }
     const profileId = useId(),
         branchId = useId(),
         compensationId = useId(),
@@ -145,13 +213,16 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                     <div>
                         <Typography variant="h6">{employee.fullName}</Typography>
                         <Typography color="text.secondary">
-                            {employee.email} · {employee.startDate}
+                            {employee.email} · {t('employmentStart').replace('{date}', startDate)}
                         </Typography>
                     </div>
-                    {write.error && <Alert severity="error">{t('saveFailed')}</Alert>}
+                    {write.error && !(serverDateError && dateError) && <Alert severity="error">{saveError()}</Alert>}
                     <Tabs
                         value={tab}
-                        onChange={(_, value: EmployeeTab) => setTab(value)}
+                        onChange={(_, value: EmployeeTab) => {
+                            write.reset()
+                            setTab(value)
+                        }}
                         variant="scrollable"
                         scrollButtons="auto"
                         className="employee-details-tabs"
@@ -192,9 +263,24 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                                     {field(profile, 'phone', t('phone'), feedback(profile, 'phone'), 'text', !mayEdit)}
                                 </div>
                                 {mayEdit && (
-                                    <Button type="submit" variant="contained" disabled={write.pending}>
-                                        {t('updateProfile')}
-                                    </Button>
+                                    <Stack direction="row" spacing={1}>
+                                        <Button type="submit" variant="contained" disabled={write.pending}>
+                                            {t('updateProfile')}
+                                        </Button>
+                                        {canStartEarlier && (
+                                            <Button
+                                                type="button"
+                                                variant="outlined"
+                                                disabled={write.pending}
+                                                onClick={() => {
+                                                    write.reset()
+                                                    setTab('branches')
+                                                }}
+                                            >
+                                                {t('startEarlier')}
+                                            </Button>
+                                        )}
+                                    </Stack>
                                 )}
                             </Stack>
                         </section>
@@ -209,7 +295,17 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                                     <Paper variant="outlined" key={item.id} className="employee-history-row">
                                         <strong>{item.branchName}</strong>
                                         <span>
-                                            {item.effectiveFrom} → {item.effectiveTo ?? t('noEndDate')}
+                                            {formatDate(item.effectiveFrom)} →{' '}
+                                            {item.effectiveTo
+                                                ? formatDate(item.effectiveTo)
+                                                : t(
+                                                      item.effectiveFrom >
+                                                          todayAt(
+                                                              branchOptions.find(branch => branch.id === item.branchId)
+                                                          )
+                                                          ? 'future'
+                                                          : 'noEndDate'
+                                                  )}
                                         </span>
                                     </Paper>
                                 ))}
@@ -218,19 +314,10 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                                 <Stack
                                     id={branchId}
                                     component="form"
+                                    noValidate
                                     spacing={2}
                                     className="employee-section"
-                                    onSubmit={assignment.handleSubmit(
-                                        value =>
-                                            void write.run(
-                                                () =>
-                                                    changeEmployeeBranches(props.organizationId, employee, {
-                                                        effectiveFrom: value.effectiveFrom,
-                                                        branchIds: [value.branchId],
-                                                    }),
-                                                saveAndReload
-                                            )
-                                    )}
+                                    onSubmit={assignment.handleSubmit(value => saveBranch(value))}
                                 >
                                     <Typography component="h4" variant="subtitle2">
                                         {t('changeBranch')}
@@ -247,22 +334,43 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                                                         name: item.name,
                                                     }))}
                                                     value={control.value}
-                                                    onChange={control.onChange}
+                                                    onChange={id => {
+                                                        write.reset()
+                                                        control.onChange(id)
+                                                        if (!assignment.getFieldState('effectiveFrom').isDirty)
+                                                            assignment.setValue(
+                                                                'effectiveFrom',
+                                                                todayAt(branchOptions.find(item => item.id === id)),
+                                                                { shouldValidate: true }
+                                                            )
+                                                    }}
                                                     inputRef={control.ref}
                                                     error={!!feedback(assignment, 'branchId')}
                                                     helperText={feedback(assignment, 'branchId')}
                                                 />
                                             )}
                                         />
-                                        {field(
-                                            assignment,
-                                            'effectiveFrom',
-                                            t('effectiveFrom'),
-                                            feedback(assignment, 'effectiveFrom'),
-                                            'date'
-                                        )}
+                                        <InputField
+                                            {...dateInput}
+                                            inputRef={dateRef}
+                                            label={t('effectiveFrom')}
+                                            type="date"
+                                            slotProps={{ htmlInput: { min: today } }}
+                                            error={!!dateError}
+                                            helperText={
+                                                dateError ?? t('beforeToday').replace('{date}', formatDate(today))
+                                            }
+                                        />
                                     </div>
-                                    <Button type="submit" variant="contained" disabled={write.pending}>
+                                    {unchanged && (
+                                        <Typography color="text.secondary">{t('alreadyAssigned')}</Typography>
+                                    )}
+                                    {selectedId && effectiveFrom && !unchanged && retainsTransfer && (
+                                        <Typography color="text.secondary">
+                                            {t('futureTransfer').replace('{date}', formatDate(nextDate))}
+                                        </Typography>
+                                    )}
+                                    <Button type="submit" variant="contained" disabled={write.pending || unchanged}>
                                         {t('applyBranch')}
                                     </Button>
                                 </Stack>
@@ -419,6 +527,20 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                     )}
                 </Stack>
             </Modal>
+            {confirmEarlier && (
+                <ConfirmationDialog
+                    open
+                    title={t('confirmEarlier')}
+                    description={t('earlierNotice')
+                        .replace('{branch}', selectedBranch?.name ?? '')
+                        .replace('{date}', formatDate(effectiveFrom))
+                        .replace('{start}', startDate)}
+                    confirmLabel={t('updateBoth')}
+                    pending={write.pending}
+                    onCancel={() => setConfirmEarlier(false)}
+                    onConfirm={() => saveBranch(assignment.getValues(), true)}
+                />
+            )}
             <ConfirmationDialog
                 open={terminateOpen}
                 title={t('terminate')}

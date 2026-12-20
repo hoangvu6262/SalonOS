@@ -9,22 +9,25 @@ public sealed class CreatePayrollCodeHandler(PayrollCodeAccess access, IPayrollC
     public async Task<OperationResult<PayrollCodeView>> HandleAsync(
         Guid accountId,
         Guid organizationId,
-        string code,
-        string description,
-        EmploymentType employmentType,
-        PayrollRateTerms rate,
+        CreatePayrollCodeCommand command,
         CancellationToken ct)
     {
         var authorized = await access.EvaluateAsync(accountId, organizationId, ct);
         if (!authorized.IsSuccess)
             return OperationResult<PayrollCodeView>.Failure(authorized.Error!);
 
-        var errors = PayrollCodeDefinition.Validate(code, description);
-        foreach (var (field, values) in rate.Validate(employmentType))
+        var errors = PayrollCodeDefinition.Validate(command.Code, command.Description);
+        foreach (var (field, values) in command.Rate.Validate(command.EmploymentType))
             errors.Add(field, values);
         if (errors.Count != 0)
             return OperationResult<PayrollCodeView>.Failure(PayrollCodeErrors.Validation(errors));
 
-        return await store.CreateAsync(organizationId, code.Trim(), description.Trim(), employmentType, rate, ct);
+        return await store.CreateAsync(
+            organizationId,
+            command.Code.Trim(),
+            command.Description.Trim(),
+            command.EmploymentType,
+            command.Rate,
+            ct);
     }
 }
