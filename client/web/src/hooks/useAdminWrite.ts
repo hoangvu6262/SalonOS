@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { HttpStatusCode, isAxiosError } from 'axios'
+import { useToast } from '@/hooks/useToast'
 import type { ApiErrorResponse } from '@/api/response'
 import type { AdminProps } from '@/features/administration/types/AdminProps'
 
 export function useAdminWrite({ refresh, recheck }: AdminProps) {
+    const { saved } = useToast()
     const active = useRef<AbortController | null>(null)
     const locked = useRef(false)
     const [pending, setPending] = useState(false)
@@ -23,6 +25,7 @@ export function useAdminWrite({ refresh, recheck }: AdminProps) {
         try {
             await action()
             if (!signal.aborted) {
+                saved()
                 onSaved()
                 refresh()
             }

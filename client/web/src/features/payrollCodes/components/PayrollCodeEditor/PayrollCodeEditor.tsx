@@ -1,5 +1,6 @@
+import { Toast } from '@/components/Toast/Toast'
 import { useId } from 'react'
-import { Alert, Button, Stack, Typography } from '@mui/material'
+import { Button, Stack, Typography } from '@mui/material'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
@@ -178,9 +179,9 @@ export function PayrollCodeEditor({ mode, code, reloading, onClose, reload, ...p
                 {mode !== 'description' && (
                     <>
                         {mode === 'revision' && latest && (
-                            <Alert severity="info">
+                            <Typography color="text.secondary" variant="body2">
                                 {t('existingRate')} · {latest.effectiveFrom}. {t('remarks')}
-                            </Alert>
+                            </Typography>
                         )}
                         <div className="payroll-code-fields">
                             {input('effectiveFrom', 'effectiveFrom', 'date')}
@@ -223,8 +224,8 @@ export function PayrollCodeEditor({ mode, code, reloading, onClose, reload, ...p
                         </div>
                     </>
                 )}
-                {write.error && (
-                    <Alert
+                {write.error && !Object.keys(write.fieldErrors ?? {}).some(name => name in form.getValues()) && (
+                    <Toast
                         severity="error"
                         action={
                             write.reloadRequired && (
@@ -240,7 +241,7 @@ export function PayrollCodeEditor({ mode, code, reloading, onClose, reload, ...p
                         }
                     >
                         {t(payrollError(write.error))}
-                    </Alert>
+                    </Toast>
                 )}
             </Stack>
         </Modal>

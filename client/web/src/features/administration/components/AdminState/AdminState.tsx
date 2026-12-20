@@ -1,5 +1,6 @@
+import { Toast } from '@/components/Toast/Toast'
 import { useEffect } from 'react'
-import { Alert, Button, Typography } from '@mui/material'
+import { Button, Typography } from '@mui/material'
 import { HttpStatusCode, isAxiosError } from 'axios'
 import { errorMessage } from '@/locales/administration'
 import { useAdminCopy } from '@/hooks/useAdminCopy'
@@ -19,9 +20,9 @@ export function AdminReadFailure({
             refresh()
     }, [error, refresh, recheck])
     return (
-        <Alert severity="warning" action={<Button onClick={retry}>{t('retry')}</Button>}>
+        <Toast event={error} severity="warning" action={<Button onClick={retry}>{t('retry')}</Button>}>
             {t('readError')}
-        </Alert>
+        </Toast>
     )
 }
 
@@ -34,8 +35,8 @@ export function WriteError({ code, reload, onReload }: { code?: string; reload: 
     const { t } = useAdminCopy()
     if (!code) return null
     return (
-        <Alert severity="error" action={reload ? <Button onClick={onReload}>{t('retry')}</Button> : undefined}>
+        <Toast severity="error" action={reload ? <Button onClick={onReload}>{t('retry')}</Button> : undefined}>
             {t(errorMessage(code))}
-        </Alert>
+        </Toast>
     )
 }

@@ -1,5 +1,6 @@
+import { Toast } from '@/components/Toast/Toast'
 import { useCallback, useState } from 'react'
-import { Alert, Button, Chip, Paper, Stack, Tab, Tabs, Typography } from '@mui/material'
+import { Button, Chip, Paper, Stack, Tab, Tabs, Typography } from '@mui/material'
 import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined'
 import PeopleOutlineRounded from '@mui/icons-material/PeopleOutlineRounded'
 import SearchRounded from '@mui/icons-material/SearchRounded'
@@ -142,7 +143,7 @@ function CatalogList({ kind, manage, branchId, ...props }: Props & { kind: Catal
                 )}
             </header>
             {write.error && (
-                <Alert
+                <Toast
                     severity="error"
                     action={
                         <Button
@@ -156,7 +157,7 @@ function CatalogList({ kind, manage, branchId, ...props }: Props & { kind: Catal
                     }
                 >
                     {t(catalogError(write.error))}
-                </Alert>
+                </Toast>
             )}
             {state.status === 'loading' && <AdminLoading />}
             {state.status === 'failed' && <AdminReadFailure {...props} error={state.error} retry={retry} />}

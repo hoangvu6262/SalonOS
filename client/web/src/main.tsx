@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CssBaseline, StyledEngineProvider } from '@mui/material'
+import { ToastProvider } from '@/app/providers/ToastProvider/ToastProvider'
 import { App } from '@/app/App'
 import { system } from '@/constants/system'
 import { LanguageProvider } from '@/app/providers/LanguageProvider/LanguageProvider'
@@ -13,7 +14,9 @@ createRoot(root).render(
         <StyledEngineProvider injectFirst>
             <LanguageProvider>
                 <CssBaseline />
-                <App />
+                <ToastProvider>
+                    <App />
+                </ToastProvider>
             </LanguageProvider>
         </StyledEngineProvider>
     </StrictMode>

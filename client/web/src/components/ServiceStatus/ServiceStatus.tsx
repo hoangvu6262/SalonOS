@@ -1,4 +1,5 @@
-import { Alert, Button, Stack } from '@mui/material'
+import { Toast } from '@/components/Toast/Toast'
+import { Button, Stack, Typography } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { checkReadiness } from '@/api/health'
 import { serviceStates } from '@/constants/system'
@@ -33,14 +34,14 @@ export function ServiceStatus() {
     }
 
     return (
-        <Stack spacing={2} aria-live="polite">
-            <Alert
-                severity={
-                    state === serviceStates.ready ? 'success' : state === serviceStates.unavailable ? 'warning' : 'info'
-                }
-            >
-                {startupMessages[state]}
-            </Alert>
+        <Stack spacing={2}>
+            {state === serviceStates.pending || request === initialRequest ? (
+                <Typography role="status">{startupMessages[state]}</Typography>
+            ) : (
+                <Toast keepMessage key={request} severity={state === serviceStates.ready ? 'success' : 'warning'}>
+                    {startupMessages[state]}
+                </Toast>
+            )}
             <Button variant="outlined" onClick={retry} disabled={state === serviceStates.pending}>
                 {startupMessages.retry}
             </Button>

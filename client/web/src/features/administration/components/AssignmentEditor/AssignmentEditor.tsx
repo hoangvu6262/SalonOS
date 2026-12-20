@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { Alert, Button, Stack } from '@mui/material'
+import { Button, Stack, Typography } from '@mui/material'
 import { SelectField, type SelectOption } from '@/components/SelectField/SelectField'
 import { Controller, useForm, useWatch, type Control } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -170,10 +170,10 @@ export function AssignmentEditor({
                 </div>
                 <AssignmentSelect name="roleId" control={form.control} label={t('newRole')} entries={eligible} />
                 {member && scopeLabel && newRole && (
-                    <Alert severity="info">
+                    <Typography color="text.secondary" variant="body2">
                         {member.email} · {scopeLabel} · {previous ? previous.name + ' → ' : ''}
                         {newRole.name}
-                    </Alert>
+                    </Typography>
                 )}
                 <WriteError
                     code={write.error}

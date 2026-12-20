@@ -1,0 +1,65 @@
+import { expect, test } from '@playwright/test'
+import { ok, workspace } from './workspace'
+
+test('login errors use one localized, dismissible toast without clearing the form', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 760 })
+    await page.route('**/api/auth/session', r => r.fulfill({ status: 401 }))
+    await page.route('**/api/auth/login', r => r.fulfill({ status: 401 }))
+    await page.goto('/')
+    await page.locator('#email').fill('admin@example.com')
+    await page.locator('#password').fill('incorrect-password')
+    const login = page.getByRole('button', { name: 'Đăng nhập', exact: true })
+    await login.click()
+    const toast = page.locator('.MuiSnackbar-root').getByRole('alert')
+    await expect(toast).toContainText('Email hoặc mật khẩu')
+    await expect(toast).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('alert')).toHaveCount(1)
+    await page.getByRole('button', { name: 'English' }).click()
+    await expect(toast).toContainText('The email or password')
+    await toast.getByRole('button', { name: 'Dismiss notification' }).click()
+    await expect(toast).toBeHidden()
+    await expect(page.locator('#email')).toHaveValue('admin@example.com')
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+    await expect(toast).toBeVisible()
+})
+
+test('a successful save survives dialog close, switches language and times out', async ({ page }) => {
+    await workspace(page, ['catalogs.manage'], ['catalogs'])
+    await page.route('**/api/v1/organizations/*/payment-methods**', r =>
+        ok(r, r.request().method() === 'GET' ? [] : {})
+    )
+    await page.goto('/#catalogs')
+    await page.getByRole('button', { name: 'Add payment method' }).click()
+    const modal = page.getByRole('dialog')
+    const save = modal.getByRole('button', { name: 'Save' })
+    await save.click()
+    await expect(modal.getByLabel('Name', { exact: true })).toHaveAttribute('aria-invalid', 'true')
+    await expect(page.locator('.MuiSnackbar-root')).toHaveCount(0)
+    await modal.getByLabel('Name', { exact: true }).fill('Card')
+    await modal.getByLabel('Percentage').fill('1')
+    await save.click()
+    await expect(modal).toBeHidden()
+    const toast = page.locator('.MuiSnackbar-root').getByRole('status')
+    await expect(toast).toHaveText('Changes saved.')
+    await page.getByRole('button', { name: 'Tiếng Việt' }).click()
+    await expect(toast).toHaveText('Đã lưu thay đổi.')
+    await expect(toast).toBeHidden({ timeout: 8000 })
+})
+
+test('read failure keeps retry available after dismissing the toast', async ({ page }) => {
+    await workspace(page, ['catalogs.manage'], ['catalogs'])
+    let fail = true
+    await page.route('**/api/v1/organizations/*/payment-methods**', r =>
+        fail ? r.fulfill({ status: 503 }) : ok(r, [])
+    )
+    await page.goto('/#catalogs')
+    const toast = page.locator('.MuiSnackbar-root')
+    await expect(toast).toBeVisible()
+    const retry = toast.getByRole('button', { name: 'Reload' })
+    await expect(retry).toBeVisible()
+    await toast.getByRole('button', { name: 'Dismiss notification' }).click()
+    await expect(toast).toBeHidden()
+    fail = false
+    await page.getByRole('button', { name: 'Reload' }).click()
+    await expect(page.getByText('No payment methods yet.')).toBeVisible()
+})
