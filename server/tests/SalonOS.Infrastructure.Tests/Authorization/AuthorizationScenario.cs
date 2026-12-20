@@ -163,6 +163,8 @@ internal sealed class AuthorizationScenario : IAsyncDisposable
         await db.Employees.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.PayrollCodeRevisions.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.PayrollCodes.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.PaymentMethods.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.CustomerSources.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.PermissionAuditEvents.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.RoleAssignments.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.RolePermissions.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
