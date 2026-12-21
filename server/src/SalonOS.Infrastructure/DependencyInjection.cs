@@ -1,3 +1,5 @@
+using SalonOS.Application.Abstractions.Customers;
+using SalonOS.Infrastructure.Persistence.Customers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SalonOS.Application.Abstractions.Authentication;
@@ -45,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<AuthorizationMutationGuard>();
         services.AddScoped<IRoleQueryStore, RoleQueryStore>();
         services.AddScoped<IPaymentMethodStore, PaymentMethodStore>();
+        services.AddScoped<ICustomerStore, CustomerStore>();
         services.AddScoped<ICustomerSourceStore, CustomerSourceStore>();
         services.AddScoped<IPayrollCodeStore, PayrollCodeStore>();
         services.AddScoped<IRoleMutationStore, RoleMutationStore>();

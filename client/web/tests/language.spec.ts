@@ -23,3 +23,10 @@ for (const width of [360, 1280]) {
         await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     })
 }
+
+test('sign-in retains browser credential autofill', async ({ page }) => {
+    await page.route('**/api/auth/session', route => route.fulfill({ status: 401 }))
+    await page.goto('/')
+    await expect(page.locator('#email')).toHaveAttribute('autocomplete', 'username')
+    await expect(page.locator('input[type=password]')).toHaveAttribute('autocomplete', 'current-password')
+})

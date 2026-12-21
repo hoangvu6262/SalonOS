@@ -29,6 +29,7 @@ import GroupOutlined from '@mui/icons-material/GroupOutlined'
 import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined'
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined'
 import CategoryOutlined from '@mui/icons-material/CategoryOutlined'
+import { CustomersPage } from '@/features/customers/pages/CustomersPage/CustomersPage'
 import { CatalogsPage } from '@/features/catalogs/pages/CatalogsPage/CatalogsPage'
 import { PayrollCodesPage } from '@/features/payrollCodes/pages/PayrollCodesPage/PayrollCodesPage'
 import { EmployeesPage } from '@/features/employees/pages/EmployeesPage/EmployeesPage'
@@ -216,7 +217,7 @@ function OrganizationWorkspace({
         scrollRegion.current?.scrollTo({ top: 0, left: 0 })
     }, [page, branchKey])
     useEffect(() => {
-        if (hash === routes.catalogs && waitingForBranch) return
+        if ((hash === routes.catalogs || hash === routes.customers) && waitingForBranch) return
         if (org && hash && hash !== page) window.location.replace(page)
     }, [org, hash, page, waitingForBranch])
     const theme = useTheme()
@@ -224,6 +225,12 @@ function OrganizationWorkspace({
     const [drawerOpen, setDrawerOpen] = useState(false)
     const links = [
         { hash: routes.overview, name: copy.overview, Icon: DashboardOutlined, shown: true },
+        {
+            hash: routes.customers,
+            name: copy.customers,
+            Icon: GroupOutlined,
+            shown: permitted(routes.customers, org, branchAccess) === routes.customers,
+        },
         {
             hash: routes.catalogs,
             name: copy.catalogs,
@@ -343,6 +350,9 @@ function OrganizationWorkspace({
                             {page === routes.features && adminProps && <FeaturesPage {...adminProps} />}
                             {page === routes.payrollCodes && adminProps && <PayrollCodesPage {...adminProps} />}
                             {page === routes.employees && adminProps && <EmployeesPage {...adminProps} />}
+                            {page === routes.customers && adminProps && branchAccess && branchId && (
+                                <CustomersPage {...adminProps} access={branchAccess} branchId={branchId} />
+                            )}
                             {page === routes.catalogs &&
                                 adminProps &&
                                 (!branchId || branchAccess || can(org, grants.catalogsManage)) && (

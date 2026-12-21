@@ -1,3 +1,4 @@
+import { currencyLabel } from '@/utils/currency'
 import { Toast } from '@/components/Toast/Toast'
 import { useCallback, useEffect, useId, useState } from 'react'
 import { Button, Paper, Stack, Tab, Tabs, Typography } from '@mui/material'
@@ -126,7 +127,10 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
         },
     })
     const termination = useForm({ resolver: zodResolver(terminationSchema), defaultValues: { terminationDate: '' } })
-    const payrollCodeId = useWatch({ control: compensationForm.control, name: 'payrollCodeId' })
+    const [payrollCodeId, revisionId] = useWatch({
+        control: compensationForm.control,
+        name: ['payrollCodeId', 'revisionId'],
+    })
     const [rates, setRates] = useState<Rate[]>([])
     const [tab, setTab] = useState<EmployeeTab>('profile')
     const serverDateError = tab === 'branches' && write.fieldErrors?.effectiveFrom?.[0]
@@ -403,7 +407,8 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                                             </span>
                                             <span>
                                                 {item.effectiveFrom} → {item.effectiveTo ?? t('noEndDate')} ·{' '}
-                                                {t('travelAllowance')}: {item.travelAllowance}
+                                                {t('travelAllowance')}: {item.travelAllowance}{' '}
+                                                {currencyLabel(item.currency)}
                                             </span>
                                         </Paper>
                                     ))}
@@ -473,7 +478,10 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                                             compensationForm,
                                             'travelAllowance',
                                             t('travelAllowance'),
-                                            feedback(compensationForm, 'travelAllowance')
+                                            feedback(compensationForm, 'travelAllowance'),
+                                            'text',
+                                            false,
+                                            rates.find(rate => rate.id === revisionId)?.currency
                                         )}
                                     </div>
                                     <Button type="submit" variant="contained" disabled={write.pending}>
@@ -588,12 +596,14 @@ function field<T extends FieldValues>(
     label: string,
     helperText?: string,
     type = 'text',
-    disabled = false
+    disabled = false,
+    currency?: string
 ) {
     const { ref, ...input } = form.register(name)
     return (
         <InputField
             {...input}
+            currency={currency}
             inputRef={ref}
             label={label}
             type={type}

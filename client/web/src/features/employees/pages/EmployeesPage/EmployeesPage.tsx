@@ -5,7 +5,7 @@ import AddRounded from '@mui/icons-material/AddRounded'
 import { InvitationToken } from '@/features/employees/components/InvitationToken/InvitationToken'
 import SearchRounded from '@mui/icons-material/SearchRounded'
 import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { branches, type Branch } from '@/api/access'
@@ -24,6 +24,7 @@ import { useEmployeeCopy } from '@/hooks/useEmployeeCopy'
 import { useScopedRead } from '@/hooks/useScopedRead'
 import { EmployeeDetails } from '@/features/employees/components/EmployeeDetails/EmployeeDetails'
 import '@/assets/scss/Administration.scss'
+import '@/assets/scss/Directory.scss'
 import '@/assets/scss/Employees.scss'
 
 const searchSchema = z.object({ query: z.string().trim() })
@@ -70,7 +71,7 @@ export function EmployeesPage(props: AdminProps) {
                     </Button>
                 )}
             </header>
-            <form className="employees-search" onSubmit={search.handleSubmit(value => setQuery(value.query))}>
+            <form className="directory-search" onSubmit={search.handleSubmit(value => setQuery(value.query))}>
                 <InputField {...searchInput} inputRef={ref} type="search" label={t('search')} />
                 <Button type="submit" variant="outlined" startIcon={<SearchRounded />}>
                     {t('searchAction')}
@@ -128,7 +129,7 @@ export function EmployeesPage(props: AdminProps) {
                         ]}
                     />
                 ) : (
-                    <Paper variant="outlined" className="employees-empty">
+                    <Paper variant="outlined" className="directory-empty">
                         <Typography>{t(query ? 'noMatches' : 'empty')}</Typography>
                     </Paper>
                 ))}
@@ -188,6 +189,8 @@ function EmployeeEditor({
             travelAllowance: '0',
         },
     })
+    const selectedCode = useWatch({ control: form.control, name: 'payrollCodeId' })
+    const allowanceCurrency = payrollCodes.find(item => item.id === selectedCode)?.latestRate.currency
     const feedback = (name: keyof EmployeeForm) => {
         const message = form.formState.errors[name]?.message
         return message && Object.hasOwn({ required: 1, emailInvalid: 1, tooLong: 1, amountInvalid: 1 }, message)
@@ -198,7 +201,15 @@ function EmployeeEditor({
         const { ref, ...field } = form.register(name)
         const message = feedback(name)
         return (
-            <InputField {...field} inputRef={ref} type={type} label={t(label)} error={!!message} helperText={message} />
+            <InputField
+                currency={name === 'travelAllowance' ? allowanceCurrency : undefined}
+                {...field}
+                inputRef={ref}
+                type={type}
+                label={t(label)}
+                error={!!message}
+                helperText={message}
+            />
         )
     }
     const submit = form.handleSubmit(async value => {

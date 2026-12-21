@@ -29,6 +29,9 @@ async function fillCode(page: Page) {
     await dialog.getByLabel('Description').fill('Nail team')
     await dialog.getByLabel('Effective from').fill('2027-01-01')
     await dialog.getByLabel('Currency').fill('jpy')
+    await page.getByRole('option', { name: /^JPY ¥/ }).click()
+    await expect(page.getByLabel('Currency', { exact: true })).toHaveValue('JPY')
+    await expect(page.getByLabel('Monthly base').locator('..')).toContainText('JPY ¥')
     await dialog.getByLabel('Monthly base').fill('240000')
     await dialog.getByLabel('Overtime amount per hour').fill('1500')
     return dialog

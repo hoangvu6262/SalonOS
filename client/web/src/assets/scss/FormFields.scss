@@ -20,7 +20,9 @@
         border-radius: vars.$radius-control;
     }
     .MuiOutlinedInput-root {
-        transition: border-color vars.$transition-ui, background-color vars.$transition-ui;
+        transition:
+            border-color vars.$transition-ui,
+            background-color vars.$transition-ui;
     }
     .MuiOutlinedInput-root:hover:not(.Mui-disabled, .Mui-error) .MuiOutlinedInput-notchedOutline {
         border-color: vars.$color-interactive;
@@ -48,11 +50,13 @@
     box-shadow: none;
     background: vars.$color-surface;
 
-    .MuiMenu-list {
+    .MuiMenu-list,
+    .MuiAutocomplete-listbox {
         padding: 0.25rem;
     }
 
-    .MuiMenuItem-root {
+    .MuiMenuItem-root,
+    .MuiAutocomplete-listbox .MuiAutocomplete-option {
         border-radius: vars.$radius-control;
         font-size: 0.875rem;
         color: vars.$color-text;
@@ -60,9 +64,11 @@
         overflow-wrap: anywhere;
 
         &:hover,
+        &.Mui-focused,
         &.Mui-focusVisible {
             background: vars.$color-hover;
         }
+        &[aria-selected='true'],
         &.Mui-selected,
         &.Mui-selected:hover {
             background: vars.$color-selected;

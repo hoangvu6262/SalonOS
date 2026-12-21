@@ -1,3 +1,9 @@
+using SalonOS.Application.Customers;
+using SalonOS.Application.Customers.ListCustomers;
+using SalonOS.Application.Customers.GetCustomer;
+using SalonOS.Application.Customers.MatchCustomer;
+using SalonOS.Application.Customers.ListResponsibleEmployees;
+using SalonOS.Application.Customers.CreateCustomer;
 using SalonOS.Application.Authorization.GetMyAccess;
 using SalonOS.Application.Authorization.GetPermissionCatalog;
 using SalonOS.Application.Authorization.ListMyBranches;
@@ -65,6 +71,12 @@ internal static class ApplicationDependencyInjection
         services.AddScoped<ListFeaturesHandler>();
         services.AddScoped<SetFeatureStateHandler>();
         services.AddScoped<ListAuditEventsHandler>();
+        services.AddScoped<CustomerAccess>();
+        services.AddScoped<ListCustomersHandler>();
+        services.AddScoped<GetCustomerHandler>();
+        services.AddScoped<MatchCustomerHandler>();
+        services.AddScoped<ListResponsibleEmployeesHandler>();
+        services.AddScoped<CreateCustomerHandler>();
         services.AddScoped<CatalogAccess>();
         services.AddScoped<ListPaymentMethodsHandler>();
         services.AddScoped<GetPaymentMethodHandler>();
