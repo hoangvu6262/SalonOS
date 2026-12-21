@@ -2,6 +2,7 @@ import type { Access } from '@/api/access'
 import { labels } from '@/locales/access'
 
 export const grants = {
+    gmail: 'gmail.configure_connections',
     customersView: 'customers.view',
     customersAdd: 'customers.add',
     catalogsView: 'catalogs.view',

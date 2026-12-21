@@ -29,6 +29,10 @@ import GroupOutlined from '@mui/icons-material/GroupOutlined'
 import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined'
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined'
 import CategoryOutlined from '@mui/icons-material/CategoryOutlined'
+import MailOutline from '@mui/icons-material/MailOutline'
+import { gmailReturnOrg, gmailReturnBranch } from '@/api/gmail'
+import { GmailPage } from '@/features/gmail/pages/GmailPage/GmailPage'
+import { gmailMessages } from '@/locales/gmail'
 import { CustomersPage } from '@/features/customers/pages/CustomersPage/CustomersPage'
 import { CatalogsPage } from '@/features/catalogs/pages/CatalogsPage/CatalogsPage'
 import { PayrollCodesPage } from '@/features/payrollCodes/pages/PayrollCodesPage/PayrollCodesPage'
@@ -105,7 +109,7 @@ function resolved(items: Option[], preferred: string) {
 export function AppShell(props: ShellProps) {
     const { language } = useLanguage()
     const copy = workspaceMessages[language]
-    const [preferred, setPreferred] = useState('')
+    const [preferred, setPreferred] = useState(gmailReturnOrg)
     const organization = props.session.organizations.find(
         item => item.id === resolved(props.session.organizations, preferred)
     )
@@ -152,7 +156,7 @@ function OrganizationWorkspace({
     const { language } = useLanguage()
     const copy = workspaceMessages[language]
     const orgId = organization.id
-    const [preferred, setPreferred] = useState({ id: '', revision: 0 })
+    const [preferred, setPreferred] = useState(() => ({ id: gmailReturnBranch(orgId), revision: 0 }))
     const [refreshId, refresh] = useReducer((id: number) => id + 1, 0)
     const loadOrg = useCallback(
         (signal: AbortSignal) => Promise.all([branches(orgId, signal), access(orgId, null, signal)]),
@@ -217,7 +221,7 @@ function OrganizationWorkspace({
         scrollRegion.current?.scrollTo({ top: 0, left: 0 })
     }, [page, branchKey])
     useEffect(() => {
-        if ((hash === routes.catalogs || hash === routes.customers) && waitingForBranch) return
+        if ((hash === routes.gmail || hash === routes.catalogs || hash === routes.customers) && waitingForBranch) return
         if (org && hash && hash !== page) window.location.replace(page)
     }, [org, hash, page, waitingForBranch])
     const theme = useTheme()
@@ -230,6 +234,12 @@ function OrganizationWorkspace({
             name: copy.customers,
             Icon: GroupOutlined,
             shown: permitted(routes.customers, org, branchAccess) === routes.customers,
+        },
+        {
+            hash: routes.gmail,
+            name: gmailMessages[language].title,
+            Icon: MailOutline,
+            shown: permitted(routes.gmail, org, branchAccess) === routes.gmail,
         },
         {
             hash: routes.catalogs,
@@ -352,6 +362,9 @@ function OrganizationWorkspace({
                             {page === routes.employees && adminProps && <EmployeesPage {...adminProps} />}
                             {page === routes.customers && adminProps && branchAccess && branchId && (
                                 <CustomersPage {...adminProps} access={branchAccess} branchId={branchId} />
+                            )}
+                            {page === routes.gmail && adminProps && data && (
+                                <GmailPage {...adminProps} branches={data[0]} branchId={branchId || null} />
                             )}
                             {page === routes.catalogs &&
                                 adminProps &&

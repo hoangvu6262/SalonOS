@@ -1,3 +1,8 @@
+using Microsoft.Extensions.Configuration;
+using SalonOS.Application.Gmail.ProcessInbox;
+using SalonOS.Application.Gmail;
+using SalonOS.Infrastructure.Gmail;
+using SalonOS.Infrastructure.Persistence.Gmail;
 using SalonOS.Application.Abstractions.Customers;
 using SalonOS.Infrastructure.Persistence.Customers;
 using Microsoft.EntityFrameworkCore;
@@ -47,6 +52,15 @@ public static class DependencyInjection
         services.AddScoped<AuthorizationMutationGuard>();
         services.AddScoped<IRoleQueryStore, RoleQueryStore>();
         services.AddScoped<IPaymentMethodStore, PaymentMethodStore>();
+        services.AddSingleton<GmailProtection>();
+        services.AddSingleton<GoogleOAuthClient>();
+        services.AddSingleton<IGoogleAuthorization>(sp => sp.GetRequiredService<GoogleOAuthClient>());
+        services.AddSingleton(sp => new SyncSettings(Math.Max(1,
+            sp.GetRequiredService<IConfiguration>().GetValue("Gmail:PollSeconds", new SyncSettings().PollSeconds))));
+        services.AddScoped<ProcessInboxHandler>();
+        services.AddScoped<ISyncQueue, SyncQueue>();
+        services.AddScoped<IMailReader, GmailReader>();
+        services.AddScoped<IGmailStore, GmailStore>();
         services.AddScoped<ICustomerStore, CustomerStore>();
         services.AddScoped<ICustomerSourceStore, CustomerSourceStore>();
         services.AddScoped<IPayrollCodeStore, PayrollCodeStore>();

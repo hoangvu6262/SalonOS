@@ -32,6 +32,8 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
             fieldErrors));
     };
 });
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+builder.Services.AddGmailProtection(builder.Configuration);
 builder.Services.AddSalonSessions();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
