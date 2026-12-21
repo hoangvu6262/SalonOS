@@ -1,7 +1,8 @@
+import { CurrencyField } from '@/components/CurrencyField/CurrencyField'
 import { Toast } from '@/components/Toast/Toast'
 import { useId } from 'react'
 import { Button, Stack } from '@mui/material'
-import { useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { saveCatalogEntry, type CatalogKind, type CatalogRow } from '@/api/catalogs'
 import { Modal } from '@/components/Modal/Modal'
@@ -37,11 +38,10 @@ export function CatalogEditor({ kind, item, reloading, reload, onClose, ...props
             currency: source?.currency ?? '',
         },
     })
-    const fixedFee = useWatch({ control: form.control, name: 'fixedFee' })
+    const [fixedFee, currency] = useWatch({ control: form.control, name: ['fixedFee', 'currency'] })
     const blocked = write.pending || reloading || !!write.reloadRequired
     const title = kind === 'paymentMethods' ? (item ? 'editPayment' : 'addPayment') : item ? 'editSource' : 'addSource'
     function field(name: 'name' | 'percentage' | 'note' | 'fixedFee' | 'currency') {
-        const { ref, ...input } = form.register(name)
         const local = form.getFieldState(name, form.formState).error?.message
         const server = write.fieldErrors?.[name]?.[0]
         const disabled = name === 'currency' && zeroFee(fixedFee)
@@ -52,8 +52,28 @@ export function CatalogEditor({ kind, item, reloading, reload, onClose, ...props
               : server
                 ? t(catalogError(server))
                 : undefined
+        if (name === 'currency')
+            return (
+                <Controller
+                    control={form.control}
+                    name="currency"
+                    render={({ field }) => (
+                        <CurrencyField
+                            value={field.value}
+                            inputRef={field.ref}
+                            onBlur={field.onBlur}
+                            onChange={field.onChange}
+                            label={t(name)}
+                            disabled={disabled || blocked}
+                            helperText={message}
+                        />
+                    )}
+                />
+            )
+        const { ref, ...input } = form.register(name)
         return (
             <InputField
+                currency={name === 'fixedFee' && !zeroFee(fixedFee) ? currency : undefined}
                 {...input}
                 inputRef={ref}
                 label={t(name)}

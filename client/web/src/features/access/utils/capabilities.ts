@@ -2,6 +2,8 @@ import type { Access } from '@/api/access'
 import { labels } from '@/locales/access'
 
 export const grants = {
+    customersView: 'customers.view',
+    customersAdd: 'customers.add',
     catalogsView: 'catalogs.view',
     catalogsManage: 'catalogs.manage',
     roles: 'administration.manage_access',

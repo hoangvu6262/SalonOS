@@ -1,0 +1,19 @@
+.directory-search {
+    display: flex;
+    gap: 12px;
+    align-items: end;
+    max-width: 620px;
+}
+.directory-search .shared-field {
+    flex: 1;
+}
+.directory-empty {
+    padding: 24px;
+}
+
+@media (max-width: 700px) {
+    .directory-search {
+        align-items: stretch;
+        flex-direction: column;
+    }
+}

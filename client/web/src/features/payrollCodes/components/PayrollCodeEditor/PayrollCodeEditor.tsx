@@ -1,3 +1,4 @@
+import { CurrencyField } from '@/components/CurrencyField/CurrencyField'
 import { Toast } from '@/components/Toast/Toast'
 import { useId } from 'react'
 import { Button, Stack, Typography } from '@mui/material'
@@ -54,9 +55,9 @@ export function PayrollCodeEditor({ mode, code, reloading, onClose, reload, ...p
             commissionValue: latest?.commissionValue ?? '',
         },
     })
-    const [employmentType, commissionMode] = useWatch({
+    const [employmentType, commissionMode, currency] = useWatch({
         control: form.control,
-        name: ['employmentType', 'commissionMode'],
+        name: ['employmentType', 'commissionMode', 'currency'],
     })
     const title = t(mode === 'create' ? 'create' : mode === 'description' ? 'edit' : 'revision')
     const blocked = reloading || write.pending || write.reloadRequired || (mode !== 'create' && !code?.isActive)
@@ -69,6 +70,8 @@ export function PayrollCodeEditor({ mode, code, reloading, onClose, reload, ...p
     function input(name: keyof PayrollCodeForm, label: PayrollCodeMessage, type = 'text') {
         const { ref, ...field } = form.register(name)
         const message = feedback(name)
+        const decimal = ['monthlyAmount', 'hourlyAmount', 'overtimeAmountPerHour', 'commissionValue'].includes(name)
+        const monetary = decimal && (name !== 'commissionValue' || commissionMode === commissionModes.fixed)
         return (
             <InputField
                 {...field}
@@ -77,22 +80,8 @@ export function PayrollCodeEditor({ mode, code, reloading, onClose, reload, ...p
                 label={t(label)}
                 error={!!message}
                 helperText={message}
-                slotProps={
-                    type === 'text'
-                        ? {
-                              htmlInput: {
-                                  inputMode: [
-                                      'monthlyAmount',
-                                      'hourlyAmount',
-                                      'overtimeAmountPerHour',
-                                      'commissionValue',
-                                  ].includes(name)
-                                      ? 'decimal'
-                                      : undefined,
-                              },
-                          }
-                        : undefined
-                }
+                currency={monetary ? currency : undefined}
+                slotProps={decimal ? { htmlInput: { inputMode: 'decimal' } } : undefined}
             />
         )
     }
@@ -185,7 +174,21 @@ export function PayrollCodeEditor({ mode, code, reloading, onClose, reload, ...p
                         )}
                         <div className="payroll-code-fields">
                             {input('effectiveFrom', 'effectiveFrom', 'date')}
-                            {input('currency', 'currency')}
+                            <Controller
+                                control={form.control}
+                                name="currency"
+                                render={({ field }) => (
+                                    <CurrencyField
+                                        value={field.value}
+                                        inputRef={field.ref}
+                                        onChange={field.onChange}
+                                        onBlur={field.onBlur}
+                                        label={t('currency')}
+                                        helperText={feedback('currency')}
+                                        disabled={!!blocked}
+                                    />
+                                )}
+                            />
                             {employmentType === employmentTypes.fullTime
                                 ? input('monthlyAmount', 'monthlyAmount')
                                 : input('hourlyAmount', 'hourlyAmount')}
