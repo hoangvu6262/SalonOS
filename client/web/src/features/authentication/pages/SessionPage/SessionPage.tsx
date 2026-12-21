@@ -1,5 +1,6 @@
+import { Toast } from '@/components/Toast/Toast'
 import { lazy, Suspense } from 'react'
-import { Alert, Button, CircularProgress, Stack, Typography } from '@mui/material'
+import { Button, CircularProgress, Stack, Typography } from '@mui/material'
 import { LanguageSwitch } from '@/components/LanguageSwitch/LanguageSwitch'
 import { useLanguage } from '@/hooks/useLanguage'
 import { SalonBrand } from '@/components/SalonBrand/SalonBrand'
@@ -53,7 +54,9 @@ export function SessionPage() {
                     )}
                     {(state.status === 'unavailable' || state.status === 'logoutFailed') && (
                         <Stack spacing={2}>
-                            <Alert severity="warning">{labels[state.status]}</Alert>
+                            <Toast keepMessage severity="warning">
+                                {labels[state.status]}
+                            </Toast>
                             <Button
                                 variant="outlined"
                                 onClick={() => (state.status === 'logoutFailed' ? logout() : restore())}

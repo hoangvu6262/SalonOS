@@ -1,5 +1,6 @@
+import { Toast } from '@/components/Toast/Toast'
 import { useId } from 'react'
-import { Alert, Button, Stack } from '@mui/material'
+import { Button, Stack } from '@mui/material'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { saveCatalogEntry, type CatalogKind, type CatalogRow } from '@/api/catalogs'
@@ -106,8 +107,8 @@ export function CatalogEditor({ kind, item, reloading, reload, onClose, ...props
                 )}
                 {field('percentage')}
                 {field('note')}
-                {write.error && (
-                    <Alert
+                {write.error && !Object.keys(write.fieldErrors ?? {}).some(name => name in form.getValues()) && (
+                    <Toast
                         severity="error"
                         action={
                             write.reloadRequired && (
@@ -125,7 +126,7 @@ export function CatalogEditor({ kind, item, reloading, reload, onClose, ...props
                         }
                     >
                         {t(catalogError(write.error))}
-                    </Alert>
+                    </Toast>
                 )}
             </Stack>
         </Modal>

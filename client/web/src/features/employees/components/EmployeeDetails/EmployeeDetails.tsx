@@ -1,6 +1,7 @@
+import { Toast } from '@/components/Toast/Toast'
 import { useCallback, useEffect, useId, useState } from 'react'
-import { Alert, Button, Paper, Stack, Tab, Tabs, Typography } from '@mui/material'
-import ContentCopyRounded from '@mui/icons-material/ContentCopyRounded'
+import { Button, Paper, Stack, Tab, Tabs, Typography } from '@mui/material'
+import { InvitationToken } from '@/features/employees/components/InvitationToken/InvitationToken'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import type { FieldValues, Path, UseFormReturn } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -136,7 +137,6 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
     })
     const [terminateOpen, setTerminateOpen] = useState(false)
     const [invitationToken, setInvitationToken] = useState<string>()
-    const [copied, setCopied] = useState(false)
     useEffect(() => {
         if (!payrollCodeId) return
         const controller = new AbortController()
@@ -216,7 +216,7 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                             {employee.email} · {t('employmentStart').replace('{date}', startDate)}
                         </Typography>
                     </div>
-                    {write.error && !(serverDateError && dateError) && <Alert severity="error">{saveError()}</Alert>}
+                    {write.error && !(serverDateError && dateError) && <Toast severity="error">{saveError()}</Toast>}
                     <Tabs
                         value={tab}
                         onChange={(_, value: EmployeeTab) => {
@@ -383,7 +383,15 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                                 {t('compensation')}
                             </Typography>
                             {compensation.state.status === 'loading' && <Typography>{t('loading')}</Typography>}
-                            {compensation.state.status === 'failed' && <Alert severity="error">{t('error')}</Alert>}
+                            {compensation.state.status === 'failed' && (
+                                <Toast
+                                    event={compensation.state.error}
+                                    severity="error"
+                                    action={<Button onClick={compensation.retry}>{t('retry')}</Button>}
+                                >
+                                    {t('error')}
+                                </Toast>
+                            )}
                             {compensation.state.status === 'ready' && (
                                 <Stack spacing={1} className="employee-history">
                                     {compensationItems.length === 0 && <Typography>{t('noCompensation')}</Typography>}
@@ -566,19 +574,7 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                     actions={<Button onClick={() => setInvitationToken(undefined)}>{t('close')}</Button>}
                 >
                     <Stack spacing={2}>
-                        <Alert severity="warning">{t('invitationHelp')}</Alert>
-                        <Paper variant="outlined" className="employee-invitation-token">
-                            {invitationToken}
-                        </Paper>
-                        <Button
-                            startIcon={<ContentCopyRounded />}
-                            onClick={() => {
-                                void navigator.clipboard.writeText(invitationToken)
-                                setCopied(true)
-                            }}
-                        >
-                            {t(copied ? 'copied' : 'copy')}
-                        </Button>
+                        <InvitationToken token={invitationToken} />
                     </Stack>
                 </Modal>
             )}

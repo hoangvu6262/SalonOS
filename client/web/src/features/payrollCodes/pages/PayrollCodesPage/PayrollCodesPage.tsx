@@ -1,5 +1,6 @@
+import { Toast } from '@/components/Toast/Toast'
 import { useCallback, useState } from 'react'
-import { Alert, Button, Chip, Paper, Stack, Typography } from '@mui/material'
+import { Button, Chip, Paper, Stack, Typography } from '@mui/material'
 import AddRounded from '@mui/icons-material/AddRounded'
 import BlockRounded from '@mui/icons-material/BlockRounded'
 import EditOutlined from '@mui/icons-material/EditOutlined'
@@ -86,7 +87,7 @@ export function PayrollCodesPage(props: AdminProps) {
                 )}
             </form>
             {write.error && (
-                <Alert
+                <Toast
                     severity="error"
                     action={
                         write.reloadRequired && (
@@ -102,7 +103,7 @@ export function PayrollCodesPage(props: AdminProps) {
                     }
                 >
                     {t(payrollError(write.error))}
-                </Alert>
+                </Toast>
             )}
             {state.status === 'loading' && <AdminLoading />}
             {state.status === 'failed' && <AdminReadFailure {...props} error={state.error} retry={retry} />}

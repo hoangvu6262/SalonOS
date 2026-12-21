@@ -1,7 +1,8 @@
+import { Toast } from '@/components/Toast/Toast'
 import { useCallback, useId, useState } from 'react'
-import { Alert, Button, Chip, Paper, Stack, Typography } from '@mui/material'
+import { Button, Chip, Paper, Stack, Typography } from '@mui/material'
 import AddRounded from '@mui/icons-material/AddRounded'
-import ContentCopyRounded from '@mui/icons-material/ContentCopyRounded'
+import { InvitationToken } from '@/features/employees/components/InvitationToken/InvitationToken'
 import SearchRounded from '@mui/icons-material/SearchRounded'
 import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined'
 import { Controller, useForm } from 'react-hook-form'
@@ -175,7 +176,6 @@ function EmployeeEditor({
     const [pending, setPending] = useState(false)
     const [failed, setFailed] = useState(false)
     const [created, setCreated] = useState<CreatedEmployee>()
-    const [copied, setCopied] = useState(false)
     const form = useForm<EmployeeForm>({
         resolver: zodResolver(employeeFormSchema),
         defaultValues: {
@@ -225,22 +225,11 @@ function EmployeeEditor({
                 actions={<Button onClick={onSaved}>{t('close')}</Button>}
             >
                 <Stack spacing={2}>
-                    <Alert severity="success">
+                    <Toast severity="success">{t('employeeCreated')}</Toast>
+                    <Typography>
                         {created.employee.code} · {created.employee.fullName}
-                    </Alert>
-                    <Typography>{t('invitationHelp')}</Typography>
-                    <Paper variant="outlined" className="employee-invitation-token">
-                        {created.invitationToken}
-                    </Paper>
-                    <Button
-                        startIcon={<ContentCopyRounded />}
-                        onClick={() => {
-                            void navigator.clipboard.writeText(created.invitationToken)
-                            setCopied(true)
-                        }}
-                    >
-                        {t(copied ? 'copied' : 'copy')}
-                    </Button>
+                    </Typography>
+                    <InvitationToken token={created.invitationToken} />
                 </Stack>
             </Modal>
         )
@@ -305,7 +294,7 @@ function EmployeeEditor({
                     />
                     {input('travelAllowance', 'travelAllowance')}
                 </div>
-                {failed && <Alert severity="error">{t('createFailed')}</Alert>}
+                {failed && <Toast severity="error">{t('createFailed')}</Toast>}
             </Stack>
         </Modal>
     )

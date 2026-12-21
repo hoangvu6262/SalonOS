@@ -1,6 +1,6 @@
+import { Toast } from '@/components/Toast/Toast'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import {
-    Alert,
     Avatar,
     Button,
     Chip,
@@ -313,9 +313,13 @@ function OrganizationWorkspace({
                 </header>
                 <div className="app-shell__body" ref={scrollRegion}>
                     {Boolean(failure) && (
-                        <Alert severity="warning" action={<Button onClick={refresh}>{copy.retry}</Button>}>
+                        <Toast
+                            event={failure}
+                            severity="warning"
+                            action={<Button onClick={refresh}>{copy.retry}</Button>}
+                        >
                             {copy.error}
-                        </Alert>
+                        </Toast>
                     )}
                     {!org && !failure && <Typography role="status">{copy.loading}</Typography>}
                     {org && (
@@ -415,7 +419,7 @@ function Overview({
                     {copy.overview}
                 </Typography>
             </header>
-            {prompt && <Alert severity="info">{prompt}</Alert>}
+            {prompt && <Typography color="text.secondary">{prompt}</Typography>}
             {branchPending ? (
                 <Typography role="status">{copy.loading}</Typography>
             ) : groups.length ? (

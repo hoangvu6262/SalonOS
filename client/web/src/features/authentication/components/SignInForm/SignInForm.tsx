@@ -1,8 +1,9 @@
+import { Toast } from '@/components/Toast/Toast'
 import { useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { HttpStatusCode, isAxiosError } from 'axios'
-import { Alert, Button, IconButton, InputAdornment, Stack, Typography } from '@mui/material'
+import { Button, IconButton, InputAdornment, Stack, Typography } from '@mui/material'
 import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded'
 import LockOutlined from '@mui/icons-material/LockOutlined'
 import MailOutlineRounded from '@mui/icons-material/MailOutlineRounded'
@@ -50,9 +51,9 @@ export default function SignInForm({ labels, login, notice }: Props) {
                 <Typography color="text.secondary">{labels.intro}</Typography>
             </header>
             {(failure || notice) && (
-                <Alert severity={failure ? 'error' : 'info'}>
+                <Toast key={failure ?? notice} severity={failure ? 'error' : 'info'}>
                     {failure ? labels[failure] : notice && labels[notice]}
-                </Alert>
+                </Toast>
             )}
             <InputField
                 {...email}

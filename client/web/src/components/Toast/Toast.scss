@@ -1,0 +1,40 @@
+@use '@/assets/scss/variables' as vars;
+
+.salon-toast.MuiSnackbar-root {
+    max-width: min(27rem, calc(100vw - 2rem));
+    margin: 0;
+
+    .MuiAlert-root {
+        align-items: center;
+        width: 100%;
+        border: 1px solid vars.$color-border;
+        border-radius: vars.$radius-card;
+        background: vars.$color-surface;
+        color: vars.$color-text;
+    }
+
+    .MuiAlert-message {
+        overflow-wrap: anywhere;
+        font-weight: 500;
+    }
+
+    .MuiAlert-action {
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0 0 0 0.5rem;
+    }
+
+    @media (max-width: vars.$breakpoint-compact) {
+        inset-inline: 1rem;
+        bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+}
+
+.salon-modal:not(.MuiDialog-paperFullScreen) .salon-toast.MuiSnackbar-root {
+    top: max(1rem, env(safe-area-inset-top));
+    bottom: auto;
+}
+
+.salon-modal.MuiDialog-paperFullScreen .salon-toast.MuiSnackbar-root {
+    bottom: 5.5rem;
+}
