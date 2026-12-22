@@ -12,7 +12,7 @@ using SalonOS.Domain.Gmail;
 
 namespace SalonOS.Infrastructure.Gmail;
 
-public sealed class GmailReader(GoogleOAuthClient google, IConfiguration config, IHostEnvironment environment) : IMailReader
+public sealed class GmailReader(GoogleOAuthClient google, IConfiguration config, IHostEnvironment environment, SyncSettings? settings = null, TimeProvider? clock = null) : IMailReader
 {
     private const string SenderDomain = "salonboard.com";
     private readonly string? testSender = environment.IsDevelopment()
@@ -33,6 +33,10 @@ public sealed class GmailReader(GoogleOAuthClient google, IConfiguration config,
         Func<string, BookingCandidate, Task> record, CancellationToken ct)
     {
         var token = await google.RefreshAsync(job.Token!, ct);
+        // Renew daily, before the seven-day watch expiration.
+        if (settings?.Topic is { Length: > 0 } topic &&
+            (job.WatchExpiresAt is null || job.WatchExpiresAt <= (clock ?? TimeProvider.System).GetUtcNow().AddDays(6)))
+            job.RenewedWatchExpiresAt = await google.WatchAsync(token, topic, ct);
         var from = job.Since.ToDateTime(TimeOnly.MinValue);
         var utc = job.Zone == null ? from.Subtract(SharedBoundaryMargin) : TimeZoneInfo.ConvertTimeToUtc(from, TimeZoneInfo.FindSystemTimeZoneById(job.Zone));
         var since = new DateTimeOffset(utc, TimeSpan.Zero).ToUnixTimeSeconds();

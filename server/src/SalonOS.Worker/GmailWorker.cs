@@ -13,7 +13,7 @@ public sealed class GmailWorker(IServiceScopeFactory scopes, ILogger<GmailWorker
     {
         if (!google.Configured)
         {
-            logger.LogWarning("Gmail polling is disabled until OAuth is configured.");
+            logger.LogWarning("Gmail processing is disabled until OAuth is configured.");
             return;
         }
         while (!stoppingToken.IsCancellationRequested)

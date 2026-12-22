@@ -63,6 +63,18 @@ public sealed class GoogleOAuthClient(IConfiguration config, GmailProtection pro
         return await SendAsync(request, ct);
     }
 
+    internal async Task<DateTimeOffset> WatchAsync(string token, string topic, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, Gmail + "watch")
+        {
+            Content = System.Net.Http.Json.JsonContent.Create(new { topicName = topic, labelIds = new[] { "INBOX" }, labelFilterBehavior = "INCLUDE" })
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        var data = await SendAsync(request, ct);
+        if (!long.TryParse(Required(data, "expiration"), out var expiration)) throw new GoogleFailure(GoogleFailure.Temporary);
+        return DateTimeOffset.FromUnixTimeMilliseconds(expiration);
+    }
+
     private async Task<JsonElement> TokensAsync(Dictionary<string, string> fields, CancellationToken ct)
     {
         if (!Configured) throw new GoogleFailure(GoogleFailure.Temporary);

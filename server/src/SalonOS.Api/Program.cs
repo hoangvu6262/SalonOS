@@ -13,6 +13,8 @@ var connectionString = builder.Configuration.GetConnectionString(ApiConstants.Da
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
+builder.Services.AddSignalR();
+builder.Services.AddHostedService<SalonOS.Api.Notifications.NotificationRelay>();
 builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
     options.InvalidModelStateResponseFactory = context =>
@@ -42,6 +44,8 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseSalonSessions();
 app.MapControllers();
+app.MapHub<SalonOS.Api.Notifications.NotificationHub>(SalonOS.Api.Notifications.NotificationHub.Path,
+    options => options.CloseOnAuthenticationExpiration = true);
 app.Run();
 
 public partial class Program;

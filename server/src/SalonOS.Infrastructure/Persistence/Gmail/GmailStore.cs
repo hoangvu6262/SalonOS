@@ -70,6 +70,7 @@ public sealed class GmailStore(SalonOSDbContext db, GmailProtection protection, 
         row.Status = ConnectionState.Active;
         row.ExpiresAt = null;
         row.NextPoll = clock.GetUtcNow();
+        row.WatchExpiresAt = null;
         row.Failure = null;
         row.Attempts = 0;
         row.Version++;
@@ -78,6 +79,7 @@ public sealed class GmailStore(SalonOSDbContext db, GmailProtection protection, 
         {
             await db.SaveChangesAsync(ct);
             await StopRuns(row, ct);
+            await GmailConnectionChanges.PublishAsync(db, request.Scope, ct);
             await tx.CommitAsync(ct);
             return true;
         }
@@ -107,9 +109,11 @@ public sealed class GmailStore(SalonOSDbContext db, GmailProtection protection, 
         row.ExpiresAt = null;
         row.Version++;
         row.NextPoll = clock.GetUtcNow();
+        row.WatchExpiresAt = null;
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateConcurrencyException) { return new(false); }
         await StopRuns(row, ct);
+        await GmailConnectionChanges.PublishAsync(db, scope, ct);
         await tx.CommitAsync(ct);
         return new(true, secret);
     }
@@ -126,6 +130,7 @@ public sealed class GmailStore(SalonOSDbContext db, GmailProtection protection, 
             """, ct);
         var run = await Runs(scope.OrganizationId, id).Where(r => r.Status == RunState.Queued || r.Status == RunState.Running)
             .Select(r => (Guid?)r.Id).SingleOrDefaultAsync(ct);
+        await GmailConnectionChanges.PublishAsync(db, scope, ct);
         await tx.CommitAsync(ct);
         return run;
     }

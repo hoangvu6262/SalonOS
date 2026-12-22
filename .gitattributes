@@ -1,1 +1,4 @@
 * text=auto eol=lf
+
+# Preserve bytes of the already-applied SOS-205 migration for checksum verification.
+database/migrations/202612221000_gmail_push_and_notifications.sql -text !eol

@@ -7,14 +7,19 @@ import { useLanguage } from '@/hooks/useLanguage'
 import { gmailMessages } from '@/locales/gmail'
 import { AdminLoading, AdminReadFailure } from '@/features/administration/components/AdminState/AdminState'
 import type { AdminProps } from '@/features/administration/types/AdminProps'
-export function SyncHistory({ row, close, ...props }: AdminProps & { row: Inbox; close: () => void }) {
+export function SyncHistory({
+    row,
+    close,
+    revision,
+    ...props
+}: AdminProps & { row: Inbox; close: () => void; revision: number }) {
     const { language } = useLanguage()
     const t = gmailMessages[language]
     const load = useCallback(
         (signal: AbortSignal) => readRuns(props.organizationId, row, signal),
         [row, props.organizationId]
     )
-    const { state, retry } = useScopedRead(row.id, load)
+    const { state, retry } = useScopedRead(row.id, load, undefined, revision)
     return (
         <Modal
             open

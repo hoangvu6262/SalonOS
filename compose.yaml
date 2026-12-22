@@ -36,7 +36,11 @@ services:
       Gmail__ClientId: ${GMAIL_CLIENT_ID:-}
       Gmail__ClientSecret: ${GMAIL_CLIENT_SECRET:-}
       Gmail__RedirectUri: ${GMAIL_REDIRECT_URI:-http://localhost:3000/api/v1/gmail/oauth/callback}
-      Gmail__PollSeconds: ${GMAIL_POLL_SECONDS:-60}
+      Gmail__ReconcileSeconds: ${GMAIL_RECONCILE_SECONDS:-21600}
+      Gmail__Topic: ${GMAIL_TOPIC:-}
+      Gmail__PushAudience: ${GMAIL_PUSH_AUDIENCE:-}
+      Gmail__PushServiceAccount: ${GMAIL_PUSH_SERVICE_ACCOUNT:-}
+      Gmail__PushSubscription: ${GMAIL_PUSH_SUBSCRIPTION:-}
       Gmail__KeyDirectory: /keys
     volumes:
       - gmail_keys:/keys

@@ -16,6 +16,7 @@ public sealed class GmailReaderTests
     private sealed class Transport : HttpMessageHandler
     {
         public bool Forward;
+        public int Watches;
         public int Bodies;
         public string? Search;
         public bool UsedHistory;
@@ -25,6 +26,7 @@ public sealed class GmailReaderTests
             var query = QueryHelpers.ParseQuery(uri.Query);
             var path = uri.Segments.Last();
             if (path == "messages") Search = query["q"];
+            if (path == "watch") Watches++;
             if (path == "history")
             {
                 UsedHistory = true;
@@ -35,6 +37,7 @@ public sealed class GmailReaderTests
             object data = path switch
             {
                 "token" => new { access_token = "simulated" },
+                "watch" => new { expiration = DateTimeOffset.UtcNow.AddDays(7).ToUnixTimeMilliseconds().ToString(), historyId = "100" },
                 "profile" => new { historyId = "new" },
                 "messages" when !query.ContainsKey("pageToken") => new { messages = new[] { new { id = "skip" } }, nextPageToken = "second" },
                 "messages" => new { messages = new[] { new { id = "booking" } } },
@@ -50,6 +53,29 @@ public sealed class GmailReaderTests
             };
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(data) });
         }
+    }
+
+    [Fact]
+    public async Task WatchIsRegisteredAndUnexpiredWatchIsReused()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Gmail:ClientId"] = "sample", ["Gmail:ClientSecret"] = "sample", ["Gmail:RedirectUri"] = "https://example.org/"
+        }).Build();
+        var transport = new Transport();
+        using var client = new HttpClient(transport);
+        var google = new GoogleOAuthClient(config, new GmailProtection(new EphemeralDataProtectionProvider()), TimeProvider.System, client);
+        var reader = new GmailReader(google, config,
+            new Microsoft.Extensions.Hosting.Internal.HostingEnvironment { EnvironmentName = "Production" },
+            new SalonOS.Application.Gmail.SyncSettings(Topic: "projects/sample/topics/gmail"));
+        var job = new SyncJob(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 1, "sample",
+            new DateOnly(2026, 1, 1), "Asia/Tokyo", null);
+        await reader.ReadAsync(job, _ => Task.FromResult(false), (_, _) => Task.CompletedTask, default);
+        Assert.Equal(1, transport.Watches);
+        Assert.NotNull(job.RenewedWatchExpiresAt);
+        await reader.ReadAsync(job with { WatchExpiresAt = job.RenewedWatchExpiresAt },
+            _ => Task.FromResult(false), (_, _) => Task.CompletedTask, default);
+        Assert.Equal(1, transport.Watches);
     }
 
     [Theory]

@@ -81,3 +81,51 @@ test('returns to authorized branch after OAuth and surfaces cancellation', async
     await page.goto('/#gmail')
     await expect(page.getByText('Google authorization was not completed. Try connecting again.')).toBeVisible()
 })
+
+test('gmail list refreshes on SignalR changes without periodic requests', async ({ page }) => {
+    await workspace(page, [grant], ['gmail'])
+    let reads = 0
+    let status = 'Active'
+    let sendChanged: (() => void) | undefined
+    await page.route('**/hubs/notifications/negotiate**', route =>
+        route.fulfill({
+            json: {
+                negotiateVersion: 1,
+                connectionId: 'test',
+                connectionToken: 'test',
+                availableTransports: [{ transport: 'WebSockets', transferFormats: ['Text', 'Binary'] }],
+            },
+        })
+    )
+    await page.routeWebSocket('**/hubs/notifications?**', socket => {
+        socket.onMessage(message => {
+            if (typeof message !== 'string') return
+            for (const frame of message.split('\x1e').filter(Boolean)) {
+                const payload = JSON.parse(frame)
+                if (payload.protocol === 'json') socket.send('{}\x1e')
+                if (payload.target === 'SubscribeGmail') {
+                    expect(payload.arguments).toEqual(['salon', null])
+                    socket.send(JSON.stringify({ type: 3, invocationId: payload.invocationId }) + '\x1e')
+                    sendChanged = () => socket.send('{"type":1,"target":"GmailConnectionsChanged","arguments":[]}\x1e')
+                }
+            }
+        })
+    })
+    await page.route(root, r => {
+        reads++
+        return ok(r, [{ ...inbox, status }])
+    })
+    await page.clock.install()
+    await page.goto('/#gmail')
+    await expect.poll(() => !!sendChanged).toBe(true)
+    await expect(page.getByText('Active', { exact: true })).toBeVisible()
+    await expect.poll(() => reads).toBeGreaterThanOrEqual(2)
+    const initialReads = reads
+    await page.clock.fastForward(16000)
+    await page.waitForTimeout(100)
+    expect(reads).toBe(initialReads)
+    status = 'Disabled'
+    sendChanged?.()
+    await expect(page.getByText('Disabled', { exact: true })).toBeVisible()
+    expect(reads).toBe(initialReads + 1)
+})

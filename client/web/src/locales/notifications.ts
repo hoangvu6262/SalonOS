@@ -1,0 +1,28 @@
+export const notificationMessages = {
+    en: {
+        title: 'Notifications',
+        unread: 'Unread',
+        markAll: 'Mark all as read',
+        empty: 'No notifications',
+        loading: 'Loading notifications…',
+        error: 'Could not load notifications.',
+        readError: 'Could not mark the notification as read.',
+        retry: 'Retry',
+        booking_candidate: 'New booking email processed',
+        booking_review: 'Booking email requires review',
+        other: 'New notification',
+    },
+    vi: {
+        title: 'Thông báo',
+        unread: 'Chưa đọc',
+        markAll: 'Đánh dấu tất cả đã đọc',
+        empty: 'Chưa có thông báo',
+        loading: 'Đang tải thông báo…',
+        error: 'Không thể tải thông báo.',
+        readError: 'Không thể đánh dấu thông báo đã đọc.',
+        retry: 'Thử lại',
+        booking_candidate: 'Đã xử lý email đặt lịch mới',
+        booking_review: 'Email đặt lịch cần kiểm tra',
+        other: 'Thông báo mới',
+    },
+} as const

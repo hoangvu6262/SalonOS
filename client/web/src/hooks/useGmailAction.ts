@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from 'react'
 import { isAxiosError } from 'axios'
 import { rememberGmailScope, clearGmailReturn, resultKey, type Action } from '@/api/gmail'
 type Notice = 'connected' | 'saved' | 'queued' | 'revocation' | 'failedConsent' | 'error' | 'configuration'
-const refreshMs = 15000
 export function useGmailAction(retry: () => void, org: string, branch: string | null) {
     const [busy, setBusy] = useState(false)
     const [notice, setNotice] = useState<Notice | undefined>(() => {
@@ -14,9 +13,7 @@ export function useGmailAction(retry: () => void, org: string, branch: string | 
         clearGmailReturn()
         const lifetime = new AbortController()
         active.current = lifetime
-        const timer = setInterval(retry, refreshMs)
         return () => {
-            clearInterval(timer)
             lifetime.abort()
         }
     }, [retry])

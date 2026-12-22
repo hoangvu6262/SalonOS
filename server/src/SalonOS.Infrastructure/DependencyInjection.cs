@@ -56,9 +56,17 @@ public static class DependencyInjection
         services.AddSingleton<GoogleOAuthClient>();
         services.AddSingleton<IGoogleAuthorization>(sp => sp.GetRequiredService<GoogleOAuthClient>());
         services.AddSingleton(sp => new SyncSettings(Math.Max(1,
-            sp.GetRequiredService<IConfiguration>().GetValue("Gmail:PollSeconds", new SyncSettings().PollSeconds))));
+            sp.GetRequiredService<IConfiguration>().GetValue("Gmail:ReconcileSeconds", new SyncSettings().ReconcileSeconds)),
+            sp.GetRequiredService<IConfiguration>()["Gmail:Topic"]));
         services.AddScoped<ProcessInboxHandler>();
+        services.AddSingleton<SalonOS.Application.Notifications.INotificationChangeFeed>(new Persistence.Notifications.PostgresNotificationChangeFeed(connectionString));
+        services.AddScoped<SalonOS.Application.Notifications.NotificationAccess>();
+        services.AddScoped<SalonOS.Application.Notifications.INotificationStore, Persistence.Notifications.NotificationStore>();
+        services.AddScoped<SalonOS.Application.Notifications.ListNotifications.ListNotificationsHandler>();
+        services.AddScoped<SalonOS.Application.Notifications.MarkRead.MarkReadHandler>();
         services.AddScoped<ISyncQueue, SyncQueue>();
+        services.AddScoped<SalonOS.Application.Gmail.ReceivePush.IGmailPushQueue, GmailPushQueue>();
+        services.AddScoped<SalonOS.Application.Gmail.ReceivePush.ReceivePushHandler>();
         services.AddScoped<IMailReader, GmailReader>();
         services.AddScoped<IGmailStore, GmailStore>();
         services.AddScoped<ICustomerStore, CustomerStore>();

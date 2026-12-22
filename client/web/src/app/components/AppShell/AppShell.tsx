@@ -1,3 +1,4 @@
+import { NotificationBell } from '@/app/components/NotificationBell/NotificationBell'
 import { Toast } from '@/components/Toast/Toast'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import {
@@ -326,7 +327,17 @@ function OrganizationWorkspace({
                             </>
                         )}
                     </div>
-                    {identity}
+                    <div className="app-shell__account">
+                        {can(branchId ? branchAccess : org, grants.notifications) && (
+                            <NotificationBell
+                                key={branchKey}
+                                organizationId={orgId}
+                                branchId={branchId || null}
+                                canOpenGmail={permitted(routes.gmail, org, branchAccess) === routes.gmail}
+                            />
+                        )}
+                        {identity}
+                    </div>
                 </header>
                 <div className="app-shell__body" ref={scrollRegion}>
                     {Boolean(failure) && (

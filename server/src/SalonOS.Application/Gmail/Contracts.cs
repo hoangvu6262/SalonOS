@@ -9,10 +9,11 @@ public sealed record Challenge(Guid AccountId, string SessionHash, InboxScope Sc
     Guid Nonce, DateTimeOffset ExpiresAt, string Verifier);
 public sealed record Grant(string Email, string RefreshToken, DateTimeOffset? ExpiresAt);
 public sealed record TransitionResult(bool Applied, string? RefreshToken = null);
-public sealed record SyncSettings(int PollSeconds = 60)
+public sealed record SyncSettings(int ReconcileSeconds = 21600, string? Topic = null)
 {
     public static readonly TimeSpan ConsentLifetime = TimeSpan.FromMinutes(10);
     public static readonly TimeSpan LeaseDuration = TimeSpan.FromMinutes(5);
+    public static readonly TimeSpan RetryDelay = TimeSpan.FromMinutes(1);
     public static readonly TimeSpan QueueCheck = TimeSpan.FromSeconds(5);
 }
 

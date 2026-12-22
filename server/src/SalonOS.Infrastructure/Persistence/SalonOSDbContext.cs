@@ -29,6 +29,8 @@ public sealed class SalonOSDbContext(DbContextOptions<SalonOSDbContext> options)
 
     public DbSet<PayrollCodeEntity> PayrollCodes => Set<PayrollCodeEntity>();
     public DbSet<PaymentMethodEntity> PaymentMethods => Set<PaymentMethodEntity>();
+    public DbSet<Entities.Notifications.NotificationEntity> Notifications => Set<Entities.Notifications.NotificationEntity>();
+    public DbSet<Entities.Notifications.NotificationRecipientEntity> NotificationRecipients => Set<Entities.Notifications.NotificationRecipientEntity>();
     public DbSet<GmailConnection> GmailConnections => Set<GmailConnection>();
     public DbSet<GmailCredential> GmailCredentials => Set<GmailCredential>();
     public DbSet<GmailRun> GmailRuns => Set<GmailRun>();

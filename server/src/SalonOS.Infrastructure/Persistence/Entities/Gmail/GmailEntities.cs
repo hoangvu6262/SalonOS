@@ -21,6 +21,8 @@ public sealed class GmailConnection
     [Column("last_success")] public DateTimeOffset? LastSuccess { get; set; }
     [Column("failure")] public string? Failure { get; set; }
     [Column("attempts")] public int Attempts { get; set; }
+    [Column("watch_expires_at")] public DateTimeOffset? WatchExpiresAt { get; set; }
+    [Column("push_history_id")] public decimal? PushHistoryId { get; set; }
     [Column("next_poll")] public DateTimeOffset NextPoll { get; set; }
 }
 

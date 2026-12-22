@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useReducer } from 'react'
 import { useGmailAction } from '@/hooks/useGmailAction'
 import { Button, Chip, Menu, MenuItem, Stack, Typography, Paper } from '@mui/material'
 import MoreVert from '@mui/icons-material/MoreVert'
@@ -23,6 +23,7 @@ import { filters } from '@/features/gmail/schemas/connection'
 import { gmailMessages } from '@/locales/gmail'
 import { useLanguage } from '@/hooks/useLanguage'
 import { useScopedRead } from '@/hooks/useScopedRead'
+import { useNotificationRefresh } from '@/hooks/useNotificationRefresh'
 import '@/assets/scss/Directory.scss'
 import '@/assets/scss/Administration.scss'
 
@@ -34,7 +35,9 @@ export function GmailPage({ branches, branchId, ...props }: Props) {
     const shared = can(props.organizationAccess, grants.gmail)
     const scope = shared ? null : branchId
     const load = useCallback((signal: AbortSignal) => readInboxes(org, scope, signal), [org, scope])
-    const { state, retry } = useScopedRead(JSON.stringify([org, scope]), load)
+    const [revision, refresh] = useReducer((value: number) => value + 1, 0)
+    const { state, retry } = useScopedRead(JSON.stringify([org, scope]), load, undefined, revision)
+    useNotificationRefresh(refresh, org, scope)
     const [adding, setAdding] = useState(false)
     const [history, setHistory] = useState<Inbox>()
     const [disconnect, setDisconnect] = useState<Inbox>()
@@ -219,7 +222,9 @@ export function GmailPage({ branches, branchId, ...props }: Props) {
                     start={(id, date) => void run(signal => authorize(org, id, date, signal), 'authorize')}
                 />
             )}
-            {history && <SyncHistory {...props} row={history} close={() => setHistory(undefined)} />}
+            {history && (
+                <SyncHistory {...props} row={history} revision={revision} close={() => setHistory(undefined)} />
+            )}
             {disconnect && (
                 <ConfirmationDialog
                     open

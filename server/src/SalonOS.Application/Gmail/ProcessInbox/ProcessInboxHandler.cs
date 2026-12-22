@@ -3,7 +3,10 @@ using SalonOS.Domain.Gmail;
 namespace SalonOS.Application.Gmail.ProcessInbox;
 
 public sealed record SyncJob(Guid Org, Guid Inbox, Guid Run, Guid Lease, long Version, string? Token,
-    DateOnly Since, string? Zone, string? Checkpoint);
+    DateOnly Since, string? Zone, string? Checkpoint, DateTimeOffset? WatchExpiresAt = null)
+{
+    public DateTimeOffset? RenewedWatchExpiresAt { get; set; }
+}
 
 public interface IMailReader
 {

@@ -165,6 +165,7 @@ internal sealed class AuthorizationScenario : IAsyncDisposable
         await db.Set<SalonOS.Infrastructure.Persistence.Entities.Customers.CustomerEmployeeEntity>()
             .Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.Customers.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.Notifications.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.GmailConnections.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.EmployeeInvitations.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.EmployeeCompensationAssignments.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
