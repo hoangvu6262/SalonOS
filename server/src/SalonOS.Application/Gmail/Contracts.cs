@@ -45,3 +45,8 @@ public sealed class GoogleFailure(string reason, TimeSpan? retryAfter = null) : 
     public const string RevokeFailed = "revoke_failed";
     public TimeSpan? RetryAfter => retryAfter;
 }
+
+public interface IGmailHistoryQueue
+{
+    Task SignalAsync(string email, decimal historyId, CancellationToken ct);
+}

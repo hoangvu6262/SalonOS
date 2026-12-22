@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SalonOS.Application.Gmail;
 using SalonOS.Application.Gmail.ProcessInbox;
-using SalonOS.Application.Gmail.ReceivePush;
 using SalonOS.Application.Notifications;
 using SalonOS.Application.Notifications.ListNotifications;
 using SalonOS.Application.Notifications.MarkRead;
@@ -17,16 +16,16 @@ using Xunit;
 namespace SalonOS.Infrastructure.Tests.Gmail;
 
 [Collection("Gmail queue")]
-public sealed class GmailPushTests
+public sealed class GmailHistoryTests
 {
     [PostgresFact]
-    public async Task PushDuringRunIsDurableAndRepeatedHistoryIsIgnored()
+    public async Task SignalDuringRunIsDurableAndRepeatedHistoryIsIgnored()
     {
         await using var s = await AuthorizationScenario.CreateAsync();
         await using var scope = s.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SalonOSDbContext>();
         var queue = scope.ServiceProvider.GetRequiredService<ISyncQueue>();
-        var push = scope.ServiceProvider.GetRequiredService<IGmailPushQueue>();
+        var history = scope.ServiceProvider.GetRequiredService<IGmailHistoryQueue>();
         var id = Guid.NewGuid();
         const string email = "push@example.org";
         db.GmailConnections.Add(new GmailConnection
@@ -36,27 +35,27 @@ public sealed class GmailPushTests
         });
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
-        await push.SignalAsync(email, 101, default);
+        await history.SignalAsync(email, 101, default);
         var first = await queue.ClaimAsync(default);
         Assert.NotNull(first);
-        await push.SignalAsync(email, 102, default);
+        await history.SignalAsync(email, 102, default);
         await queue.FinishAsync(first, "101", null, default);
         db.ChangeTracker.Clear();
         var second = await queue.ClaimAsync(default);
         Assert.NotNull(second);
         await queue.FinishAsync(second, "102", null, default);
         db.ChangeTracker.Clear();
-        await push.SignalAsync(email, 102, default);
-        await push.SignalAsync(email, 101, default);
+        await history.SignalAsync(email, 102, default);
+        await history.SignalAsync(email, 101, default);
         Assert.Null(await queue.ClaimAsync(default));
         var row = await db.GmailConnections.AsNoTracking().SingleAsync(c => c.Id == id);
         Assert.Null(row.PushHistoryId);
         Assert.Equal("102", row.Checkpoint);
-        await push.SignalAsync(email, 103, default);
+        await history.SignalAsync(email, 103, default);
         var failed = await queue.ClaimAsync(default);
         Assert.NotNull(failed);
         await queue.FinishAsync(failed, null, new GoogleFailure(GoogleFailure.Temporary), default);
-        await push.SignalAsync(email, 104, default);
+        await history.SignalAsync(email, 104, default);
         Assert.Null(await queue.ClaimAsync(default));
     }
 

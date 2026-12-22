@@ -51,8 +51,7 @@ internal static class SessionExtensions
             // A cross-origin form cannot set this header. Keep the API same-origin without permissive CORS.
             if (!HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method) &&
                 !HttpMethods.IsOptions(request.Method) &&
-                request.Headers[SessionAuthentication.RequestHeader] != SessionAuthentication.RequestMarker &&
-                !string.Equals(request.Path.Value, "/" + Controllers.V1.GmailPushController.Path, StringComparison.OrdinalIgnoreCase))
+                request.Headers[SessionAuthentication.RequestHeader] != SessionAuthentication.RequestMarker)
             {
                 await ApiErrorWriter.WriteAsync(context, StatusCodes.Status403Forbidden,
                     "request.marker_required", "The request marker is required.", null,

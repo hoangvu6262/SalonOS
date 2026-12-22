@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using SalonOS.Application.Gmail.ReceivePush;
+using SalonOS.Application.Gmail;
 using SalonOS.Domain.Authorization;
 
 namespace SalonOS.Infrastructure.Persistence.Gmail;
 
-public sealed class GmailPushQueue(SalonOSDbContext db, TimeProvider clock) : IGmailPushQueue
+public sealed class GmailHistoryQueue(SalonOSDbContext db, TimeProvider clock) : IGmailHistoryQueue
 {
     public async Task SignalAsync(string email, decimal historyId, CancellationToken ct)
     {

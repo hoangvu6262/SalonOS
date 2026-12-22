@@ -48,22 +48,44 @@ Development also accepts inline forwards from that exact test sender with a subj
 
 Replaying a Gmail message ID skips it. After a booking is parsed, a different message with the same reference in that inbox goes to review so changes are retained. Other inboxes are evaluated independently.
 
-### Google Pub/Sub push configuration
+### Google Pub/Sub StreamingPull
 
-Use a Google Cloud project containing the Gmail OAuth client. Enable Gmail API and Cloud Pub/Sub. Create one topic in that project and grant the Gmail system service account `gmail-api-push@system.gserviceaccount.com` Pub/Sub Publisher on the topic. Create one authenticated push subscription with a dedicated service account, using the public HTTPS endpoint `/api/v1/gmail/push`. Configure the Pub/Sub service agent to mint OIDC tokens for that account. Specify an audience matching the endpoint. See [Gmail push](https://developers.google.com/workspace/gmail/api/guides/push) and [Pub/Sub push authentication](https://cloud.google.com/pubsub/docs/authenticate-push-subscriptions).
+Gmail Watch publishes mailbox changes to the topic. The always-on Worker consumes the subscription through [StreamingPull](https://cloud.google.com/pubsub/docs/pull). No incoming webhook or tunnel is required. The Gmail OAuth callback remains necessary for mailbox consent.
 
-Set the following private deployment configuration for API and Worker.
+1. Enable Gmail and Pub/Sub APIs in the OAuth client's Google Cloud project. Keep the existing topic and grant `gmail-api-push@system.gserviceaccount.com` Pub/Sub Publisher on that topic. Keep other publishers restricted.
+2. Create a **Pull** subscription on this topic. Use one subscription per independent environment or developer database. Replicas sharing a database should share the subscription. Grant the Worker's identity `roles/pubsub.subscriber` on that subscription.
+3. Set `GMAIL_TOPIC=projects/PROJECT/topics/TOPIC` and `GMAIL_PULL_SUBSCRIPTION=projects/PROJECT/subscriptions/SUBSCRIPTION`. Native Worker configuration uses `Gmail__Topic` and `Gmail__PullSubscription`. Empty subscription disables the listener. Manual sync and six-hour recovery remain available.
+4. Use [Application Default Credentials](https://cloud.google.com/docs/authentication/set-up-adc-local-dev-environment). For production attach a workload identity with subscription access. Never use the OAuth web client JSON as a Worker credential.
 
-| Compose variable | Value |
-| --- | --- |
-| `GMAIL_TOPIC` | `projects/PROJECT/topics/TOPIC` |
-| `GMAIL_PUSH_SUBSCRIPTION` | `projects/PROJECT/subscriptions/SUBSCRIPTION` |
-| `GMAIL_PUSH_AUDIENCE` | Exact configured OIDC audience, typically the public webhook URL |
-| `GMAIL_PUSH_SERVICE_ACCOUNT` | Dedicated push identity email |
-| `GMAIL_RECONCILE_SECONDS` | 21600 by default |
+#### Local Docker on macOS and Windows
 
-For native processes use the matching .NET keys `Gmail__Topic`, `Gmail__PushSubscription`, `Gmail__PushAudience`, `Gmail__PushServiceAccount` and `Gmail__ReconcileSeconds`. The push endpoint validates Google-signed identity, audience, service account and subscription. It records a durable history hint before acknowledging. The worker renews watches daily, preserves the completed history checkpoint and performs six-hour recovery scans. A missing topic permits initial/manual and recovery scans. For local push testing use an authorized public HTTPS tunnel or a deployed test API. Localhost by itself cannot receive Google push callbacks. Do not expose an unauthenticated callback or log tokens or payloads.
+Use Docker Desktop with Linux containers. Run Google Cloud CLI and Python in the same environment as Compose. For native Windows use PowerShell. Authenticate once on each computer with `gcloud auth application-default login`. The optional subscription creation command also requires `gcloud auth login` and permission to list and create subscriptions and attach them to the topic. The script does not grant IAM roles.
+
+On a fresh checkout, supply the full development topic. Replace PROJECT and TOPIC in the commands below. Omit `--create-subscription` when the subscription is already provisioned. Without that flag setup only changes local files.
+
+```powershell
+python scripts/setup-local.py --topic projects/PROJECT/topics/TOPIC --create-subscription
+```
+
+```bash
+python3 scripts/setup-local.py --topic projects/PROJECT/topics/TOPIC --create-subscription
+```
+
+Setup reads the topic from `.env` on subsequent runs. It uses TOPIC-local on macOS and TOPIC-windows on Windows. Set a unique custom `GMAIL_PULL_SUBSCRIPTION` for additional independent databases. Setup detects the ADC file in the standard gcloud directory under the home directory on macOS and under APPDATA on Windows. Compose file lists use a colon on macOS and a semicolon on native Windows. If ADC is missing, authenticate and rerun setup. Custom Compose file lists need to include the overlay manually.
+
+Supply Gmail OAuth settings separately on a new machine. Keep local database passwords, ADC files and key rings private. For a fresh stack run `docker compose up -d --build` and connect the mailbox in SalonOS. For an existing stack use the Worker commands below.
+
+The [local overlay](../../../compose.gmail-local.yaml) mounts the file read-only in the Worker alone. Ensure its container user can read it. Keep this overlay out of production. Run from the repository root.
+
+```sh
+docker compose up -d --build --no-deps worker
+docker compose logs -f worker
+```
+
+Check for listener startup and subsequent errors. A startup log alone does not confirm IAM access. Send a fresh test booking to an active inbox and verify an automatic run and the scoped notification without clicking Sync now. If Watch has never been registered, run one manual sync first. Remove the obsolete cloud push subscription only after verifying delivery and checking other consumers.
+
+The Worker acknowledges valid deliveries after the scoped database update. A failed write requests redelivery. Malformed messages are discarded with a warning. A stale history ID or inactive connection requires no work. The Worker preserves checkpoints, renews watches daily and reconciles every `GMAIL_RECONCILE_SECONDS` (default 21600). Monitor subscription backlog and Worker warnings when troubleshooting.
 
 Disable stops local processing and renewal immediately. A remote watch may remain registered until expiration, because a mailbox can be connected to multiple organizations. In the meantime pushes for inactive connections are ignored. Enable/reconnect registers a new watch and resumes the checkpoint. Disconnect retains history and revokes the grant as before. The six-hour interval is independent of the five-second database queue check.
 
-Apply `202612221000_gmail_push_and_notifications.sql` through the migration runner before starting the updated services. The API listens for committed PostgreSQL recipient changes and sends SignalR invalidation hints. The browser reloads notification data through the current authenticated scope. The Gmail Connections workspace subscribes to authorized organization/branch invalidation hints and reloads the list and open history after connection or sync state changes. The bell shows the latest 50 notices and the total unread count for that scope. Parsed and review candidates produce localized notices for accounts with notifications.read at the actual connection scope. Reading a notice updates only that account. No email is sent by this feature. Live Google push verification requires configured Google Cloud resources.
+Apply `202612221000_gmail_push_and_notifications.sql` through the migration runner before starting the updated services. The API listens for committed PostgreSQL recipient changes and sends SignalR invalidation hints. The browser reloads notification data through the current authenticated scope. The Gmail Connections workspace subscribes to authorized organization/branch invalidation hints and reloads the list and open history after connection or sync state changes. The bell shows the latest 50 notices and the total unread count for that scope. Parsed and review candidates produce localized notices for accounts with notifications.read at the actual connection scope. Reading a notice updates only that account. No email is sent by this feature. Live StreamingPull verification requires configured Google Cloud resources.

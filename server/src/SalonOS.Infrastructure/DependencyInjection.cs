@@ -65,8 +65,7 @@ public static class DependencyInjection
         services.AddScoped<SalonOS.Application.Notifications.ListNotifications.ListNotificationsHandler>();
         services.AddScoped<SalonOS.Application.Notifications.MarkRead.MarkReadHandler>();
         services.AddScoped<ISyncQueue, SyncQueue>();
-        services.AddScoped<SalonOS.Application.Gmail.ReceivePush.IGmailPushQueue, GmailPushQueue>();
-        services.AddScoped<SalonOS.Application.Gmail.ReceivePush.ReceivePushHandler>();
+        services.AddScoped<IGmailHistoryQueue, GmailHistoryQueue>();
         services.AddScoped<IMailReader, GmailReader>();
         services.AddScoped<IGmailStore, GmailStore>();
         services.AddScoped<ICustomerStore, CustomerStore>();

@@ -11,6 +11,8 @@ python3 scripts/setup-local.py
 docker compose up --build
 ```
 
+On Windows PowerShell use `python scripts/setup-local.py`. For optional Gmail StreamingPull, follow the [per-machine setup](docs/tech/integrations/gmail-integration.md#local-docker-on-macos-and-windows).
+
 Open the web app at http://localhost:3000. Check API liveness at http://localhost:5023/health/live and readiness at http://localhost:5023/health/ready. Local PostgreSQL runs at localhost:55432 with the database `salonos` and application account `salonos_app`. The generated local `.env` file contains the password. Never commit it.
 
 Compose starts PostgreSQL → SQL migrator → API → web. Liveness checks only the API. Readiness also checks database connectivity. The web app opens on the English/Vietnamese sign-in screen. [Provision an organization](server/README.md#provision-an-organization) and [set the account password](server/README.md#set-an-account-password) before signing in. The connection check remains available at [/status](http://localhost:3000/status).
