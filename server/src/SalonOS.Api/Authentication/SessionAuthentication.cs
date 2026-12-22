@@ -31,7 +31,7 @@ internal sealed class SessionAuthentication(IOptionsMonitor<AuthenticationScheme
         Context.Features.Set(session);
         var identity = new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, session.AccountId.ToString())], Scheme.Name);
-        return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name));
+        return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), new AuthenticationProperties { ExpiresUtc = session.ExpiresAt }, Scheme.Name));
     }
 
     protected override Task HandleChallengeAsync(AuthenticationProperties properties) =>

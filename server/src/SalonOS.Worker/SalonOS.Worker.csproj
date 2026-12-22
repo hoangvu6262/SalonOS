@@ -2,6 +2,7 @@
   <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Google.Cloud.PubSub.V1" Version="3.40.0" />
     <ProjectReference Include="../SalonOS.Application/SalonOS.Application.csproj" />
     <ProjectReference Include="../SalonOS.Infrastructure/SalonOS.Infrastructure.csproj" />
   </ItemGroup>

@@ -1,0 +1,11 @@
+services:
+  worker:
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/gmail-adc.json
+    volumes:
+      - type: bind
+        source: ${GMAIL_ADC_FILE:?Set GMAIL_ADC_FILE to an absolute path outside the repository}
+        target: /run/secrets/gmail-adc.json
+        read_only: true
+        bind:
+          create_host_path: false

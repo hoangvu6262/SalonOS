@@ -59,6 +59,15 @@ internal static class SessionExtensions
                 return;
             }
 
+            if (request.Path.StartsWithSegments(SalonOS.Api.Notifications.NotificationHub.Path) &&
+                request.Headers.TryGetValue("Origin", out var origin) &&
+                (!Uri.TryCreate(origin.ToString(), UriKind.Absolute, out var originUri) ||
+                 !string.Equals(originUri.Authority, request.Host.Value, StringComparison.OrdinalIgnoreCase)))
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return;
+            }
+
             await next();
         });
         app.UseAuthentication();

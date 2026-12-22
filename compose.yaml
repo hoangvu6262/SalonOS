@@ -30,11 +30,33 @@ services:
     build:
       context: .
       dockerfile: docker/api.Dockerfile
-    environment:
+    environment: &gmail_environment
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__SalonOS: Host=postgres;Database=salonos;Username=salonos_app;Password=${SALONOS_APP_PASSWORD}
+      Gmail__ClientId: ${GMAIL_CLIENT_ID:-}
+      Gmail__ClientSecret: ${GMAIL_CLIENT_SECRET:-}
+      Gmail__RedirectUri: ${GMAIL_REDIRECT_URI:-http://localhost:3000/api/v1/gmail/oauth/callback}
+      Gmail__ReconcileSeconds: ${GMAIL_RECONCILE_SECONDS:-21600}
+      Gmail__Topic: ${GMAIL_TOPIC:-}
+      Gmail__KeyDirectory: /keys
+    volumes:
+      - gmail_keys:/keys
     ports:
       - "127.0.0.1:${SALONOS_API_PORT:-5023}:8080"
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+  worker:
+    build:
+      context: .
+      dockerfile: docker/worker.Dockerfile
+    environment:
+      <<: *gmail_environment
+      DOTNET_ENVIRONMENT: ${GMAIL_WORKER_ENVIRONMENT:-Production}
+      Gmail__PullSubscription: ${GMAIL_PULL_SUBSCRIPTION:-}
+      Gmail__TestSender: ${GMAIL_TEST_SENDER:-}
+    volumes:
+      - gmail_keys:/keys
     depends_on:
       migrator:
         condition: service_completed_successfully
@@ -49,3 +71,4 @@ services:
         condition: service_started
 volumes:
   postgres_data:
+  gmail_keys:

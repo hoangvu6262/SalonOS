@@ -60,13 +60,18 @@ internal sealed class AuthorizationScenario : IAsyncDisposable
         return client;
     }
 
-    public static async Task<AuthorizationScenario> CreateAsync()
+    internal IServiceProvider Services => factory.Services;
+
+    public static async Task<AuthorizationScenario> CreateAsync(Action<IServiceCollection>? configure = null)
     {
         var connection = PostgresFactAttribute.ConnectionString!;
         var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.UseSetting("ConnectionStrings:SalonOS", connection)
                 .ConfigureServices(services =>
-                    services.AddDataProtection().UseEphemeralDataProtectionProvider()));
+                {
+                    services.AddDataProtection().UseEphemeralDataProtectionProvider();
+                    configure?.Invoke(services);
+                }));
         await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SalonOSDbContext>();
         var provision = ActivatorUtilities.CreateInstance<ProvisionOrganizationHandler>(scope.ServiceProvider);
@@ -160,6 +165,8 @@ internal sealed class AuthorizationScenario : IAsyncDisposable
         await db.Set<SalonOS.Infrastructure.Persistence.Entities.Customers.CustomerEmployeeEntity>()
             .Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.Customers.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.Notifications.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.GmailConnections.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.EmployeeInvitations.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.EmployeeCompensationAssignments.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.EmployeeBranchAssignments.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();

@@ -1,3 +1,10 @@
+using SalonOS.Application.Gmail.Authorize;
+using SalonOS.Application.Gmail.CompleteAuthorization;
+using SalonOS.Application.Gmail.ListConnections;
+using SalonOS.Application.Gmail.ListRuns;
+using SalonOS.Application.Gmail.ChangeConnection;
+using SalonOS.Application.Gmail.QueueSync;
+using SalonOS.Application.Gmail;
 using SalonOS.Application.Customers;
 using SalonOS.Application.Customers.ListCustomers;
 using SalonOS.Application.Customers.GetCustomer;
@@ -71,6 +78,13 @@ internal static class ApplicationDependencyInjection
         services.AddScoped<ListFeaturesHandler>();
         services.AddScoped<SetFeatureStateHandler>();
         services.AddScoped<ListAuditEventsHandler>();
+        services.AddScoped<GmailAccess>();
+        services.AddScoped<AuthorizeHandler>();
+        services.AddScoped<CompleteAuthorizationHandler>();
+        services.AddScoped<ListConnectionsHandler>();
+        services.AddScoped<ListRunsHandler>();
+        services.AddScoped<ChangeConnectionHandler>();
+        services.AddScoped<QueueSyncHandler>();
         services.AddScoped<CustomerAccess>();
         services.AddScoped<ListCustomersHandler>();
         services.AddScoped<GetCustomerHandler>();

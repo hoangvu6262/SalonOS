@@ -1,3 +1,4 @@
+using SalonOS.Infrastructure.Persistence.Entities.Gmail;
 using SalonOS.Infrastructure.Persistence.Entities.Customers;
 using Microsoft.EntityFrameworkCore;
 using SalonOS.Infrastructure.Persistence.Entities.Catalogs;
@@ -28,6 +29,12 @@ public sealed class SalonOSDbContext(DbContextOptions<SalonOSDbContext> options)
 
     public DbSet<PayrollCodeEntity> PayrollCodes => Set<PayrollCodeEntity>();
     public DbSet<PaymentMethodEntity> PaymentMethods => Set<PaymentMethodEntity>();
+    public DbSet<Entities.Notifications.NotificationEntity> Notifications => Set<Entities.Notifications.NotificationEntity>();
+    public DbSet<Entities.Notifications.NotificationRecipientEntity> NotificationRecipients => Set<Entities.Notifications.NotificationRecipientEntity>();
+    public DbSet<GmailConnection> GmailConnections => Set<GmailConnection>();
+    public DbSet<GmailCredential> GmailCredentials => Set<GmailCredential>();
+    public DbSet<GmailRun> GmailRuns => Set<GmailRun>();
+    public DbSet<GmailMessage> GmailMessages => Set<GmailMessage>();
     public DbSet<CustomerEntity> Customers => Set<CustomerEntity>();
     public DbSet<CustomerSourceEntity> CustomerSources => Set<CustomerSourceEntity>();
     public DbSet<PayrollRateRevisionEntity> PayrollCodeRevisions => Set<PayrollRateRevisionEntity>();
