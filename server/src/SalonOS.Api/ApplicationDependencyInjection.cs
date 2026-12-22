@@ -1,3 +1,6 @@
+using SalonOS.Application.Gmail.ListBookings;
+using SalonOS.Application.Gmail.ReadRouting;
+using SalonOS.Application.Gmail.SaveRouting;
 using SalonOS.Application.Gmail.Authorize;
 using SalonOS.Application.Gmail.CompleteAuthorization;
 using SalonOS.Application.Gmail.ListConnections;
@@ -79,6 +82,9 @@ internal static class ApplicationDependencyInjection
         services.AddScoped<SetFeatureStateHandler>();
         services.AddScoped<ListAuditEventsHandler>();
         services.AddScoped<GmailAccess>();
+        services.AddScoped<ListBookingsHandler>();
+        services.AddScoped<ReadRoutingHandler>();
+        services.AddScoped<SaveRoutingHandler>();
         services.AddScoped<AuthorizeHandler>();
         services.AddScoped<CompleteAuthorizationHandler>();
         services.AddScoped<ListConnectionsHandler>();

@@ -3,6 +3,8 @@ import { labels } from '@/locales/access'
 
 export const grants = {
     gmail: 'gmail.configure_connections',
+    gmailBookings: 'gmail.view_bookings',
+    gmailRouting: 'gmail.manage_routing',
     notifications: 'notifications.read',
     customersView: 'customers.view',
     customersAdd: 'customers.add',

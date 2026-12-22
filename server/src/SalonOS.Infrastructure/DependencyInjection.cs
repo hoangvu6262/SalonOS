@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using SalonOS.Application.Gmail.ListBookings;
 using SalonOS.Application.Gmail.ProcessInbox;
 using SalonOS.Application.Gmail;
 using SalonOS.Infrastructure.Gmail;
@@ -68,6 +69,8 @@ public static class DependencyInjection
         services.AddScoped<IGmailHistoryQueue, GmailHistoryQueue>();
         services.AddScoped<IMailReader, GmailReader>();
         services.AddScoped<IGmailStore, GmailStore>();
+        services.AddScoped<IBookingReader, BookingReader>();
+        services.AddScoped<IGmailRoutingStore, GmailRoutingStore>();
         services.AddScoped<ICustomerStore, CustomerStore>();
         services.AddScoped<ICustomerSourceStore, CustomerSourceStore>();
         services.AddScoped<IPayrollCodeStore, PayrollCodeStore>();

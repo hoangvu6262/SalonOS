@@ -5,12 +5,14 @@ namespace SalonOS.Application.Gmail.ProcessInbox;
 public sealed record SyncJob(Guid Org, Guid Inbox, Guid Run, Guid Lease, long Version, string? Token,
     DateOnly Since, string? Zone, string? Checkpoint, DateTimeOffset? WatchExpiresAt = null)
 {
+    public bool ImportPaused { get; set; }
+    public Guid? SalonBoardSourceId { get; init; }
     public DateTimeOffset? RenewedWatchExpiresAt { get; set; }
 }
 
 public interface IMailReader
 {
-    Task<string> ReadAsync(SyncJob job, Func<string, Task<bool>> pending,
+    Task<string?> ReadAsync(SyncJob job, Func<string, Task<bool>> pending,
         Func<string, BookingCandidate, Task> record, CancellationToken ct);
 }
 
@@ -37,7 +39,12 @@ public sealed class ProcessInboxHandler(ISyncQueue queue, IMailReader reader)
                 (id, result) => queue.RecordAsync(job, id, result, ct), ct);
             await queue.FinishAsync(job, checkpoint, null, ct);
         }
-        catch (LeaseLostException) { }
+        catch (LeaseLostException)
+        {
+            // Catalog deactivation can invalidate the source while this lease is still current.
+            job.ImportPaused = true;
+            await queue.FinishAsync(job, null, null, ct);
+        }
         catch (GoogleFailure failure) { await queue.FinishAsync(job, null, failure, ct); }
         catch (Exception) when (!ct.IsCancellationRequested)
         {

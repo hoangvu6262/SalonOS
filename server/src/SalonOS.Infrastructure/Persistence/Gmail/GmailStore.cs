@@ -15,11 +15,13 @@ public sealed class GmailStore(SalonOSDbContext db, GmailProtection protection, 
     private IQueryable<GmailRun> Runs(Guid org, Guid id) =>
         db.GmailRuns.Where(r => r.OrganizationId == org && r.ConnectionId == id);
 
+    internal static IQueryable<GmailConnection> Mailboxes(SalonOSDbContext db, InboxScope scope) =>
+        db.GmailConnections.AsNoTracking().Where(x => x.OrganizationId == scope.OrganizationId &&
+            x.Status != ConnectionState.Authorizing && (scope.BranchId == null || x.BranchId == scope.BranchId));
+
     public async Task<IReadOnlyList<Inbox>> ListAsync(InboxScope scope, CancellationToken ct)
     {
-        var rows = db.GmailConnections.AsNoTracking().Where(x => x.OrganizationId == scope.OrganizationId &&
-            x.Status != ConnectionState.Authorizing && (scope.BranchId == null || x.BranchId == scope.BranchId));
-        return await rows.OrderBy(x => x.Email).Select(x => new Inbox(x.Id, x.BranchId, x.Email!, x.Status.ToString(),
+        return await Mailboxes(db, scope).OrderBy(x => x.Email).Select(x => new Inbox(x.Id, x.BranchId, x.Email!, x.Status.ToString(),
             x.StartDate, x.Version, x.LastSuccess, x.Failure, db.GmailRuns.Any(r => r.OrganizationId == x.OrganizationId &&
             r.ConnectionId == x.Id && (r.Status == RunState.Queued || r.Status == RunState.Running)))).ToListAsync(ct);
     }
@@ -89,9 +91,13 @@ public sealed class GmailStore(SalonOSDbContext db, GmailProtection protection, 
     }
 
     private Task<int> StopRuns(GmailConnection row, CancellationToken ct) =>
-        Runs(row.OrganizationId, row.Id).Where(r => r.Status == RunState.Queued || r.Status == RunState.Running)
+        StopRunsAsync(db, row.OrganizationId, row.Id, clock.GetUtcNow(), ct);
+
+    internal static Task<int> StopRunsAsync(SalonOSDbContext db, Guid org, Guid id, DateTimeOffset now, CancellationToken ct) =>
+        db.GmailRuns.Where(r => r.OrganizationId == org && r.ConnectionId == id &&
+            (r.Status == RunState.Queued || r.Status == RunState.Running))
             .ExecuteUpdateAsync(u => u.SetProperty(r => r.Status, RunState.Stopped)
-                .SetProperty(r => r.FinishedAt, clock.GetUtcNow()), ct);
+                .SetProperty(r => r.FinishedAt, now), ct);
 
     public async Task<TransitionResult> ChangeAsync(InboxScope scope, Guid id, long version, ConnectionAction action, CancellationToken ct)
     {

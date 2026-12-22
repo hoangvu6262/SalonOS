@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { statuses } from '@/api/gmail'
+import { bookingStatuses, statuses } from '@/api/gmail'
+export const bookingFilters = z.object({ search: z.string().trim(), status: z.enum(['', ...bookingStatuses]) })
 export const filters = z.object({ search: z.string(), branch: z.string(), status: z.enum(['', ...statuses]) })
 export const connection = z
     .object({ scope: z.enum(['shared', 'branch']), branch: z.string().nullable(), date: z.iso.date() })

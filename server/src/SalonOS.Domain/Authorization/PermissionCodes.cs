@@ -52,6 +52,7 @@ public static class PermissionCodes
     public const string StatisticsView = "statistics.view";
     public const string StatisticsExport = "statistics.export";
     public const string GmailConfigureConnections = "gmail.configure_connections";
+    public const string GmailViewBookings = "gmail.view_bookings";
     public const string GmailManageRouting = "gmail.manage_routing";
     public const string NotificationsRead = "notifications.read";
     public const string NotificationsConfigure = "notifications.configure";
@@ -77,7 +78,7 @@ public static class PermissionCodes
         EmployeesView, EmployeesAdd, EmployeesEdit,
         EmployeesViewCompensation, EmployeesEditCompensation,
         CatalogsView, CatalogsManage, StatisticsView, StatisticsExport,
-        GmailConfigureConnections, GmailManageRouting,
+        GmailConfigureConnections, GmailManageRouting, GmailViewBookings,
         NotificationsRead, NotificationsConfigure,
         AdministrationManageAccess, AdministrationManageMembers, AdministrationManageBranches,
         AdministrationManageFeatures, AdministrationViewAudit

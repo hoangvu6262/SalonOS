@@ -12,9 +12,9 @@ using SalonOS.Domain.Gmail;
 
 namespace SalonOS.Infrastructure.Gmail;
 
-public sealed class GmailReader(GoogleOAuthClient google, IConfiguration config, IHostEnvironment environment, SyncSettings? settings = null, TimeProvider? clock = null) : IMailReader
+public sealed class GmailReader(GoogleOAuthClient google, IConfiguration config, IHostEnvironment environment, SyncSettings? settings = null, TimeProvider? clock = null,
+    ISalonBoardEvidence? evidence = null) : IMailReader
 {
-    private const string SenderDomain = "salonboard.com";
     private readonly string? testSender = environment.IsDevelopment()
         ? ValidateTestSender(config["Gmail:TestSender"]) : null;
 
@@ -22,14 +22,11 @@ public sealed class GmailReader(GoogleOAuthClient google, IConfiguration config,
         MailAddress.TryCreate(address, out var parsed) && parsed.Address == address &&
         Regex.IsMatch(address, @"\A[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\z") ? address : null;
 
-    private string SenderQuery => testSender == null
-        ? $"from:{SenderDomain}" : $"{{from:{SenderDomain} from:{testSender}}}";
-
     private const int BodyLimit = 256 * 1024;
     private const int MaxDepth = 8;
     private static readonly TimeSpan SharedBoundaryMargin = TimeSpan.FromDays(1);
 
-    public async Task<string> ReadAsync(SyncJob job, Func<string, Task<bool>> pending,
+    public async Task<string?> ReadAsync(SyncJob job, Func<string, Task<bool>> pending,
         Func<string, BookingCandidate, Task> record, CancellationToken ct)
     {
         var token = await google.RefreshAsync(job.Token!, ct);
@@ -37,6 +34,13 @@ public sealed class GmailReader(GoogleOAuthClient google, IConfiguration config,
         if (settings?.Topic is { Length: > 0 } topic &&
             (job.WatchExpiresAt is null || job.WatchExpiresAt <= (clock ?? TimeProvider.System).GetUtcNow().AddDays(6)))
             job.RenewedWatchExpiresAt = await google.WatchAsync(token, topic, ct);
+        if (job.SalonBoardSourceId == null || (testSender == null && evidence == null))
+        {
+            job.ImportPaused = true;
+            return job.Checkpoint;
+        }
+        var senderQuery = testSender == null ? $"from:{SalonBoardMailPolicy.Sender}"
+            : $"{{from:{SalonBoardMailPolicy.Sender} from:{testSender}}}";
         var from = job.Since.ToDateTime(TimeOnly.MinValue);
         var utc = job.Zone == null ? from.Subtract(SharedBoundaryMargin) : TimeZoneInfo.ConvertTimeToUtc(from, TimeZoneInfo.FindSystemTimeZoneById(job.Zone));
         var since = new DateTimeOffset(utc, TimeSpan.Zero).ToUnixTimeSeconds();
@@ -49,7 +53,7 @@ public sealed class GmailReader(GoogleOAuthClient google, IConfiguration config,
             do
             {
                 var path = initial
-                    ? "messages?q=" + Uri.EscapeDataString($"{SenderQuery} after:{since - 1}")
+                    ? "messages?q=" + Uri.EscapeDataString($"{senderQuery} after:{since - 1}")
                     : "history?historyTypes=messageAdded&startHistoryId=" + Uri.EscapeDataString(cursor!);
                 if (page != null) path += "&pageToken=" + Uri.EscapeDataString(page);
                 JsonElement batch;
@@ -63,8 +67,6 @@ public sealed class GmailReader(GoogleOAuthClient google, IConfiguration config,
                 {
                     if (!await pending(id)) continue;
                     var message = await CandidateAsync(id, token, since, ct);
-                    if (message?.Status == MessageState.Parsed && job.Zone == null)
-                        message = message with { Status = MessageState.NeedsReview };
                     if (message != null) await record(id, message);
                 }
                 if (!initial) baseline = batch.GetProperty("historyId").GetString();
@@ -92,47 +94,51 @@ public sealed class GmailReader(GoogleOAuthClient google, IConfiguration config,
         var path = "messages/" + Uri.EscapeDataString(id);
         try
         {
-            var meta = await google.GetAsync(path + "?format=metadata&metadataHeaders=From&metadataHeaders=Subject", token, ct);
+            var meta = await google.GetAsync(path + "?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Authentication-Results", token, ct);
             if (!long.TryParse(meta.GetProperty("internalDate").GetString(), out var received) || received / 1000 < since)
                 return null;
             var headers = meta.GetProperty("payload").GetProperty("headers").EnumerateArray().ToArray();
-            string? Header(string name) => headers.Where(x => name.Equals(x.GetProperty("name").GetString(), StringComparison.OrdinalIgnoreCase))
-                .Select(x => x.GetProperty("value").GetString()).FirstOrDefault();
-            if (!MailAddress.TryCreate(Header("From"), out var sender) ||
-                !(sender.Host.Equals(SenderDomain, StringComparison.OrdinalIgnoreCase) ||
-                  sender.Address.Equals(testSender, StringComparison.OrdinalIgnoreCase))) return null;
-            var subject = Header("Subject") ?? "";
-            var isTestSender = sender.Address.Equals(testSender, StringComparison.OrdinalIgnoreCase);
-            var forwarded = subject.StartsWith("Fwd:", StringComparison.OrdinalIgnoreCase) ||
-                subject.StartsWith("Fw:", StringComparison.OrdinalIgnoreCase) || subject.StartsWith("転送");
-            if (!subject.Contains("予約") || (forwarded && !isTestSender))
-                return new(MessageState.Ignored);
-            if (subject.Contains("変更") || subject.Contains("キャンセル"))
-                return new(MessageState.NeedsReview);
+            string? Header(string name)
+            {
+                var values = headers.Where(x => name.Equals(x.GetProperty("name").GetString(), StringComparison.OrdinalIgnoreCase))
+                    .Select(x => x.GetProperty("value").GetString()).ToArray();
+                return values.Length == 1 ? values[0] : null;
+            }
+            var from = Header("From");
+            if (!MailAddress.TryCreate(from, out var sender) || Header("Subject") is not { } subject) return null;
+            var fixture = testSender != null && sender.Address.Equals(testSender, StringComparison.OrdinalIgnoreCase);
+            var original = SalonBoardMailPolicy.MatchesSender(from) && SalonBoardMailPolicy.MatchesSubject(subject)
+                && evidence?.AcceptsOriginal(meta) == true;
+            if (!original && !(fixture && subject.Contains("予約"))) return null;
             var full = await google.GetAsync(path + "?format=full", token, ct);
-            return ParsePayload(full.GetProperty("payload"), isTestSender);
+            return ParsePayload(full.GetProperty("payload"), fixture, requireOriginal: !fixture);
         }
         catch (GoogleFailure e) when (e.Message == GoogleFailure.Missing) { return new(MessageState.Ignored); }
-        catch (Exception e) when (e is FormatException or ArgumentException or KeyNotFoundException or RegexMatchTimeoutException)
-        { return new(MessageState.NeedsReview); }
+        catch (Exception e) when (e is FormatException or ArgumentException or KeyNotFoundException or RegexMatchTimeoutException or InvalidOperationException)
+        { return new(MessageState.Ignored); }
     }
 
-    public static BookingCandidate ParsePayload(JsonElement payload, bool allowForward = false)
+    public static BookingCandidate ParsePayload(JsonElement payload, bool allowForward = false, bool requireOriginal = false)
     {
         var part = Parts(payload, 0).OrderBy(x => x.GetProperty("mimeType").GetString() != "text/plain").FirstOrDefault();
-        if (part.ValueKind == JsonValueKind.Undefined) return new(MessageState.NeedsReview);
+        if (part.ValueKind == JsonValueKind.Undefined) return new(MessageState.Ignored);
         var encoded = part.GetProperty("body").GetProperty("data").GetString();
-        if (string.IsNullOrEmpty(encoded) || encoded.Length > BodyLimit) return new(MessageState.NeedsReview);
+        if (string.IsNullOrEmpty(encoded) || encoded.Length > BodyLimit) return new(MessageState.Ignored);
         var text = new UTF8Encoding(false, true).GetString(WebEncoders.Base64UrlDecode(encoded));
         if (part.GetProperty("mimeType").GetString() == "text/html")
         {
+            if (!allowForward && (text.Contains("<blockquote", StringComparison.OrdinalIgnoreCase) ||
+                text.Contains("gmail_quote", StringComparison.OrdinalIgnoreCase))) return new(MessageState.Ignored);
             var timeout = TimeSpan.FromSeconds(1);
             text = Regex.Replace(text, @"<(?:br\b|/p\b|/div\b|/tr\b)[^>]*>", "\n", RegexOptions.IgnoreCase, timeout);
             text = WebUtility.HtmlDecode(Regex.Replace(text, "<[^>]+>", "", RegexOptions.None, timeout));
         }
         if (!allowForward && (text.Contains("Forwarded message", StringComparison.OrdinalIgnoreCase) ||
-            text.Contains("Thư đã chuyển tiếp", StringComparison.OrdinalIgnoreCase) || text.Contains("転送メッセージ")))
-            return new(MessageState.NeedsReview);
+            text.Contains("Thư đã chuyển tiếp", StringComparison.OrdinalIgnoreCase) || text.Contains("転送メッセージ") ||
+            text.Split('\n').Any(line => line.TrimStart().StartsWith('>'))))
+            return new(MessageState.Ignored);
+        if (!text.Contains("予約番号") || !text.Contains("来店日時")) return new(MessageState.Ignored);
+        if (requireOriginal && !SalonBoardParser.HasBookingTemplate(text)) return new(MessageState.Ignored);
         return SalonBoardParser.Parse(text);
     }
 

@@ -6,8 +6,29 @@ namespace SalonOS.Application.Gmail;
 
 public sealed record InboxScope(Guid OrganizationId, Guid? BranchId);
 
+public sealed record GmailLookupScope(InboxScope Inbox, bool Sources, bool Employees);
+
 public sealed class GmailAccess(IAccessEvaluator evaluator)
 {
+    public Task<OperationResult<GmailLookupScope>> BookingsAsync(Guid account, InboxScope scope, CancellationToken ct) =>
+        LookupAsync(account, scope, PermissionCodes.GmailViewBookings, ct);
+
+    public Task<OperationResult<GmailLookupScope>> RoutingAsync(Guid account, InboxScope scope, CancellationToken ct) =>
+        LookupAsync(account, scope, PermissionCodes.GmailManageRouting, ct);
+
+    private async Task<OperationResult<GmailLookupScope>> LookupAsync(Guid account, InboxScope scope, string permission,
+        CancellationToken ct)
+    {
+        var access = await evaluator.EvaluateAsync(new(account, scope.OrganizationId, scope.BranchId,
+            FeatureCodes.Gmail, permission, ResourceScopeRequirement.Assignment), ct);
+        return access.Map(x => new GmailLookupScope(scope,
+            x.EnabledFeatures.Contains(FeatureCodes.Catalogs) &&
+            (x.Permissions.Contains(PermissionCodes.CatalogsView) ||
+             x.Permissions.Contains(PermissionCodes.CatalogsManage)),
+            x.EnabledFeatures.Contains(FeatureCodes.Employees) &&
+            x.Permissions.Contains(PermissionCodes.EmployeesView)));
+    }
+
     public async Task<ApplicationError?> CheckAsync(Guid accountId, InboxScope scope, CancellationToken ct)
     {
         var result = await evaluator.EvaluateAsync(new(accountId, scope.OrganizationId, scope.BranchId,

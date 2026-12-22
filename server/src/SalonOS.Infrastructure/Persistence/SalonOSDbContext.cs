@@ -32,6 +32,9 @@ public sealed class SalonOSDbContext(DbContextOptions<SalonOSDbContext> options)
     public DbSet<Entities.Notifications.NotificationEntity> Notifications => Set<Entities.Notifications.NotificationEntity>();
     public DbSet<Entities.Notifications.NotificationRecipientEntity> NotificationRecipients => Set<Entities.Notifications.NotificationRecipientEntity>();
     public DbSet<GmailConnection> GmailConnections => Set<GmailConnection>();
+    public DbSet<GmailBookingSource> GmailBookingSources => Set<GmailBookingSource>();
+    public DbSet<GmailBranchMapping> GmailBranchMappings => Set<GmailBranchMapping>();
+    public DbSet<GmailStaffAlias> GmailStaffAliases => Set<GmailStaffAlias>();
     public DbSet<GmailCredential> GmailCredentials => Set<GmailCredential>();
     public DbSet<GmailRun> GmailRuns => Set<GmailRun>();
     public DbSet<GmailMessage> GmailMessages => Set<GmailMessage>();
