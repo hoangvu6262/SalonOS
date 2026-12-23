@@ -34,6 +34,7 @@ public sealed class GmailHistoryTests
             StartDate = new DateOnly(2026, 1, 1), NextPoll = DateTimeOffset.UtcNow.AddHours(6), Checkpoint = "100"
         });
         GmailTestSource.Add(db, s, id);
+        await GmailTestSource.AddComboAsync(db, s, id);
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
         await history.SignalAsync(email, 101, default);
@@ -77,6 +78,7 @@ public sealed class GmailHistoryTests
             StartDate = new DateOnly(2026, 1, 1), NextPoll = DateTimeOffset.UtcNow
         });
         GmailTestSource.Add(db, s, id);
+        await GmailTestSource.AddComboAsync(db, s, id);
         await db.SaveChangesAsync();
         var job = await queue.ClaimAsync(default);
         Assert.NotNull(job);
@@ -98,7 +100,7 @@ public sealed class GmailHistoryTests
         {
             await connected.Task.WaitAsync(listenerCancellation.Token);
             await queue.RecordAsync(job, "candidate", new(MessageState.Parsed, "TEST",
-                new DateTime(2027, 1, 1, 13, 0, 0), NoPreference: true), default);
+                new DateTime(2027, 1, 1, 13, 0, 0), Service: "Test", NoPreference: true), default);
             await changed.Task.WaitAsync(listenerCancellation.Token);
             await queue.FinishAsync(job, "100", null, default);
             await gmailChanged.Task.WaitAsync(listenerCancellation.Token);

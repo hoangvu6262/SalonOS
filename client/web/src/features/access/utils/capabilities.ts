@@ -2,6 +2,12 @@ import type { Access } from '@/api/access'
 import { labels } from '@/locales/access'
 
 export const grants = {
+    servicesView: 'services.view',
+    servicesManage: 'services.manage',
+    servicesManageBranch: 'services.manage_branch',
+    availabilityOwn: 'availability.view_own',
+    availabilityBranch: 'availability.view_branch',
+    availabilityManage: 'availability.manage',
     gmail: 'gmail.configure_connections',
     gmailBookings: 'gmail.view_bookings',
     gmailRouting: 'gmail.manage_routing',

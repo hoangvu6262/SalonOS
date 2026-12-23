@@ -78,4 +78,14 @@ public class SalonBoardParserTests
         Assert.Null(ConnectionState.Disconnected.Transition(ConnectionAction.Enable));
         Assert.Equal(ConnectionState.Disabled, ConnectionState.Active.Transition(ConnectionAction.Disable));
     }
+
+    [Fact]
+    public void OnlyANewBookingCanUseConfiguredDuration()
+    {
+        const string mail = "予約番号:REF1\n来店日時:2027年1月1日 10:00\n指名スタッフ:指名なし\nメニュー:Gel";
+        Assert.True(SalonBoardParser.Parse(mail).CanResolveDuration);
+        Assert.False(SalonBoardParser.Parse(mail + "\n予約変更").CanResolveDuration);
+        Assert.False(SalonBoardParser.Parse(mail + "\nキャンセル").CanResolveDuration);
+        Assert.False(SalonBoardParser.Parse(mail + "\n所要時間目安:bad").CanResolveDuration);
+    }
 }

@@ -63,6 +63,13 @@ public static class PermissionCodes
     public const string AdministrationManageFeatures = "administration.manage_features";
     public const string AdministrationViewAudit = "administration.view_audit";
 
+    public const string ServicesView = "services.view";
+    public const string ServicesManage = "services.manage";
+    public const string ServicesManageBranch = "services.manage_branch";
+    public const string AvailabilityViewOwn = "availability.view_own";
+    public const string AvailabilityViewBranch = "availability.view_branch";
+    public const string AvailabilityManage = "availability.manage";
+
     public static readonly FrozenSet<string> All = new[]
     {
         AppointmentsTasksViewOwn, AppointmentsTasksViewBranch, AppointmentsTasksViewOrganization,
@@ -77,6 +84,7 @@ public static class PermissionCodes
         ExpensesApprove, ExpensesViewReports,
         EmployeesView, EmployeesAdd, EmployeesEdit,
         EmployeesViewCompensation, EmployeesEditCompensation,
+        ServicesView, ServicesManage, ServicesManageBranch, AvailabilityViewOwn, AvailabilityViewBranch, AvailabilityManage,
         CatalogsView, CatalogsManage, StatisticsView, StatisticsExport,
         GmailConfigureConnections, GmailManageRouting, GmailViewBookings,
         NotificationsRead, NotificationsConfigure,

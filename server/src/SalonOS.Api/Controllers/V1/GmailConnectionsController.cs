@@ -57,11 +57,13 @@ public sealed class GmailConnectionsController(ListConnectionsHandler list, List
     public async Task<ActionResult<ApiResponseDto<long>>> SaveRouting(Guid organizationId, Guid? branchId,
         Guid id, RoutingDto input, CancellationToken ct)
     {
-        if (input.Sources.Any(s => s == null || s.Branches.Any(b => b == null) || s.Staff.Any(a => a == null)))
+        if (input.Sources.Any(s => s == null || s.Branches.Any(b => b == null) || s.Staff.Any(a => a == null) ||
+            s.Services?.Any(m => m == null || m.ServiceIds == null) == true))
             return BadRequest();
         var edit = new RoutingEdit(input.Version, input.Sources.Select(s => new SourceRule(s.Provider,
             s.CustomerSourceId, s.Enabled, s.Branches.Select(b => new BranchRule(b.BranchId, b.StoreId,
-                b.SalonName, b.Address)).ToArray(), s.Staff.Select(a => new StaffRule(a.EmployeeId, a.Alias)).ToArray())).ToArray());
+                b.SalonName, b.Address)).ToArray(), s.Staff.Select(a => new StaffRule(a.EmployeeId, a.Alias)).ToArray(),
+            s.Services?.Select(m => new ServiceRule(m.BranchId, m.Label, m.ServiceIds)).ToArray())).ToArray());
         return this.ToActionResult(await saveRouting.HandleAsync(Account, new(organizationId, branchId), id, edit, ct));
     }
 

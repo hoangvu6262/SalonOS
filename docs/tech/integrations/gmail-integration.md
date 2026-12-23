@@ -26,6 +26,15 @@ Stop older workers before applying [the routing migration](../../../database/mig
 4. Map requested staff labels to employees. Check the employee's branch assignments on the visit date. Conflicting branches, an unknown store ID, ambiguous aliases or missing staff information require review. Explicit 指名なし allows an unassigned candidate when the branch is resolved.
 5. Save the settings. A conflict means another change won. Reload to discard the current draft and inspect the latest configuration. Disabling a provider or deactivating its Customer Source stops new results. Changes do not reset the Gmail checkpoint or replay completed deliveries.
 
+### SOS-301 service mapping and rollout
+
+Pause the worker and apply the [permission migration](../../../database/migrations/202612230200_add_service_access.sql) and [service and schedule migration](../../../database/migrations/202612230300_create_services_and_availability.sql) with the dedicated migrator. Deploy the matching API and web app. For recovery, use a corrective migration or verified restore with compatible services.
+
+1. Check the [new grants](../../superpowers/specs/2026-12-23-sos-301-design.md#5-authorization-and-isolation). Existing active CEO templates with the complete prior catalog receive the new permissions. Review and grant access explicitly to other existing roles. New organizations use the updated templates.
+2. Enable Services, Availability and Employees. Configure the organization catalog and cleanup default, then enable offerings and assign qualified employees at each branch. Check weekly hours and dated exceptions in the branch time zone.
+3. Under **Gmail connections → Sources & Routing → Service mapping**, use an account with routing, catalog access and service read permission for the mailbox scope. Select the branch and map the exact parsed provider label to one or more enabled offerings. SALON BOARD may combine menu and coupon text. Save before resuming the updated worker.
+4. Review new results under **Parsed emails**. Unknown labels, incomplete durations and unavailable requested staff require review. A corrected mapping applies to subsequent mail. Historical outcomes remain intact. SOS-306 owns replay, and SOS-302 owns booking writes and conflicts.
+
 ### Read parsed emails
 
 Apply the [booking read permission migration](../../../database/migrations/202612230100_add_gmail_view_bookings.sql) with the routing migration. New CEO roles receive the full permission catalog. For existing roles the migration extends only active CEO templates that still hold every prior permission. Assign `gmail.view_bookings` separately to other readers. A branch grant covers its dedicated mailboxes. Shared inboxes require organization access even when a result maps to one branch.

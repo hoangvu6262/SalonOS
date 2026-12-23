@@ -1,6 +1,8 @@
 using SalonOS.Infrastructure.Persistence.Entities.Gmail;
 using SalonOS.Infrastructure.Persistence.Entities.Customers;
 using Microsoft.EntityFrameworkCore;
+using SalonOS.Infrastructure.Persistence.Entities.Services;
+using SalonOS.Infrastructure.Persistence.Entities.Availability;
 using SalonOS.Infrastructure.Persistence.Entities.Catalogs;
 using SalonOS.Infrastructure.Persistence.Entities.Authentication;
 using SalonOS.Infrastructure.Persistence.Entities.Organizations;
@@ -31,6 +33,16 @@ public sealed class SalonOSDbContext(DbContextOptions<SalonOSDbContext> options)
     public DbSet<PaymentMethodEntity> PaymentMethods => Set<PaymentMethodEntity>();
     public DbSet<Entities.Notifications.NotificationEntity> Notifications => Set<Entities.Notifications.NotificationEntity>();
     public DbSet<Entities.Notifications.NotificationRecipientEntity> NotificationRecipients => Set<Entities.Notifications.NotificationRecipientEntity>();
+    public DbSet<ServiceEntity> Services => Set<ServiceEntity>();
+    public DbSet<BranchServiceEntity> BranchServices => Set<BranchServiceEntity>();
+    public DbSet<EmployeeServiceEntity> EmployeeServices => Set<EmployeeServiceEntity>();
+    public DbSet<OrganizationBookingSettingsEntity> OrganizationBookingSettings => Set<OrganizationBookingSettingsEntity>();
+    public DbSet<BranchBookingSettingsEntity> BranchBookingSettings => Set<BranchBookingSettingsEntity>();
+    public DbSet<EmployeeWorkingHoursEntity> EmployeeWorkingHours => Set<EmployeeWorkingHoursEntity>();
+    public DbSet<EmployeeScheduleExceptionEntity> EmployeeScheduleExceptions => Set<EmployeeScheduleExceptionEntity>();
+    public DbSet<EmployeeScheduleExceptionPeriodEntity> EmployeeScheduleExceptionPeriods => Set<EmployeeScheduleExceptionPeriodEntity>();
+    public DbSet<GmailServiceMapping> GmailServiceMappings => Set<GmailServiceMapping>();
+    public DbSet<GmailServiceMappingItem> GmailServiceMappingItems => Set<GmailServiceMappingItem>();
     public DbSet<GmailConnection> GmailConnections => Set<GmailConnection>();
     public DbSet<GmailBookingSource> GmailBookingSources => Set<GmailBookingSource>();
     public DbSet<GmailBranchMapping> GmailBranchMappings => Set<GmailBranchMapping>();

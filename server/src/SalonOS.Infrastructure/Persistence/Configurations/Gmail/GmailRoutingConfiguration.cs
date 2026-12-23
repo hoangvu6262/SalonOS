@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SalonOS.Infrastructure.Persistence.Entities.Gmail;
+using SalonOS.Infrastructure.Persistence.Entities.Services;
 using SalonOS.Infrastructure.Persistence.Entities.Catalogs;
 using SalonOS.Infrastructure.Persistence.Entities.Employees;
 using SalonOS.Infrastructure.Persistence.Entities.Organizations;
@@ -32,5 +33,32 @@ public sealed class GmailStaffAliasConfiguration : IEntityTypeConfiguration<Gmai
     {
         builder.HasOne<GmailBookingSource>().WithMany().HasForeignKey(x => new { x.OrganizationId, x.ConnectionId, x.Provider });
         builder.HasOne<EmployeeEntity>().WithMany().HasForeignKey(x => new { x.OrganizationId, x.EmployeeId });
+    }
+}
+
+internal sealed class GmailServiceMappingConfiguration : IEntityTypeConfiguration<GmailServiceMapping>
+{
+    public void Configure(EntityTypeBuilder<GmailServiceMapping> builder)
+    {
+        builder.HasOne<GmailBookingSource>().WithMany()
+            .HasForeignKey(x => new { x.OrganizationId, x.ConnectionId, x.Provider })
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<BranchEntity>().WithMany()
+            .HasForeignKey(x => new { x.OrganizationId, x.BranchId })
+            .OnDelete(DeleteBehavior.NoAction);
+        builder.HasIndex(x => new { x.OrganizationId, x.ConnectionId, x.Provider, x.BranchId, x.NormalizedLabel }).IsUnique();
+    }
+}
+
+internal sealed class GmailServiceMappingItemConfiguration : IEntityTypeConfiguration<GmailServiceMappingItem>
+{
+    public void Configure(EntityTypeBuilder<GmailServiceMappingItem> builder)
+    {
+        builder.HasOne<GmailServiceMapping>().WithMany()
+            .HasForeignKey(x => new { x.OrganizationId, x.ConnectionId, x.Provider, x.BranchId, x.MappingId })
+            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<BranchServiceEntity>().WithMany()
+            .HasForeignKey(x => new { x.OrganizationId, x.BranchId, x.ServiceId })
+            .OnDelete(DeleteBehavior.NoAction);
     }
 }

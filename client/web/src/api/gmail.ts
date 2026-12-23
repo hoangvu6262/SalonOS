@@ -90,6 +90,8 @@ export type RoutingView = {
     employees: RoutingOption[]
     canSelectSources: boolean
     canSelectEmployees: boolean
+    canSelectServices: boolean
+    serviceOptions: Record<string, RoutingOption[]> | null
 }
 const routingPath = (org: string, row: RoutingMailbox) => root(org) + '/' + encodeURIComponent(row.id) + '/routing'
 export async function readRoutingMailboxes(org: string, branchId: string | null, signal: AbortSignal) {

@@ -39,3 +39,28 @@ public sealed class GmailStaffAlias
     [Column("alias")] public required string Alias { get; set; }
     [Column("normalized_alias")] public required string NormalizedAlias { get; set; }
 }
+
+[Table("gmail_service_mappings", Schema = "public")]
+[PrimaryKey(nameof(OrganizationId), nameof(ConnectionId), nameof(Provider), nameof(BranchId), nameof(Id))]
+public sealed class GmailServiceMapping
+{
+    [Column("organization_id")] public Guid OrganizationId { get; set; }
+    [Column("connection_id")] public Guid ConnectionId { get; set; }
+    [Column("provider")] public required string Provider { get; set; }
+    [Column("branch_id")] public Guid BranchId { get; set; }
+    [Column("id")] public Guid Id { get; set; }
+    [Column("label")] public required string Label { get; set; }
+    [Column("normalized_label")] public required string NormalizedLabel { get; set; }
+}
+
+[Table("gmail_service_mapping_items", Schema = "public")]
+[PrimaryKey(nameof(OrganizationId), nameof(ConnectionId), nameof(Provider), nameof(BranchId), nameof(MappingId), nameof(ServiceId))]
+public sealed class GmailServiceMappingItem
+{
+    [Column("organization_id")] public Guid OrganizationId { get; set; }
+    [Column("connection_id")] public Guid ConnectionId { get; set; }
+    [Column("provider")] public required string Provider { get; set; }
+    [Column("branch_id")] public Guid BranchId { get; set; }
+    [Column("mapping_id")] public Guid MappingId { get; set; }
+    [Column("service_id")] public Guid ServiceId { get; set; }
+}

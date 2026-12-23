@@ -41,4 +41,16 @@ public sealed class DefaultRoleTemplatesTests
         Assert.DoesNotContain(PermissionCodes.EmployeesViewCompensation, staff.Permissions);
         Assert.DoesNotContain(PermissionCodes.EmployeesEditCompensation, staff.Permissions);
     }
+
+    [Fact]
+    public void SchedulingGrantsAreScoped()
+    {
+        static string[] Grants(DefaultRoleTemplate role) => role.Permissions
+            .Where(p => p.StartsWith("services.", StringComparison.Ordinal) ||
+                        p.StartsWith("availability.", StringComparison.Ordinal)).Order().ToArray();
+        Assert.Equal(new[] { "availability.view_own", "services.view" }, Grants(DefaultRoleTemplates.Staff));
+        Assert.Equal(new[] { "availability.manage", "availability.view_branch", "availability.view_own",
+            "services.manage_branch", "services.view" }, Grants(DefaultRoleTemplates.Manager));
+        Assert.Equal(6, Grants(DefaultRoleTemplates.Ceo).Length);
+    }
 }

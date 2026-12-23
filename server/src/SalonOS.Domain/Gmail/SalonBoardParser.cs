@@ -9,7 +9,8 @@ public sealed record BookingCandidate(MessageState Status, string? Reference = n
     long? Quoted = null, long? Points = null, long? Expected = null,
     string? StoreId = null, string? SalonName = null, string? Address = null,
     RoutingResult? Routing = null, string? Provider = null, Guid? CustomerSourceId = null,
-    DateTimeOffset? StartUtc = null);
+    DateTimeOffset? StartUtc = null, bool CanResolveDuration = false,
+    Guid[]? ServiceIds = null, DateTimeOffset? ServiceEndUtc = null, DateTimeOffset? CleanupEndUtc = null);
 
 public static partial class SalonBoardParser
 {
@@ -104,10 +105,11 @@ public static partial class SalonBoardParser
         var staff = Read("指名スタッフ");
         var service = Read("メニュー");
         if (Read("クーポン") is { } coupon) service = service is null ? coupon : $"{service} · {coupon}";
-        var complete = reference != null && start.HasValue && total > 0 && service != null &&
+        var newBooking = reference != null && start.HasValue && service != null &&
             !body.Contains("予約変更") && !body.Replace("キャンセル料", "").Contains("キャンセル");
-        return new(complete ? MessageState.Parsed : MessageState.NeedsReview, reference, start,
+        return new(newBooking && total > 0 ? MessageState.Parsed : MessageState.NeedsReview, reference, start,
             total > 0 ? total : null, service, staff == "指名なし" ? null : staff, staff == "指名なし",
-            Amount("合計金額"), Amount("利用ポイント"), Amount("お支払い予定金額"), SalonName: Read("SalonName"));
+            Amount("合計金額"), Amount("利用ポイント"), Amount("お支払い予定金額"), SalonName: Read("SalonName"),
+            CanResolveDuration: newBooking && Read("所要時間目安") == null);
     }
 }

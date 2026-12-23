@@ -38,7 +38,12 @@ public static class DefaultRoleTemplates
             PermissionCodes.ExpensesViewOwn,
             PermissionCodes.ExpensesViewBranch,
             PermissionCodes.ExpensesApprove,
+            PermissionCodes.ServicesManageBranch,
+            PermissionCodes.AvailabilityManage,
+            PermissionCodes.AvailabilityViewBranch,
             PermissionCodes.EmployeesView,
+            PermissionCodes.ServicesView,
+            PermissionCodes.AvailabilityViewOwn,
             PermissionCodes.CatalogsView,
             PermissionCodes.NotificationsRead
         }.ToFrozenSet(StringComparer.Ordinal));
@@ -57,6 +62,8 @@ public static class DefaultRoleTemplates
             PermissionCodes.CustomersAdd,
             PermissionCodes.ExpensesSubmitOwn,
             PermissionCodes.ExpensesViewOwn,
+            PermissionCodes.ServicesView,
+            PermissionCodes.AvailabilityViewOwn,
             PermissionCodes.CatalogsView,
             PermissionCodes.NotificationsRead
         }.ToFrozenSet(StringComparer.Ordinal));

@@ -12,6 +12,8 @@ public static class FeatureCodes
     public const string Employees = "employees";
     public const string Catalogs = "catalogs";
     public const string Statistics = "statistics";
+    public const string Services = "services";
+    public const string Availability = "availability";
     public const string Gmail = "gmail";
     public const string Notifications = "notifications";
     public const string Administration = "administration";
@@ -19,7 +21,7 @@ public static class FeatureCodes
     public static readonly FrozenSet<string> All = new[]
     {
         AppointmentsTasks, Timekeeping, Payroll, Customers, Expenses, Employees,
-        Catalogs, Statistics, Gmail, Notifications, Administration
+        Catalogs, Services, Availability, Statistics, Gmail, Notifications, Administration
     }.ToFrozenSet(StringComparer.Ordinal);
 
     public static readonly FrozenSet<string> AllToggleable = All

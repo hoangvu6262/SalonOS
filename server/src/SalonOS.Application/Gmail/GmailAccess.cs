@@ -6,7 +6,7 @@ namespace SalonOS.Application.Gmail;
 
 public sealed record InboxScope(Guid OrganizationId, Guid? BranchId);
 
-public sealed record GmailLookupScope(InboxScope Inbox, bool Sources, bool Employees);
+public sealed record GmailLookupScope(InboxScope Inbox, bool Sources, bool Employees, bool Services = false);
 
 public sealed class GmailAccess(IAccessEvaluator evaluator)
 {
@@ -26,7 +26,9 @@ public sealed class GmailAccess(IAccessEvaluator evaluator)
             (x.Permissions.Contains(PermissionCodes.CatalogsView) ||
              x.Permissions.Contains(PermissionCodes.CatalogsManage)),
             x.EnabledFeatures.Contains(FeatureCodes.Employees) &&
-            x.Permissions.Contains(PermissionCodes.EmployeesView)));
+            x.Permissions.Contains(PermissionCodes.EmployeesView),
+            x.EnabledFeatures.Contains(FeatureCodes.Services) &&
+            x.Permissions.Contains(PermissionCodes.ServicesView)));
     }
 
     public async Task<ApplicationError?> CheckAsync(Guid accountId, InboxScope scope, CancellationToken ct)

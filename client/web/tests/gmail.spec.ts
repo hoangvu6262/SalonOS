@@ -49,7 +49,17 @@ test('booking viewers can filter and inspect parsed emails without connection or
                   }
                 : booking
         const match = item.reference.includes(params.get('search') ?? '')
-        return ok(r, { items: match ? [item] : [], hasMore: !second && !review && match })
+        const items = match ? [item] : []
+        if (review && match)
+            items.push({
+                ...item,
+                id: 'third',
+                reference: 'MAP-222',
+                status: 'NeedsReview',
+                reason: 'unmapped_service',
+                employee: null,
+            })
+        return ok(r, { items, hasMore: !second && !review && match })
     })
     await page.goto('/#gmail')
     await page.getByRole('button', { name: 'Actions for demo@example.org' }).click()
@@ -66,6 +76,8 @@ test('booking viewers can filter and inspect parsed emails without connection or
     await expect(dialog.getByRole('button', { name: 'Previous' })).toBeDisabled()
     await dialog.getByRole('button', { name: /XYZ-111/ }).click()
     await expect(dialog.getByText('No eligible employee matches the staff name.')).toBeVisible()
+    await dialog.getByRole('button', { name: /MAP-222/ }).click()
+    await expect(page.getByText('Map the service name for this branch.')).toBeVisible()
     await dialog.getByLabel('Search by booking reference').fill('ABC')
     await expect(dialog.getByText('No matching booking emails.')).toBeVisible()
     await chooseOption(page, 'Status', 'All')
@@ -297,4 +309,51 @@ test('gmail list refreshes on SignalR changes without periodic requests', async 
     sendChanged?.()
     await expect(page.getByText('Disabled', { exact: true })).toBeVisible()
     expect(reads).toBe(initialReads + 1)
+})
+
+test('service mapping connects one provider label to two offerings', async ({ page }) => {
+    const branch = 'd55fbc3b-5548-4ef8-a369-4799ce789d90'
+    const customerSourceId = '617e746d-06a6-4946-bb08-d8415e38273a'
+    const ids = ['066b0ac3-a88c-4687-bdf2-9b13e5cfa9d7', '1f7fd32f-4442-43e9-8007-f7ea88ca0966']
+    let submitted: unknown
+    await workspace(page, ['gmail.manage_routing', 'services.view'], ['gmail', 'services'])
+    await page.route(root + '/routing**', r => ok(r, [{ ...inbox, configured: true }]))
+    await page.route(root + '/inbox/routing**', r => {
+        if (r.request().method() === 'PUT') {
+            submitted = r.request().postDataJSON().sources[0].services
+            return ok(r, 2)
+        }
+        return ok(r, {
+            edit: {
+                version: 1,
+                sources: [
+                    { provider: 'sample', customerSourceId, enabled: true, branches: [], staff: [], services: [] },
+                ],
+            },
+            providers: [{ code: 'sample', name: 'Provider', available: true, productionVerified: false }],
+            customerSources: [{ id: customerSourceId, name: 'Customer channel' }],
+            branches: [{ id: branch, name: 'Tokyo' }],
+            employees: [],
+            canSelectSources: true,
+            canSelectEmployees: false,
+            canSelectServices: true,
+            serviceOptions: {
+                [branch]: [
+                    { id: ids[0], name: 'Gel Nail' },
+                    { id: ids[1], name: 'Nail Art' },
+                ],
+            },
+        })
+    })
+    await page.goto('/#gmail')
+    await page.getByRole('button', { name: 'Actions for demo@example.org' }).click()
+    await page.getByRole('menuitem', { name: 'Sources & Routing' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: 'Add service mapping' }).click()
+    await dialog.getByLabel('Provider service name').fill('Gel + Art')
+    await dialog.getByRole('combobox', { name: 'Branch services' }).click()
+    for (const name of ['Gel Nail', 'Nail Art']) await page.getByRole('option', { name }).click()
+    await page.keyboard.press('Escape')
+    await dialog.getByRole('button', { name: 'Save changes' }).click()
+    await expect.poll(() => submitted).toEqual([{ branchId: branch, label: 'Gel + Art', serviceIds: ids }])
 })

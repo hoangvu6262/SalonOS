@@ -157,6 +157,7 @@ public sealed class GmailReaderTests
         db.GmailCredentials.Add(new() { OrganizationId = s.OrganizationId, ConnectionId = id,
             ProtectedToken = keys.Seal(s.OrganizationId, id, "fake") });
         var source = GmailTestSource.Add(db, s, id);
+        await GmailTestSource.AddComboAsync(db, s, id);
         await db.SaveChangesAsync();
         await db.GmailBranchMappings.Where(x => x.ConnectionId == id)
             .ExecuteUpdateAsync(u => u.SetProperty(x => x.SalonName, "テスト店"));

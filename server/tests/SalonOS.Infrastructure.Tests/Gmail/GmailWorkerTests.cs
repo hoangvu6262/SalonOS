@@ -1,3 +1,6 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using SalonOS.Application.Gmail;
@@ -31,6 +34,7 @@ public class GmailWorkerTests
         db.GmailConnections.Add(new() { OrganizationId = s.OrganizationId, Id = id, Email = "staff@example.org",
             Status = ConnectionState.Active, StartDate = new(2026, 1, 1), NextPoll = DateTimeOffset.UtcNow });
         var source = GmailTestSource.Add(db, s, id);
+        await GmailTestSource.AddComboAsync(db, s, id, employee);
         db.GmailStaffAliases.Add(new() { OrganizationId = s.OrganizationId, ConnectionId = id,
             Provider = SalonBoardMailPolicy.Code, EmployeeId = employee, Alias = "Ａ", NormalizedAlias = "A" });
         await db.SaveChangesAsync();
@@ -42,6 +46,7 @@ public class GmailWorkerTests
         await queue.RecordAsync(job, "two", booking with { Reference = "REF2", LocalStart = booking.LocalStart!.Value.AddDays(1) }, default);
         var rows = await db.GmailMessages.Where(x => x.ConnectionId == id).OrderBy(x => x.MessageId).ToArrayAsync();
         var first = System.Text.Json.JsonSerializer.Deserialize<BookingCandidate>(rows[0].Result!)!;
+        Assert.Equal(MessageState.Parsed, first.Status);
         Assert.Equal(employee, first.Routing!.EmployeeId);
         Assert.Equal(s.BranchAId, first.Routing.BranchId);
         Assert.Equal(MessageState.NeedsReview, rows[1].Status);
@@ -135,7 +140,7 @@ public class GmailWorkerTests
         var db = scope.ServiceProvider.GetRequiredService<SalonOSDbContext>();
         var queue = scope.ServiceProvider.GetRequiredService<ISyncQueue>();
         var booking = new BookingCandidate(MessageState.Parsed, "TEST-004", new DateTime(2027, 1, 1, 13, 0, 0),
-            90, NoPreference: true, SalonName: "A店");
+            90, Service: "Test", NoPreference: true, SalonName: "A店");
         foreach (var email in new[] { "one@example.org", "two@example.org" })
         {
             var id = Guid.NewGuid();
@@ -143,6 +148,7 @@ public class GmailWorkerTests
                 Email = email, Status = ConnectionState.Active, NextPoll = DateTimeOffset.UtcNow,
                 StartDate = new DateOnly(2026, 1, 1) });
             GmailTestSource.Add(db, s, id);
+            await GmailTestSource.AddComboAsync(db, s, id);
             await db.SaveChangesAsync();
             var job = await queue.ClaimAsync(default);
             Assert.NotNull(job);
@@ -208,5 +214,57 @@ public class GmailWorkerTests
         var inbox = await db.GmailConnections.AsNoTracking().SingleAsync(x => x.Id == id);
         Assert.Equal("next", inbox.Checkpoint);
         Assert.Equal(ConnectionState.ReconnectRequired, inbox.Status);
+    }
+
+    [PostgresFact]
+    public async Task CorrectMappingAndResolveNewMailWithoutReplayingTheReview()
+    {
+        await using var s = await AuthorizationScenario.CreateAsync();
+        await using var scope = s.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SalonOSDbContext>();
+        var queue = scope.ServiceProvider.GetRequiredService<ISyncQueue>();
+        var inbox = Guid.NewGuid();
+        db.GmailConnections.Add(new() { OrganizationId = s.OrganizationId, Id = inbox, Email = "combo@example.org",
+            Status = ConnectionState.Active, StartDate = new(2026, 1, 1), NextPoll = DateTimeOffset.UtcNow });
+        var source = GmailTestSource.Add(db, s, inbox);
+        var services = await GmailTestSource.AddComboAsync(db, s, inbox);
+        await db.SaveChangesAsync();
+        var first = await queue.ClaimAsync(default);
+        Assert.NotNull(first);
+        var mail = new BookingCandidate(MessageState.NeedsReview, "COMBO-1", new(2027, 1, 1, 10, 0, 0),
+            Service: "Ｇｅｌ＋Ａｒｔ", NoPreference: true, SalonName: "A店", CanResolveDuration: true);
+        await queue.RecordAsync(first, "1", mail, default);
+        var url = $"/api/v1/organizations/{s.OrganizationId}/gmail-connections/{inbox}/routing";
+        RoutingEdit Edit(long version, ServiceRule[]? mappings) => new(version, [new(SalonBoardMailPolicy.Code,
+            source, true, [new(s.BranchAId, null, "A店", null)], [], mappings)]);
+        var rule = new ServiceRule(s.BranchAId, "Gel+Art", services);
+        Assert.Equal(HttpStatusCode.BadRequest, (await s.AdminClient.PutAsJsonAsync(url,
+            Edit(1, [rule, rule with { Label = mail.Service! }]))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await s.AdminClient.PutAsJsonAsync(url,
+            Edit(1, [rule with { BranchId = s.BranchBId }]))).StatusCode);
+        (await s.AdminClient.PutAsJsonAsync(url, Edit(1, [rule]))).EnsureSuccessStatusCode();
+        (await s.AdminClient.PutAsJsonAsync(url, Edit(2, null))).EnsureSuccessStatusCode();
+        var response = await s.AdminClient.GetFromJsonAsync<JsonElement>(url);
+        var mapping = response.GetProperty("data").GetProperty("edit").GetProperty("sources")[0].GetProperty("services")[0];
+        Assert.Equal(2, mapping.GetProperty("serviceIds").GetArrayLength());
+        await Assert.ThrowsAsync<LeaseLostException>(() => queue.RecordAsync(first, "stale", mail, default));
+        var next = await queue.ClaimAsync(default);
+        Assert.NotNull(next);
+        await queue.RecordAsync(next, "2", mail with { Reference = "COMBO-2" }, default);
+        await db.Services.Where(x => x.OrganizationId == s.OrganizationId && x.Id == services[0])
+            .ExecuteUpdateAsync(u => u.SetProperty(x => x.DefaultMinutes, (int?)null));
+        await queue.RecordAsync(next, "3", mail with { Reference = "COMBO-3" }, default);
+        await queue.RecordAsync(next, "4", mail with { Reference = "COMBO-4", DurationMinutes = 45,
+            Status = MessageState.Parsed, CanResolveDuration = false }, default);
+        var results = (await db.GmailMessages.Where(m => m.ConnectionId == inbox).OrderBy(m => m.MessageId)
+            .Select(m => m.Result).ToArrayAsync()).Select(json => JsonSerializer.Deserialize<BookingCandidate>(json!)!).ToArray();
+        Assert.Equal(4, results.Length);
+        Assert.Equal("unmapped_service", results[0].Routing!.Reason);
+        Assert.Equal(MessageState.Parsed, results[1].Status);
+        Assert.Null(results[1].Routing!.EmployeeId);
+        Assert.Null(results[1].DurationMinutes);
+        Assert.Equal(TimeSpan.FromMinutes(105), results[1].CleanupEndUtc - results[1].StartUtc);
+        Assert.Equal("missing_duration", results[2].Routing!.Reason);
+        Assert.Equal(TimeSpan.FromMinutes(45), results[3].ServiceEndUtc - results[3].StartUtc);
     }
 }

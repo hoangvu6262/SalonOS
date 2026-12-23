@@ -46,6 +46,12 @@ export type EmployeeCompensation = {
 const path = '/employees'
 export const listEmployees = (organizationId: string, search: string, signal: AbortSignal) =>
     readOrg<Employee[]>(organizationId, path + (search ? '?search=' + encodeURIComponent(search) : ''), signal)
+export const branchEmployees = (organizationId: string, branchId: string, effectiveOn: string, signal: AbortSignal) =>
+    readOrg<Employee[]>(
+        organizationId,
+        path + '?' + new URLSearchParams({ branchId, effectiveOn, active: 'true' }),
+        signal
+    )
 export const createEmployee = (organizationId: string, body: NewEmployee) =>
     apiClient.post<ApiResponse<CreatedEmployee>>(orgPath(organizationId) + path, body)
 const employeePath = (id: string) => path + '/' + encodeURIComponent(id)

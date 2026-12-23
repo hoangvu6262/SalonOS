@@ -32,6 +32,10 @@ import BadgeOutlined from '@mui/icons-material/BadgeOutlined'
 import CategoryOutlined from '@mui/icons-material/CategoryOutlined'
 import MailOutline from '@mui/icons-material/MailOutline'
 import { gmailReturnOrg, gmailReturnBranch } from '@/api/gmail'
+import ContentCutOutlined from '@mui/icons-material/ContentCutOutlined'
+import DateRangeOutlined from '@mui/icons-material/DateRangeOutlined'
+import { ServicesPage } from '@/features/services/pages/ServicesPage/ServicesPage'
+import { WorkingSchedulePage } from '@/features/availability/pages/WorkingSchedulePage/WorkingSchedulePage'
 import { GmailPage } from '@/features/gmail/pages/GmailPage/GmailPage'
 import { gmailMessages } from '@/locales/gmail'
 import { CustomersPage } from '@/features/customers/pages/CustomersPage/CustomersPage'
@@ -222,7 +226,15 @@ function OrganizationWorkspace({
         scrollRegion.current?.scrollTo({ top: 0, left: 0 })
     }, [page, branchKey])
     useEffect(() => {
-        if ((hash === routes.gmail || hash === routes.catalogs || hash === routes.customers) && waitingForBranch) return
+        if (
+            (hash === routes.services ||
+                hash === routes.schedule ||
+                hash === routes.gmail ||
+                hash === routes.catalogs ||
+                hash === routes.customers) &&
+            waitingForBranch
+        )
+            return
         if (org && hash && hash !== page) window.location.replace(page)
     }, [org, hash, page, waitingForBranch])
     const theme = useTheme()
@@ -248,6 +260,18 @@ function OrganizationWorkspace({
             Icon: CategoryOutlined,
             shown: permitted(routes.catalogs, org, branchAccess) === routes.catalogs,
         },
+        {
+            hash: routes.services,
+            name: labels.services[language],
+            Icon: ContentCutOutlined,
+            shown: permitted(routes.services, org, branchAccess) === routes.services,
+        },
+        {
+            hash: routes.schedule,
+            name: labels.availability[language],
+            Icon: DateRangeOutlined,
+            shown: permitted(routes.schedule, org, branchAccess) === routes.schedule,
+        },
         { hash: routes.roles, name: copy.roles, Icon: AdminPanelSettingsOutlined, shown: can(org, grants.roles) },
         { hash: routes.assignments, name: copy.assignments, Icon: GroupOutlined, shown: can(org, grants.roles) },
         { hash: routes.features, name: copy.features, Icon: TuneRounded, shown: can(org, grants.features) },
@@ -259,6 +283,8 @@ function OrganizationWorkspace({
         },
         { hash: routes.employees, name: copy.employees, Icon: BadgeOutlined, shown: can(org, grants.employees) },
     ]
+    const schedulingKey = JSON.stringify([branchKey, org, branchAccess])
+    const selectedBranch = data?.[0].find(b => b.id === branchId)
     const adminProps = org && {
         organizationId: orgId,
         organizationName: organization.name,
@@ -374,6 +400,27 @@ function OrganizationWorkspace({
                             {page === routes.customers && adminProps && branchAccess && branchId && (
                                 <CustomersPage {...adminProps} access={branchAccess} branchId={branchId} />
                             )}
+                            {page === routes.services && adminProps && !waitingForBranch && (
+                                <ServicesPage
+                                    key={schedulingKey}
+                                    {...adminProps}
+                                    branch={selectedBranch}
+                                    access={branchAccess}
+                                />
+                            )}
+                            {page === routes.schedule &&
+                                adminProps &&
+                                !waitingForBranch &&
+                                (selectedBranch && branchAccess ? (
+                                    <WorkingSchedulePage
+                                        key={schedulingKey}
+                                        {...adminProps}
+                                        branch={selectedBranch}
+                                        access={branchAccess}
+                                    />
+                                ) : (
+                                    <Typography>{copy.pickBranch}</Typography>
+                                ))}
                             {page === routes.gmail && adminProps && data && (
                                 <GmailPage
                                     key={JSON.stringify([

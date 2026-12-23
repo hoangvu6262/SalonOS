@@ -5,6 +5,17 @@ const branch = z
     .refine(v => !!(v.storeId || v.salonName || v.address), { path: ['storeId'], message: 'routing.identifier' })
 const staff = z.object({ employeeId: z.uuid(), alias: z.string().trim().min(1) })
 const unique = (keys: string[]) => new Set(keys).size === keys.length
+const serviceMappings = z
+    .array(
+        z.object({
+            branchId: z.uuid(),
+            label: z.string().trim().min(1),
+            serviceIds: z.array(z.uuid()).min(1).refine(unique, { message: 'routing.duplicateService' }),
+        })
+    )
+    .refine(values => unique(values.map(m => JSON.stringify([m.branchId, m.label.normalize('NFKC').trim()]))), {
+        message: 'routing.duplicateMapping',
+    })
 const source = z
     .object({
         provider: z.string().min(1),
@@ -12,6 +23,7 @@ const source = z
         enabled: z.boolean(),
         branches: z.array(branch),
         staff: z.array(staff),
+        services: serviceMappings.nullish(),
     })
     .refine(v => unique(v.branches.flatMap(b => (b.storeId ? [b.storeId] : []))), {
         path: ['branches'],

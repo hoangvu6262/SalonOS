@@ -2,6 +2,11 @@ using Microsoft.Extensions.Configuration;
 using SalonOS.Application.Gmail.ListBookings;
 using SalonOS.Application.Gmail.ProcessInbox;
 using SalonOS.Application.Gmail;
+using SalonOS.Application.Services;
+using SalonOS.Application.Availability;
+using SalonOS.Application.Availability.CheckVisit;
+using SalonOS.Infrastructure.Persistence.Availability;
+using SalonOS.Infrastructure.Persistence.Services;
 using SalonOS.Infrastructure.Gmail;
 using SalonOS.Infrastructure.Persistence.Gmail;
 using SalonOS.Application.Abstractions.Customers;
@@ -40,6 +45,10 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, string connectionString)
     {
         services.AddDbContext<SalonOSDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddScoped<IScheduleStore, ScheduleStore>();
+        services.AddScoped<IVisitReader, VisitReader>();
+        services.AddScoped<VisitQuery>();
+        services.AddScoped<IServiceStore, ServiceStore>();
         services.AddScoped<IDatabaseReadiness, DatabaseReadiness>();
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IPasswordService, PasswordService>();

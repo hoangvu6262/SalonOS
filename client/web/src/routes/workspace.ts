@@ -8,6 +8,8 @@ export const routes = {
     features: '#features',
     payrollCodes: '#payroll-codes',
     employees: '#employees',
+    services: '#services',
+    schedule: '#working-schedule',
     gmail: '#gmail',
     customers: '#customers',
     catalogs: '#catalogs',
@@ -23,6 +25,13 @@ export function permitted(hash: string, org?: Access, branch?: Access) {
     if (
         hash === routes.gmail &&
         [org, branch].some(a => can(a, grants.gmail) || can(a, grants.gmailRouting) || can(a, grants.gmailBookings))
+    )
+        return hash
+    if (hash === routes.services && can(branch ?? org, grants.servicesView)) return hash
+    if (
+        hash === routes.schedule &&
+        (can(branch ?? org, grants.availabilityOwn) || can(branch ?? org, grants.availabilityBranch)) &&
+        (branch ?? org).enabledFeatures.includes('employees')
     )
         return hash
     if (hash === routes.catalogs && (can(org, grants.catalogsManage) || can(branch ?? org, grants.catalogsView)))

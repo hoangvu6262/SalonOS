@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SalonOS.Application.Gmail;
 using SalonOS.Application.Gmail.ProcessInbox;
+using SalonOS.Application.Availability.CheckVisit;
 using SalonOS.Application.Notifications;
 using SalonOS.Domain.Authorization;
 using SalonOS.Domain.Gmail;
@@ -11,9 +12,9 @@ using SalonOS.Infrastructure.Persistence.Entities.Gmail;
 namespace SalonOS.Infrastructure.Persistence.Gmail;
 
 public sealed class SyncQueue(SalonOSDbContext db, GmailProtection keys, SyncSettings settings, TimeProvider clock,
-    INotificationStore notifications) : ISyncQueue
+    INotificationStore notifications, VisitQuery visits) : ISyncQueue
 {
-    private readonly BookingRoutingQuery routing = new(db);
+    private readonly BookingRoutingQuery routing = new(db, visits);
     private const int MaxPower = 6;
     private IQueryable<GmailConnection> Enabled => db.GmailConnections.Where(x =>
         x.Status == ConnectionState.Active && db.OrganizationFeatures.Any(f => f.OrganizationId == x.OrganizationId &&

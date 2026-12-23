@@ -53,9 +53,28 @@ public sealed class GmailRoutingStore(SalonOSDbContext db, TimeProvider clock) :
                     .Select(m => new BranchRule(m.BranchId, m.StoreId, m.SalonName, m.Address)).ToArray(),
                 db.GmailStaffAliases.Where(a => scope.Employees && a.OrganizationId == org &&
                         a.ConnectionId == id && a.Provider == s.Provider)
-                    .Select(a => new StaffRule(a.EmployeeId, a.Alias)).ToArray()))
+                    .Select(a => new StaffRule(a.EmployeeId, a.Alias)).ToArray(), null))
             .AsSplitQuery().ToArrayAsync(ct);
-        return new(new(version.Value, sources), Providers, catalog, branches, employees, true, scope.Employees);
+        if (!scope.Services) return new(new(version.Value, sources), Providers, catalog, branches, employees, true, scope.Employees);
+        var options = (await (from b in db.BranchServices
+            join s in db.Services on new { b.OrganizationId, Id = b.ServiceId } equals new { s.OrganizationId, s.Id }
+            where b.OrganizationId == org && (branch == null || b.BranchId == branch) && b.Enabled && s.IsActive
+            orderby s.Name
+            select new { b.BranchId, s.Id, s.Name, s.Code }).ToArrayAsync(ct))
+            .GroupBy(x => x.BranchId).ToDictionary(g => g.Key,
+                g => g.Select(s => new RoutingOption(s.Id, s.Name + " · " + s.Code)).ToArray());
+        var mappings = await (from m in db.GmailServiceMappings
+            join i in db.GmailServiceMappingItems on new { m.OrganizationId, m.ConnectionId, m.Provider, m.BranchId, m.Id }
+                equals new { i.OrganizationId, i.ConnectionId, i.Provider, i.BranchId, Id = i.MappingId }
+            where m.OrganizationId == org && m.ConnectionId == id && (branch == null || m.BranchId == branch)
+            orderby m.Label
+            select new { m.Provider, m.BranchId, m.Label, i.ServiceId }).ToArrayAsync(ct);
+        var rules = sources.Select(s => s with
+        {
+            Services = mappings.Where(m => m.Provider == s.Provider).GroupBy(m => new { m.BranchId, m.Label })
+                .Select(g => new ServiceRule(g.Key.BranchId, g.Key.Label, g.Select(i => i.ServiceId).ToArray())).ToArray()
+        }).ToArray();
+        return new(new(version.Value, rules), Providers, catalog, branches, employees, true, scope.Employees, options, true);
     }
 
     private static bool Valid(SourceRule rule, RoutingView view)
@@ -63,6 +82,16 @@ public sealed class GmailRoutingStore(SalonOSDbContext db, TimeProvider clock) :
         if (!Providers.Any(p => p.Code == rule.Provider && p.Available)) return false;
         var disabling = !rule.Enabled && view.Edit.Sources.Any(x => x.Provider == rule.Provider &&
             x.CustomerSourceId == rule.CustomerSourceId);
+        if (rule.Services is { } mappings)
+        {
+            if (!view.CanSelectServices || view.ServiceOptions == null ||
+                mappings.GroupBy(m => (m.BranchId, BookingRouting.Key(m.Label))).Any(g => g.Count() > 1) ||
+                mappings.Any(m => BookingRouting.Key(m.Label).Length == 0 || m.ServiceIds.Length == 0 ||
+                    m.ServiceIds.Distinct().Count() != m.ServiceIds.Length ||
+                    !view.ServiceOptions.TryGetValue(m.BranchId, out var choices) ||
+                    m.ServiceIds.Any(id => !choices.Any(c => c.Id == id))))
+                return false;
+        }
         var storeIds = rule.Branches.Select(b => b.StoreId?.Trim()).Where(x => !string.IsNullOrEmpty(x)).ToArray();
         var aliases = rule.Staff.Select(a => (a.EmployeeId, BookingRouting.Key(a.Alias))).ToArray();
         return (disabling || view.CustomerSources.Any(x => x.Id == rule.CustomerSourceId)) &&
@@ -91,6 +120,9 @@ public sealed class GmailRoutingStore(SalonOSDbContext db, TimeProvider clock) :
 
         var aliases = db.GmailStaffAliases.Where(x => x.OrganizationId == org && x.ConnectionId == id);
         var codes = edit.Sources.Select(s => s.Provider).ToArray();
+        var mappings = db.GmailServiceMappings.Where(m => m.OrganizationId == org && m.ConnectionId == id);
+        if (!scope.Services && await mappings.AnyAsync(m => !codes.Contains(m.Provider), ct))
+            return OperationResult<long>.Failure(AuthorizationErrors.PermissionDenied);
         if (!scope.Employees && await aliases.AnyAsync(x => !codes.Contains(x.Provider), ct))
             return OperationResult<long>.Failure(AuthorizationErrors.PermissionDenied);
         if (scope.Employees) await aliases.ExecuteDeleteAsync(ct);
@@ -107,6 +139,24 @@ public sealed class GmailRoutingStore(SalonOSDbContext db, TimeProvider clock) :
             }
             link.CustomerSourceId = rule.CustomerSourceId;
             link.Enabled = rule.Enabled;
+            if (rule.Services is { } services)
+            {
+                await mappings.Where(m => m.Provider == rule.Provider).ExecuteDeleteAsync(ct);
+                foreach (var service in services)
+                {
+                    var mappingId = Guid.NewGuid();
+                    db.GmailServiceMappings.Add(new()
+                    {
+                        OrganizationId = org, ConnectionId = id, Provider = rule.Provider, BranchId = service.BranchId,
+                        Id = mappingId, Label = service.Label.Trim(), NormalizedLabel = BookingRouting.Key(service.Label)
+                    });
+                    db.GmailServiceMappingItems.AddRange(service.ServiceIds.Select(serviceId => new GmailServiceMappingItem
+                    {
+                        OrganizationId = org, ConnectionId = id, Provider = rule.Provider, BranchId = service.BranchId,
+                        MappingId = mappingId, ServiceId = serviceId
+                    }));
+                }
+            }
             db.GmailBranchMappings.AddRange(rule.Branches.Select(b => new GmailBranchMapping
             {
                 OrganizationId = org, ConnectionId = id, Provider = rule.Provider, Id = Guid.NewGuid(),

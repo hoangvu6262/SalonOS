@@ -8,6 +8,7 @@ import { Modal } from '@/components/Modal/Modal'
 import { SelectField } from '@/components/SelectField/SelectField'
 import { SearchSelectField } from '@/components/SearchSelectField/SearchSelectField'
 import { InputField } from '@/components/InputField/InputField'
+import { ServiceMappings } from '@/features/gmail/components/ServiceMappings/ServiceMappings'
 import { routing, type RoutingEdit } from '@/features/gmail/schemas/routing'
 import { useScopedRead } from '@/hooks/useScopedRead'
 import { useLanguage } from '@/hooks/useLanguage'
@@ -320,6 +321,7 @@ function Mappings({ view, index }: { view: RoutingView; index: number }) {
                     </Stack>
                 </>
             )}
+            {view.canSelectServices && <ServiceMappings view={view} index={index} />}
             {(issues?.branches?.root || issues?.staff?.root || issues?.branches?.message || issues?.staff?.message) && (
                 <Alert severity="error">{t.duplicate}</Alert>
             )}

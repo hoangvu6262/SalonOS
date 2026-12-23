@@ -1,3 +1,11 @@
+using SalonOS.Application.Services;
+using SalonOS.Application.Services.ReadServices;
+using SalonOS.Application.Services.SaveService;
+using SalonOS.Application.Services.SaveOffering;
+using SalonOS.Application.Services.SaveBuffer;
+using SalonOS.Application.Availability.ReadSchedule;
+using SalonOS.Application.Availability.SaveSchedule;
+using SalonOS.Application.Availability.CheckVisit;
 using SalonOS.Application.Gmail.ListBookings;
 using SalonOS.Application.Gmail.ReadRouting;
 using SalonOS.Application.Gmail.SaveRouting;
@@ -85,6 +93,14 @@ internal static class ApplicationDependencyInjection
         services.AddScoped<ListBookingsHandler>();
         services.AddScoped<ReadRoutingHandler>();
         services.AddScoped<SaveRoutingHandler>();
+        services.AddScoped<ReadServicesHandler>();
+        services.AddScoped<ServiceAccess>();
+        services.AddScoped<SaveServiceHandler>();
+        services.AddScoped<SaveOfferingHandler>();
+        services.AddScoped<SaveBufferHandler>();
+        services.AddScoped<ReadScheduleHandler>();
+        services.AddScoped<SaveScheduleHandler>();
+        services.AddScoped<CheckVisitHandler>();
         services.AddScoped<AuthorizeHandler>();
         services.AddScoped<CompleteAuthorizationHandler>();
         services.AddScoped<ListConnectionsHandler>();

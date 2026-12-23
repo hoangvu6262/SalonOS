@@ -27,6 +27,8 @@ public class GmailStorageTests
         await Reject(Inbox(other.BranchAId), PostgresErrorCodes.ForeignKeyViolation);
         await using var insert = new NpgsqlCommand(Inbox(s.BranchAId), db, tx);
         await insert.ExecuteNonQueryAsync();
+        await Reject($"INSERT INTO branch_booking_settings(organization_id,branch_id) VALUES ('{s.OrganizationId}','{other.BranchAId}')",
+            PostgresErrorCodes.ForeignKeyViolation);
         var source = Guid.NewGuid();
         var foreignSource = Guid.NewGuid();
         var foreignEmployee = Guid.NewGuid();

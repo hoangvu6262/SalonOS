@@ -167,6 +167,13 @@ internal sealed class AuthorizationScenario : IAsyncDisposable
         await db.Customers.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.Notifications.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.GmailConnections.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.EmployeeScheduleExceptions.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.EmployeeWorkingHours.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.EmployeeServices.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.BranchServices.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.Services.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.OrganizationBookingSettings.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.BranchBookingSettings.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.EmployeeInvitations.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.EmployeeCompensationAssignments.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.EmployeeBranchAssignments.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();

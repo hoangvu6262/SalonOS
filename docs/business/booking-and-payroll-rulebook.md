@@ -16,7 +16,9 @@ All worked cases use fictional data. Each case identifies the parts already supp
 
 **Proposed.** Calendar visibility follows the appointment confirmation policy. A valid pending appointment still holds capacity if that policy hides it. On a competing request, keep the existing reservation and preserve the incoming reference for manager review. An overdue review triggers a reminder and leaves the hold in place. [Appointment assignment and confirmation](appointment-management.md) · [Conflict handling](appointment-conflict-rules.md#proposed-conflict-handling)
 
-**Open.** Q02 covers whether overbooking is ever allowed, along with approval authority and limits. Q03 covers a missing duration when neither booking mail nor service settings provide one. Q08 covers shared chairs, rooms and equipment that may limit capacity. [Register](../planning/pending-business-questions.md) · [SOS-301](../sprints/sprint-03/SOS-301.md) · [SOS-302](../sprints/sprint-03/SOS-302.md)
+**Confirmed for V1.** One qualified employee performs all services in a visit. Prefer the explicit email duration, otherwise add the configured durations. Apply the longest effective cleanup once. Service must fit within continuous working time. Cleanup may extend into a break or beyond the shift. Q03 requires review without a hold if the duration remains unknown. Q08 defers shared resource limits. [SOS-301 design](../superpowers/specs/2026-12-23-sos-301-design.md)
+
+**Open.** Q02 covers whether overbooking is ever allowed, along with approval authority and limits. [Register](../planning/pending-business-questions.md) · [SOS-301](../sprints/sprint-03/SOS-301.md) · [SOS-302](../sprints/sprint-03/SOS-302.md)
 
 ## Attendance and corrections
 
