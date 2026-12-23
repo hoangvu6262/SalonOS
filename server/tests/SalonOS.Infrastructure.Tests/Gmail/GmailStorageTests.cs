@@ -27,6 +27,33 @@ public class GmailStorageTests
         await Reject(Inbox(other.BranchAId), PostgresErrorCodes.ForeignKeyViolation);
         await using var insert = new NpgsqlCommand(Inbox(s.BranchAId), db, tx);
         await insert.ExecuteNonQueryAsync();
+        var source = Guid.NewGuid();
+        var foreignSource = Guid.NewGuid();
+        var foreignEmployee = Guid.NewGuid();
+        var member = await other.AddDirectoryMemberAsync(true);
+        await using var setup = new NpgsqlCommand($"""
+            INSERT INTO customer_sources (organization_id,id,name,note,percentage,fixed_fee)
+            VALUES ('{s.OrganizationId}','{source}','Test {source}','',0,0);
+            INSERT INTO customer_sources (organization_id,id,name,note,percentage,fixed_fee)
+            VALUES ('{other.OrganizationId}','{foreignSource}','Foreign','',0,0);
+            INSERT INTO employees (organization_id,id,member_id,employee_code,full_name,phone,start_date)
+            VALUES ('{other.OrganizationId}','{foreignEmployee}','{member.MemberId}','EMP','Other','','2026-01-01');
+            INSERT INTO gmail_booking_sources (organization_id,connection_id,provider,customer_source_id)
+            VALUES ('{s.OrganizationId}','{id}','salon_board','{source}');
+            """, db, tx);
+        await setup.ExecuteNonQueryAsync();
+        await Reject($"UPDATE gmail_booking_sources SET customer_source_id='{foreignSource}' WHERE organization_id='{s.OrganizationId}'",
+            PostgresErrorCodes.ForeignKeyViolation);
+        await Reject($"INSERT INTO gmail_staff_aliases VALUES ('{s.OrganizationId}','{id}','salon_board','{foreignEmployee}','A','A')",
+            PostgresErrorCodes.ForeignKeyViolation);
+        string Mapping(Guid branch) => $"""
+            INSERT INTO gmail_branch_mappings (organization_id,connection_id,provider,id,branch_id,store_id)
+            VALUES ('{s.OrganizationId}','{id}','salon_board',gen_random_uuid(),'{branch}','001')
+            """;
+        await Reject(Mapping(other.BranchAId), PostgresErrorCodes.ForeignKeyViolation);
+        await using var valid = new NpgsqlCommand(Mapping(s.BranchAId), db, tx);
+        await valid.ExecuteNonQueryAsync();
+        await Reject(Mapping(s.BranchBId), PostgresErrorCodes.UniqueViolation);
         var run = $"INSERT INTO gmail_sync_runs (organization_id,connection_id,id) VALUES ('{s.OrganizationId}','{id}',gen_random_uuid())";
         await using var queue = new NpgsqlCommand(run, db, tx);
         await queue.ExecuteNonQueryAsync();

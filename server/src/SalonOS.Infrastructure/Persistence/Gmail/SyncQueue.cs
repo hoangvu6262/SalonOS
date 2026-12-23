@@ -13,6 +13,7 @@ namespace SalonOS.Infrastructure.Persistence.Gmail;
 public sealed class SyncQueue(SalonOSDbContext db, GmailProtection keys, SyncSettings settings, TimeProvider clock,
     INotificationStore notifications) : ISyncQueue
 {
+    private readonly BookingRoutingQuery routing = new(db);
     private const int MaxPower = 6;
     private IQueryable<GmailConnection> Enabled => db.GmailConnections.Where(x =>
         x.Status == ConnectionState.Active && db.OrganizationFeatures.Any(f => f.OrganizationId == x.OrganizationId &&
@@ -54,6 +55,7 @@ public sealed class SyncQueue(SalonOSDbContext db, GmailProtection keys, SyncSet
             .Select(x => x.TimeZone).SingleOrDefaultAsync(ct);
         var token = credentials == null || credentials.TokenExpiresAt <= now ? null :
             keys.Open(inbox.OrganizationId, inbox.Id, credentials.ProtectedToken);
+        var source = await routing.SourceAsync(inbox.OrganizationId, inbox.Id, ct);
         run.Status = RunState.Running;
         run.Lease = Guid.NewGuid();
         run.LeaseUntil = now + SyncSettings.LeaseDuration;
@@ -63,7 +65,7 @@ public sealed class SyncQueue(SalonOSDbContext db, GmailProtection keys, SyncSet
         await tx.CommitAsync(ct);
         db.ChangeTracker.Clear();
         return new(inbox.OrganizationId, inbox.Id, run.Id, run.Lease.Value, inbox.Version, token,
-            inbox.StartDate, zone, inbox.Checkpoint, inbox.WatchExpiresAt);
+            inbox.StartDate, zone, inbox.Checkpoint, inbox.WatchExpiresAt) { SalonBoardSourceId = source };
     }
 
     private IQueryable<GmailRun> Owned(SyncJob j) => db.GmailRuns.Where(r =>
@@ -76,6 +78,8 @@ public sealed class SyncQueue(SalonOSDbContext db, GmailProtection keys, SyncSet
         var until = clock.GetUtcNow() + SyncSettings.LeaseDuration;
         if (await Owned(j).ExecuteUpdateAsync(u => u.SetProperty(r => r.LeaseUntil, until), ct) != 1)
             throw new LeaseLostException();
+        if (j.SalonBoardSourceId == null || await routing.SourceAsync(j.Org, j.Inbox, ct) != j.SalonBoardSourceId)
+            throw new LeaseLostException();
         return !await db.GmailMessages.AnyAsync(m => m.OrganizationId == j.Org && m.ConnectionId == j.Inbox &&
             m.MessageId == id && m.Status != MessageState.Pending && m.Status != MessageState.Failed, ct);
     }
@@ -86,13 +90,20 @@ public sealed class SyncQueue(SalonOSDbContext db, GmailProtection keys, SyncSet
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         if (await Enabled.Where(x => x.OrganizationId == j.Org && x.Id == j.Inbox && x.Version == j.Version)
             .ExecuteUpdateAsync(u => u.SetProperty(x => x.NextPoll, x => x.NextPoll), ct) != 1) throw new LeaseLostException();
+        if (!await routing.EligibleAsync(j, ct)) throw new LeaseLostException();
+        var branch = await Enabled.Where(c => c.OrganizationId == j.Org && c.Id == j.Inbox)
+            .Select(c => c.BranchId).SingleAsync(ct);
+        if (result.Status is MessageState.Parsed or MessageState.NeedsReview)
+            result = await routing.ResolveAsync(j, branch, result with
+                { Provider = SalonBoardMailPolicy.Code, CustomerSourceId = j.SalonBoardSourceId }, ct);
+
         // A new message with the same reference may be an update. Preserve it for review.
         if (result.Status == MessageState.Parsed && result.Reference != null)
         {
             var reference = JsonSerializer.Serialize(new { result.Reference });
             if (await db.GmailMessages.AnyAsync(m => m.OrganizationId == j.Org && m.ConnectionId == j.Inbox &&
                 m.Status == MessageState.Parsed && EF.Functions.JsonContains(m.Result!, reference), ct))
-                result = result with { Status = MessageState.NeedsReview };
+                result = result with { Status = MessageState.NeedsReview, Routing = new(null, null, "duplicate_reference") };
         }
         var updated = await Owned(j).ExecuteUpdateAsync(u => u
             .SetProperty(r => r.LeaseUntil, now + SyncSettings.LeaseDuration)
@@ -109,8 +120,6 @@ public sealed class SyncQueue(SalonOSDbContext db, GmailProtection keys, SyncSet
         });
         if (result.Status is MessageState.Parsed or MessageState.NeedsReview)
         {
-            var branch = await Enabled.Where(c => c.OrganizationId == j.Org && c.Id == j.Inbox)
-                .Select(c => c.BranchId).SingleAsync(ct);
             await notifications.PublishCandidateAsync(j.Org, branch, j.Inbox, id,
                 result.Status == MessageState.Parsed ? NotificationEvents.BookingCandidate :
                     NotificationEvents.BookingReview, ct);
@@ -134,12 +143,16 @@ public sealed class SyncQueue(SalonOSDbContext db, GmailProtection keys, SyncSet
         var run = await Owned(j).SingleOrDefaultAsync(ct);
         if (run == null) return;
         run.FinishedAt = now;
-        run.Status = error == null ? RunState.Completed : RunState.Failed;
+        var paused = error == null && (j.ImportPaused || !await routing.EligibleAsync(j, ct));
+        run.Status = paused ? RunState.Stopped : error == null ? RunState.Completed : RunState.Failed;
         run.Failure = inbox.Failure = error?.Message;
         if (error == null)
         {
-            inbox.Checkpoint = checkpoint;
-            inbox.LastSuccess = now;
+            if (!paused)
+            {
+                inbox.Checkpoint = checkpoint;
+                inbox.LastSuccess = now;
+            }
             inbox.Attempts = 0;
         }
         else
@@ -161,7 +174,7 @@ public sealed class SyncQueue(SalonOSDbContext db, GmailProtection keys, SyncSet
             var renewAt = watchExpiry.AddDays(-6);
             if (renewAt < inbox.NextPoll) inbox.NextPoll = renewAt > now ? renewAt : now + SyncSettings.RetryDelay;
         }
-        if (error == null && decimal.TryParse(checkpoint, out var completed) && inbox.PushHistoryId is { } hint)
+        if (!paused && error == null && decimal.TryParse(checkpoint, out var completed) && inbox.PushHistoryId is { } hint)
         {
             if (hint > completed) inbox.NextPoll = now;
             else inbox.PushHistoryId = null;

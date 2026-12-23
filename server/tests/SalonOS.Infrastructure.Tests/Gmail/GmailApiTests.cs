@@ -1,4 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.EntityFrameworkCore;
+using SalonOS.Infrastructure.Persistence;
+using SalonOS.Domain.Gmail;
 using SalonOS.Application.Gmail;
 using System.Net;
 using System.Net.Http.Json;
@@ -12,6 +15,51 @@ namespace SalonOS.Infrastructure.Tests.Gmail;
 [Collection("Gmail queue")]
 public class GmailApiTests
 {
+    [PostgresFact]
+    public async Task AtomicRoutingRejectsForeignLinksAndStaleSaves()
+    {
+        await using var s = await AuthorizationScenario.CreateAsync();
+        await using var other = await AuthorizationScenario.CreateAsync();
+        await using var scope = s.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<SalonOSDbContext>();
+        var id = Guid.NewGuid();
+        var source = Guid.NewGuid();
+        db.GmailConnections.Add(new() { OrganizationId = s.OrganizationId, Id = id,
+            Email = "routing@example.org", Status = ConnectionState.Disabled, StartDate = new(2026, 1, 1) });
+        db.CustomerSources.Add(new() { OrganizationId = s.OrganizationId, Id = source,
+            Name = "Test", Note = "", Percentage = 0, FixedFee = 0 });
+        await db.SaveChangesAsync();
+        var url = $"/api/v1/organizations/{s.OrganizationId}/gmail-connections/{id}/routing";
+        RoutingEdit Edit(Guid branch) => new(1, [new("salon_board", source, true,
+            [new(branch, "001", "Test", null)], [])]);
+        await s.GrantBranchPermissionAsync(PermissionCodes.GmailManageRouting);
+        Assert.Equal(HttpStatusCode.NotFound, (await s.MemberClient.GetAsync(url + $"?branchId={s.BranchAId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.AdminClient.GetAsync(url)).StatusCode);
+        Assert.False((await s.AdminClient.PutAsJsonAsync(url, Edit(other.BranchAId))).IsSuccessStatusCode);
+        var attempts = await Task.WhenAll(s.AdminClient.PutAsJsonAsync(url, Edit(s.BranchAId)),
+            s.AdminClient.PutAsJsonAsync(url, Edit(s.BranchAId)));
+        Assert.Single(attempts, r => r.IsSuccessStatusCode);
+        Assert.Single(attempts, r => r.StatusCode == HttpStatusCode.Conflict);
+        Assert.Contains("001", await s.AdminClient.GetStringAsync(url));
+        await db.CustomerSources.Where(x => x.Id == source && x.OrganizationId == s.OrganizationId)
+            .ExecuteUpdateAsync(u => u.SetProperty(x => x.IsActive, false));
+        var staleSource = Edit(s.BranchAId) with { Version = 2 };
+        Assert.False((await s.AdminClient.PutAsJsonAsync(url, staleSource)).IsSuccessStatusCode);
+        var off = staleSource with { Sources = [staleSource.Sources[0] with { Enabled = false }] };
+        (await s.AdminClient.PutAsJsonAsync(url, off)).EnsureSuccessStatusCode();
+    }
+
+    [PostgresFact]
+    public async Task RoutingDoesNotGrantConnectionAdministration()
+    {
+        await using var s = await AuthorizationScenario.CreateAsync();
+        var root = $"/api/v1/organizations/{s.OrganizationId}/gmail-connections";
+        var query = $"?branchId={s.BranchAId}";
+        await s.GrantBranchPermissionAsync(PermissionCodes.GmailManageRouting);
+        Assert.Equal(HttpStatusCode.OK, (await s.MemberClient.GetAsync(root + "/routing" + query)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await s.MemberClient.GetAsync(root + "/routing")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await s.MemberClient.GetAsync(root + query)).StatusCode);
+    }
     private sealed class Consent : IGoogleAuthorization
     {
         public bool Configured => true;
@@ -81,11 +129,14 @@ public class GmailApiTests
         Assert.Equal(HttpStatusCode.Forbidden, (await s.MemberClient.GetAsync(branch)).StatusCode);
         await s.GrantBranchPermissionAsync(PermissionCodes.GmailConfigureConnections);
         Assert.Equal(HttpStatusCode.OK, (await s.MemberClient.GetAsync(branch)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await s.MemberClient.GetAsync(root + $"/routing?branchId={s.BranchAId}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await s.MemberClient.GetAsync(root)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await s.MemberClient.PostAsJsonAsync(root + "/authorize",
             new { startDate = "2026-01-01" })).StatusCode);
         await s.AdminClient.PutAsJsonAsync($"/api/v1/organizations/{s.OrganizationId}/features/gmail",
             new { isEnabled = false, expectedVersion = 1 });
         Assert.Equal(HttpStatusCode.Forbidden, (await s.AdminClient.GetAsync(root)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await s.AdminClient.GetAsync(root + "/routing")).StatusCode);
     }
 }

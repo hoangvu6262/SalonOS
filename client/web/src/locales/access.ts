@@ -51,6 +51,7 @@ export const labels: Record<string, Bilingual> = {
     'statistics.view': { vi: 'Xem thống kê', en: 'View statistics' },
     'statistics.export': { vi: 'Xuất thống kê', en: 'Export statistics' },
     'gmail.configure_connections': { vi: 'Cấu hình kết nối', en: 'Configure connections' },
+    'gmail.view_bookings': { vi: 'Xem email đặt lịch đã phân tích', en: 'View parsed booking emails' },
     'gmail.manage_routing': { vi: 'Quản lý định tuyến', en: 'Manage routing' },
     'notifications.read': { vi: 'Đọc thông báo', en: 'Read notifications' },
     'notifications.configure': { vi: 'Cấu hình thông báo', en: 'Configure notifications' },

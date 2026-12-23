@@ -375,7 +375,20 @@ function OrganizationWorkspace({
                                 <CustomersPage {...adminProps} access={branchAccess} branchId={branchId} />
                             )}
                             {page === routes.gmail && adminProps && data && (
-                                <GmailPage {...adminProps} branches={data[0]} branchId={branchId || null} />
+                                <GmailPage
+                                    key={JSON.stringify([
+                                        org?.organizationId,
+                                        branchId,
+                                        org?.permissions,
+                                        branchAccess?.permissions,
+                                        org?.enabledFeatures,
+                                        branchAccess?.enabledFeatures,
+                                    ])}
+                                    branchAccess={branchAccess}
+                                    {...adminProps}
+                                    branches={data[0]}
+                                    branchId={branchId || null}
+                                />
                             )}
                             {page === routes.catalogs &&
                                 adminProps &&

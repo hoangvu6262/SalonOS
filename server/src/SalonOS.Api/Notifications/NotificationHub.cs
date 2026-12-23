@@ -18,7 +18,9 @@ public sealed class NotificationHub(GmailAccess gmailAccess) : Hub
     {
         var scope = new InboxScope(organizationId, branchId);
         if (!Guid.TryParse(Context.UserIdentifier, out var account) ||
-            await gmailAccess.CheckAsync(account, scope, Context.ConnectionAborted) is not null)
+            (await gmailAccess.CheckAsync(account, scope, Context.ConnectionAborted) is not null &&
+             !(await gmailAccess.RoutingAsync(account, scope, Context.ConnectionAborted)).IsSuccess &&
+             !(await gmailAccess.BookingsAsync(account, scope, Context.ConnectionAborted)).IsSuccess))
             throw new HubException("Gmail subscription denied.");
 
         await Groups.AddToGroupAsync(Context.ConnectionId, GmailGroup(scope), Context.ConnectionAborted);

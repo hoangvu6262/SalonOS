@@ -34,6 +34,9 @@ public class SalonBoardParserTests
         const string body = """
             ---------- Thư đã chuyển tiếp ---------
             Tiêu đề: 【ポイント利用明日】予約連絡
+            テスト店 様
+            HOT PEPPER Beauty「SALON BOARD」にお客様から
+            ポイントを利用したご予約が入りました。
             ◇ご予約内容
             ■予約番号
             　TEST-004
@@ -62,7 +65,7 @@ public class SalonBoardParserTests
             """;
         var result = SalonBoardParser.Parse(body);
         Assert.Equal(new BookingCandidate(MessageState.Parsed, "TEST-004", new DateTime(2027, 1, 5, 13, 0, 0),
-            90, "その他 · 【テスト】ネイル", null, true, 13980, 400, 13580), result);
+            90, "その他 · 【テスト】ネイル", null, true, 13980, 400, 13580, SalonName: "テスト店"), result);
         Assert.Equal(MessageState.NeedsReview, SalonBoardParser.Parse(body + "\n予約キャンセル").Status);
         Assert.Equal(MessageState.NeedsReview, SalonBoardParser.Parse(body + "\n■予約番号\nOTHER").Status);
     }

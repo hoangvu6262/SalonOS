@@ -7,6 +7,9 @@ using SalonOS.Api.Authentication;
 using SalonOS.Api.Errors;
 using SalonOS.Application.Gmail;
 using SalonOS.Domain.Gmail;
+using SalonOS.Application.Gmail.ListBookings;
+using SalonOS.Application.Gmail.ReadRouting;
+using SalonOS.Application.Gmail.SaveRouting;
 using SalonOS.Application.Gmail.Authorize;
 using SalonOS.Application.Gmail.CompleteAuthorization;
 using SalonOS.Application.Gmail.ListConnections;
@@ -20,6 +23,7 @@ namespace SalonOS.Api.Controllers.V1;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("api/v1/organizations/{organizationId:guid}/gmail-connections")]
 public sealed class GmailConnectionsController(ListConnectionsHandler list, ListRunsHandler runs, QueueSyncHandler queue,
+    ListBookingsHandler bookings, ReadRoutingHandler readRouting, SaveRoutingHandler saveRouting,
     AuthorizeHandler authorize, CompleteAuthorizationHandler complete, ChangeConnectionHandler change) : ControllerBase
 {
     private Guid Account => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -28,6 +32,38 @@ public sealed class GmailConnectionsController(ListConnectionsHandler list, List
     [HttpGet]
     public async Task<ActionResult<ApiResponseDto<IReadOnlyList<Inbox>>>> List(Guid organizationId, Guid? branchId, CancellationToken ct) =>
         this.ToActionResult(await list.HandleAsync(Account, new(organizationId, branchId), ct));
+
+    [HttpGet("booking-inboxes")]
+    public async Task<ActionResult<ApiResponseDto<BookingMailbox[]>>> BookingInboxes(Guid organizationId,
+        Guid? branchId, CancellationToken ct) =>
+        this.ToActionResult(await bookings.MailboxesAsync(Account, new(organizationId, branchId), ct));
+
+    [HttpGet("{id:guid}/bookings")]
+    public async Task<ActionResult<ApiResponseDto<BookingPage>>> Bookings(Guid organizationId, Guid? branchId,
+        Guid id, string? search, string? status, CancellationToken ct, int page = 1) =>
+        this.ToActionResult(await bookings.HandleAsync(Account, new(organizationId, branchId), id, search, status, page, ct));
+
+    [HttpGet("routing")]
+    public async Task<ActionResult<ApiResponseDto<RoutingMailbox[]>>> RoutingInboxes(Guid organizationId,
+        Guid? branchId, CancellationToken ct) =>
+        this.ToActionResult(await readRouting.ListAsync(Account, new(organizationId, branchId), ct));
+
+    [HttpGet("{id:guid}/routing")]
+    public async Task<ActionResult<ApiResponseDto<RoutingView>>> Routing(Guid organizationId, Guid? branchId,
+        Guid id, CancellationToken ct) =>
+        this.ToActionResult(await readRouting.HandleAsync(Account, new(organizationId, branchId), id, ct));
+
+    [HttpPut("{id:guid}/routing")]
+    public async Task<ActionResult<ApiResponseDto<long>>> SaveRouting(Guid organizationId, Guid? branchId,
+        Guid id, RoutingDto input, CancellationToken ct)
+    {
+        if (input.Sources.Any(s => s == null || s.Branches.Any(b => b == null) || s.Staff.Any(a => a == null)))
+            return BadRequest();
+        var edit = new RoutingEdit(input.Version, input.Sources.Select(s => new SourceRule(s.Provider,
+            s.CustomerSourceId, s.Enabled, s.Branches.Select(b => new BranchRule(b.BranchId, b.StoreId,
+                b.SalonName, b.Address)).ToArray(), s.Staff.Select(a => new StaffRule(a.EmployeeId, a.Alias)).ToArray())).ToArray());
+        return this.ToActionResult(await saveRouting.HandleAsync(Account, new(organizationId, branchId), id, edit, ct));
+    }
 
     [HttpGet("{id:guid}/sync-runs")]
     public async Task<ActionResult<ApiResponseDto<IReadOnlyList<RunSummary>>>> History(Guid organizationId, Guid? branchId,

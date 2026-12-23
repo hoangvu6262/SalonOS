@@ -16,6 +16,28 @@ Use Google OAuth and request only the permissions required for enabled features.
 
 SOS-205 uses [Gmail push notifications](https://developers.google.com/workspace/gmail/api/guides/push), [watch renewal](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users/watch) and periodic reconciliation for missed events.
 
+## SOS-206 source configuration and rollout
+
+Stop older workers before applying [the routing migration](../../../database/migrations/202612221100_create_gmail_routing.sql) with the [dedicated migrator](../../../database/README.md). Deploy the matching API, Worker and web app. Existing and new connections start with no source enabled. The migration preserves credentials, history and checkpoints. Keep the old worker stopped during rollback. Use a corrective migration or a verified restore with matching keys.
+
+1. Select **Gmail connections → Sources & Routing** on the mailbox. Shared routing requires organization-level `gmail.manage_routing`. A branch grant covers only its dedicated inboxes. Managing OAuth, sync or history requires `gmail.configure_connections` separately.
+2. Select an active Customer Source from the organization's catalog and enable the provider. The operator needs the Catalogs feature and catalog access. Employee options require Employees and `employees.view`. Unsupported providers stay unavailable.
+3. Add the provider's store ID, salon name or address and select the branch. Store IDs preserve leading zeros. For the observed SALON BOARD greeting, enter the full displayed salon name before 様, including any descriptive suffix. The available PDF has no reliable store ID or address fields. Only the greeting is extracted from this template. The routing rules can also consume IDs and addresses when supplied by a parser.
+4. Map requested staff labels to employees. Check the employee's branch assignments on the visit date. Conflicting branches, an unknown store ID, ambiguous aliases or missing staff information require review. Explicit 指名なし allows an unassigned candidate when the branch is resolved.
+5. Save the settings. A conflict means another change won. Reload to discard the current draft and inspect the latest configuration. Disabling a provider or deactivating its Customer Source stops new results. Changes do not reset the Gmail checkpoint or replay completed deliveries.
+
+### Read parsed emails
+
+Apply the [booking read permission migration](../../../database/migrations/202612230100_add_gmail_view_bookings.sql) with the routing migration. New CEO roles receive the full permission catalog. For existing roles the migration extends only active CEO templates that still hold every prior permission. Assign `gmail.view_bookings` separately to other readers. A branch grant covers its dedicated mailboxes. Shared inboxes require organization access even when a result maps to one branch.
+
+Open **Gmail connections → ⋮ → Parsed emails**. Search by booking reference, filter by status and expand a result to see the appointment in salon time, the routing result, amounts and any review reason. The view reads stored results and never changes appointments. Existing records may lack routing fields. Internal employee and source names require their respective feature and read permissions.
+
+Under `/api/v1/organizations/{organizationId}/gmail-connections`, `GET booking-inboxes` lists authorized mailboxes. `GET {id}/bookings` accepts a reference substring in `search`, optional `status` (`Parsed` or `NeedsReview`) and one-based `page` with 20 results per page. Use `branchId` for a branch scope. The response excludes raw mail and ignored messages.
+
+### Production readiness
+
+**Production imports are paused.** The forwarded PDF provides a subject and sender example, without the original authentication evidence. No production `ISalonBoardEvidence` adapter is registered. Watch renewal continues. A paused run records `Stopped` and preserves the last successful checkpoint. Before release, the mailbox administrator must provide redacted originals under [Q04–Q05](../../planning/pending-business-questions.md). Validate a trusted receiving-system verification adapter and the original template, then update the server capability and verify both acceptance and rejection with a dedicated mailbox. Never enable the synthetic evidence adapter used by tests.
+
 ## SOS-205 setup and operations
 
 The [connection design](../../superpowers/specs/2026-12-21-sos-205-design.md) covers SALON BOARD candidates. Sender and subject filters narrow downloads. They do not authenticate a booking. No appointment is created by this worker.
@@ -42,7 +64,7 @@ Send a new plain-text message from that address to the connected inbox with subj
 指名スタッフ：田中
 ```
 
-Check sync history for a parsed branch booking or a shared inbox item requiring review. To disable, clear the sender, restore Production and recreate the worker using the same command.
+First link and enable SALON BOARD under Sources & Routing. For the example above, map the synthetic alias 田中 to one eligible employee, or use 指名なし with a dedicated inbox. Check sync history for a parsed booking or a review outcome. To disable the local exception, clear the sender, restore Production and recreate the worker using the same command.
 
 Development also accepts inline forwards from that exact test sender with a subject containing `予約`, including `Fwd: 【ポイント利用明日】予約連絡`. Forward as a new message, not an attached .eml. The [redacted regression test](../../../server/tests/SalonOS.Application.Tests/Gmail/SalonBoardParserTests.cs) covers multiline labels, the coupon title, duration and totals from a forwarded example. The original MIME and sender authenticity remain unverified. No customer name or coupon description is stored.
 
