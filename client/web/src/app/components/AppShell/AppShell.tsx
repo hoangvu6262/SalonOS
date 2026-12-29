@@ -386,7 +386,7 @@ function OrganizationWorkspace({
                     )}
                     {!org && !failure && <Typography role="status">{copy.loading}</Typography>}
                     {org && (
-                        <div key={branchKey}>
+                        <div key={branchKey} className="app-shell__page">
                             {page === routes.overview && (
                                 <Overview
                                     org={org}

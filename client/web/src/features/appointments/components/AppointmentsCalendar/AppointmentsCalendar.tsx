@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { type ReactNode, useState, useEffect, useMemo, useRef } from 'react'
 import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
@@ -11,9 +11,17 @@ import type { AppointmentsApi, AppointmentSummary } from '@/api/appointments'
 import { appointmentErrorMessage } from '@/features/appointments/utils/errorMessage'
 import { useLanguage } from '@/hooks/useLanguage'
 import { appointmentMessages } from '@/locales/appointments'
-import { fromCalendarDate, fromCalendarWallClock, shiftIsoDate, toCalendarWallClock } from '@/utils/branchDate'
+import {
+    branchDate,
+    fromCalendarDate,
+    fromCalendarWallClock,
+    shiftIsoDate,
+    toCalendarWallClock,
+} from '@/utils/branchDate'
 
 type Props = {
+    queue: ReactNode
+    timeZone: string
     items: readonly AppointmentSummary[]
     fromDate: string
     toDate: string
@@ -28,6 +36,8 @@ type Props = {
 }
 
 export function AppointmentsCalendar({
+    queue,
+    timeZone,
     items,
     fromDate,
     toDate,
@@ -44,6 +54,8 @@ export function AppointmentsCalendar({
     const copy = appointmentMessages[language]
     const theme = useTheme()
     const compact = useMediaQuery(theme.breakpoints.down('md'))
+    const today = branchDate(timeZone)
+    const [anchor, setAnchor] = useState(fromDate)
     const calendarRef = useRef<FullCalendar | null>(null)
     const lastRangeRef = useRef(`${fromDate}|${toDate}`)
 
@@ -78,6 +90,7 @@ export function AppointmentsCalendar({
     )
 
     function handleDatesSet(arg: DatesSetArg) {
+        setAnchor(fromCalendarDate(arg.view.calendar.getDate()))
         const start = fromCalendarDate(arg.start)
         const endInclusive = shiftIsoDate(fromCalendarDate(arg.end), -1)
         const key = `${start}|${endInclusive}`
@@ -134,51 +147,101 @@ export function AppointmentsCalendar({
         void handleMove(info.event.id, version, info.event.start, info.event.end, info.revert)
     }
 
+    const side = (
+        <aside className="appointments-planner__side">
+            <div className="appointments-mini">
+                <FullCalendar
+                    key={anchor}
+                    plugins={[dayGridPlugin]}
+                    initialView="dayGridMonth"
+                    initialDate={anchor}
+                    now={today}
+                    timeZone="UTC"
+                    locale={language}
+                    firstDay={1}
+                    height="auto"
+                    headerToolbar={{ left: 'prev', center: 'title', right: 'next' }}
+                    fixedWeekCount={false}
+                    dayHeaderContent={({ date }) => copy.shortDays[date.getUTCDay()]}
+                    dayCellContent={({ date, dayNumberText }) => {
+                        const day = fromCalendarDate(date)
+                        return (
+                            <button
+                                type="button"
+                                aria-label={day}
+                                aria-pressed={day >= fromDate && day <= toDate}
+                                onClick={() => calendarRef.current?.getApi().gotoDate(day)}
+                            >
+                                {dayNumberText}
+                            </button>
+                        )
+                    }}
+                />
+            </div>
+            {queue}
+        </aside>
+    )
     return (
-        <div className="appointments-calendar" data-readonly={canEdit ? 'false' : 'true'}>
-            <FullCalendar
-                ref={calendarRef}
-                plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-                initialView={compact ? 'timeGridDay' : 'timeGridWeek'}
-                initialDate={`${fromDate}T00:00:00Z`}
-                timeZone="UTC"
-                locale={language === 'vi' ? 'vi' : 'en'}
-                firstDay={1}
-                allDaySlot={false}
-                slotMinTime="06:00:00"
-                slotMaxTime="24:00:00"
-                slotLabelFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
-                eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
-                dayMaxEvents={3}
-                moreLinkContent={arg => (
-                    <span className="appointments-calendar__more-link">
-                        <MoreHorizRounded fontSize="inherit" />
-                        <span>+{arg.num}</span>
-                    </span>
-                )}
-                height="auto"
-                headerToolbar={{
-                    left: 'prev,next today',
-                    center: 'title',
-                    right: 'timeGridDay,timeGridWeek,dayGridMonth',
-                }}
-                buttonText={{
-                    today: copy.views.today,
-                    day: copy.views.day,
-                    week: copy.views.week,
-                    month: copy.views.month,
-                }}
-                selectable={canCreate}
-                editable={canEdit}
-                eventStartEditable={canEdit}
-                eventDurationEditable={canEdit}
-                events={events}
-                datesSet={handleDatesSet}
-                eventClick={handleEventClick}
-                select={handleSelect}
-                eventDrop={handleDrop}
-                eventResize={handleResize}
-            />
+        <div className="appointments-planner">
+            <div className="appointments-calendar" data-readonly={canEdit ? 'false' : 'true'}>
+                <FullCalendar
+                    ref={calendarRef}
+                    plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
+                    initialView={compact ? 'timeGridDay' : 'timeGridWeek'}
+                    initialDate={`${fromDate}T00:00:00Z`}
+                    timeZone="UTC"
+                    locale={language === 'vi' ? 'vi' : 'en'}
+                    firstDay={1}
+                    allDaySlot={false}
+                    slotMinTime="06:00:00"
+                    slotMaxTime="24:00:00"
+                    slotLabelFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
+                    eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
+                    dayMaxEvents={3}
+                    moreLinkContent={arg => (
+                        <span className="appointments-calendar__more-link">
+                            <MoreHorizRounded fontSize="inherit" />
+                            <span>+{arg.num}</span>
+                        </span>
+                    )}
+                    height="100%"
+                    now={today}
+                    scrollTime="08:00:00"
+                    dayHeaderFormat={{ weekday: 'short', day: 'numeric' }}
+                    views={{ dayGridMonth: { dayHeaderFormat: { weekday: 'short' } } }}
+                    headerToolbar={{
+                        left: 'prev,today,next',
+                        center: 'title',
+                        right: 'timeGridDay,timeGridWeek,dayGridMonth',
+                    }}
+                    buttonText={{
+                        today: copy.views.today,
+                        day: copy.views.day,
+                        week: copy.views.week,
+                        month: copy.views.month,
+                    }}
+                    selectable={canCreate}
+                    editable={canEdit}
+                    eventStartEditable={canEdit}
+                    eventDurationEditable={canEdit}
+                    events={events}
+                    datesSet={handleDatesSet}
+                    eventClick={handleEventClick}
+                    select={handleSelect}
+                    eventDrop={handleDrop}
+                    eventResize={handleResize}
+                />
+            </div>
+            {compact ? (
+                <details className="appointments-planner__more">
+                    <summary>
+                        {copy.views.month} · {copy.queue.title}
+                    </summary>
+                    {side}
+                </details>
+            ) : (
+                side
+            )}
         </div>
     )
 }

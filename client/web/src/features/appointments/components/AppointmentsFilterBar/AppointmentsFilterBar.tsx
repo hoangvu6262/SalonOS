@@ -1,7 +1,8 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Button, Checkbox, FormControlLabel, ToggleButton, ToggleButtonGroup } from '@mui/material'
+import { Popover, Button, Checkbox, FormControlLabel, ToggleButton, ToggleButtonGroup } from '@mui/material'
+import TuneRounded from '@mui/icons-material/TuneRounded'
 import AddRounded from '@mui/icons-material/AddRounded'
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined'
 import ViewListOutlined from '@mui/icons-material/ViewListOutlined'
@@ -42,6 +43,7 @@ export function AppointmentsFilterBar({
     onNewAppointment,
 }: Props) {
     const { language } = useLanguage()
+    const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null)
     const copy = appointmentMessages[language]
 
     const {
@@ -68,14 +70,8 @@ export function AppointmentsFilterBar({
     })
 
     return (
-        <form
-            className="appointments-page__toolbar"
-            onSubmit={e => {
-                e.preventDefault()
-                void submit()
-            }}
-            noValidate
-        >
+        <div className="appointments-page__toolbar">
+            {' '}
             <div className="appointments-page__toolbar-top">
                 <ToggleButtonGroup
                     exclusive
@@ -87,72 +83,53 @@ export function AppointmentsFilterBar({
                     }}
                     aria-label={copy.title}
                 >
-                    <ToggleButton value="calendar">
+                    <ToggleButton aria-label={copy.views.calendar} value="calendar">
                         <CalendarMonthOutlined fontSize="small" />
                         <span>{copy.views.calendar}</span>
                     </ToggleButton>
-                    <ToggleButton value="list">
+                    <ToggleButton aria-label={copy.views.list} value="list">
                         <ViewListOutlined fontSize="small" />
                         <span>{copy.views.list}</span>
                     </ToggleButton>
                 </ToggleButtonGroup>
 
+                <Button
+                    className="appointments-page__filter-trigger"
+                    aria-expanded={!!anchor}
+                    aria-label={copy.filters.title}
+                    variant={filters.employeeFilter || filters.includeCancelled ? 'contained' : 'outlined'}
+                    onClick={e => setAnchor(e.currentTarget)}
+                >
+                    <TuneRounded fontSize="small" />
+                    <span>{copy.filters.title}</span>
+                </Button>
                 {canCreate && (
                     <Button variant="contained" startIcon={<AddRounded />} onClick={onNewAppointment}>
                         {copy.actions.newAppointment}
                     </Button>
                 )}
             </div>
-
-            <div className="appointments-page__filters">
-                <Controller
-                    control={control}
-                    name="fromDate"
-                    render={({ field }) => (
-                        <DateField
-                            label={copy.filters.fromDate}
-                            value={field.value}
-                            onChange={val => {
-                                field.onChange(val)
-                                void submit()
-                            }}
-                            onBlur={field.onBlur}
-                            inputRef={field.ref}
-                            name={field.name}
-                            error={!!errors.fromDate}
-                            helperText={validationText(errors.fromDate?.message, language)}
-                        />
-                    )}
-                />
-                <Controller
-                    control={control}
-                    name="toDate"
-                    render={({ field }) => (
-                        <DateField
-                            label={copy.filters.toDate}
-                            value={field.value}
-                            onChange={val => {
-                                field.onChange(val)
-                                void submit()
-                            }}
-                            onBlur={field.onBlur}
-                            inputRef={field.ref}
-                            name={field.name}
-                            error={!!errors.toDate}
-                            helperText={validationText(errors.toDate?.message, language)}
-                        />
-                    )}
-                />
-                {canViewBranch && (
+            <Popover
+                open={!!anchor}
+                anchorEl={anchor}
+                onClose={() => setAnchor(null)}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+            >
+                <form
+                    className="appointments-page__filters"
+                    onSubmit={e => {
+                        e.preventDefault()
+                        void submit()
+                    }}
+                    noValidate
+                >
                     <Controller
                         control={control}
-                        name="employeeFilter"
+                        name="fromDate"
                         render={({ field }) => (
-                            <SelectField
-                                allowEmpty
-                                label={copy.filters.employee}
-                                placeholder={copy.filters.allEmployees}
-                                options={employeeSelectOptions}
+                            <DateField
+                                label={copy.filters.fromDate}
                                 value={field.value}
                                 onChange={val => {
                                     field.onChange(val)
@@ -161,39 +138,83 @@ export function AppointmentsFilterBar({
                                 onBlur={field.onBlur}
                                 inputRef={field.ref}
                                 name={field.name}
+                                error={!!errors.fromDate}
+                                helperText={validationText(errors.fromDate?.message, language)}
                             />
                         )}
                     />
-                )}
-                <Controller
-                    control={control}
-                    name="includeCancelled"
-                    render={({ field }) => (
-                        <FormControlLabel
-                            className="appointments-page__cancelled-toggle"
-                            control={
-                                <Checkbox
-                                    size="small"
-                                    checked={field.value}
-                                    onChange={(_, checked) => {
-                                        field.onChange(checked)
+                    <Controller
+                        control={control}
+                        name="toDate"
+                        render={({ field }) => (
+                            <DateField
+                                label={copy.filters.toDate}
+                                value={field.value}
+                                onChange={val => {
+                                    field.onChange(val)
+                                    void submit()
+                                }}
+                                onBlur={field.onBlur}
+                                inputRef={field.ref}
+                                name={field.name}
+                                error={!!errors.toDate}
+                                helperText={validationText(errors.toDate?.message, language)}
+                            />
+                        )}
+                    />
+                    {canViewBranch && (
+                        <Controller
+                            control={control}
+                            name="employeeFilter"
+                            render={({ field }) => (
+                                <SelectField
+                                    allowEmpty
+                                    label={copy.filters.employee}
+                                    placeholder={copy.filters.allEmployees}
+                                    options={employeeSelectOptions}
+                                    value={field.value}
+                                    onChange={val => {
+                                        field.onChange(val)
                                         void submit()
                                     }}
+                                    onBlur={field.onBlur}
+                                    inputRef={field.ref}
+                                    name={field.name}
                                 />
-                            }
-                            label={copy.filters.includeCancelled}
+                            )}
                         />
                     )}
-                />
-                <Button
-                    className="appointments-page__reset-btn"
-                    variant="outlined"
-                    size="small"
-                    onClick={onResetFilters}
-                >
-                    {copy.filters.reset}
-                </Button>
-            </div>
-        </form>
+                    <Controller
+                        control={control}
+                        name="includeCancelled"
+                        render={({ field }) => (
+                            <FormControlLabel
+                                className="appointments-page__cancelled-toggle"
+                                control={
+                                    <Checkbox
+                                        size="small"
+                                        checked={field.value}
+                                        onChange={(_, checked) => {
+                                            field.onChange(checked)
+                                            void submit()
+                                        }}
+                                    />
+                                }
+                                label={copy.filters.includeCancelled}
+                            />
+                        )}
+                    />
+                    <Button
+                        className="appointments-page__reset-btn"
+                        variant="outlined"
+                        size="small"
+                        onClick={onResetFilters}
+                    >
+                        {copy.filters.reset}
+                    </Button>
+                    <Button onClick={() => setAnchor(null)}>{copy.actions.close}</Button>
+                </form>
+            </Popover>
+        </div>
     )
 }

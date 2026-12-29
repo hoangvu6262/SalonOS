@@ -120,7 +120,7 @@ export function WorkingSchedulePage(props: Props) {
                             label: names[i],
                             render: (row: (typeof rows)[number]) => {
                                 const periods = row.week.find(w => w.weekday === day)?.periods ?? []
-                                const value = hours(periods)
+                                const value = periods.length ? hours(periods) : t.noPeriods
                                 const exception = row.exceptions.find(x => x.day === dayAt(week, i))
                                 const summary = (
                                     <span className={exception ? 'schedule-cell is-overridden' : 'schedule-cell'}>
@@ -131,7 +131,7 @@ export function WorkingSchedulePage(props: Props) {
                                                 </span>
                                             ))
                                         ) : (
-                                            <span className="schedule-cell__off">{t.off}</span>
+                                            <span className="schedule-cell__off">{value}</span>
                                         )}
                                         {exception && (
                                             <span className="schedule-cell__exception">{hours(exception.periods)}</span>

@@ -396,3 +396,30 @@ test('failed drag reverts the event to its original slot and displays the server
     expect(afterBox).not.toBeNull()
     expect(Math.abs(afterBox!.y - beforeBox!.y)).toBeLessThan(4)
 })
+
+test('calendar keeps its filters and time grid within the workspace', async ({ page }) => {
+    await setupTokyoBranch(page, managerPermissions)
+    await page.route('**/appointments/calendar?*', r => ok(r, { items: [], branchTimeZone: 'Asia/Tokyo' }))
+    await page.route('**/appointments/unassigned*', r => ok(r, []))
+    await page.goto('/#overview')
+    await chooseOption(page, 'Branch', 'Tokyo Flagship')
+    await page.getByRole('link', { name: 'Appointments' }).click()
+    const filters = page.getByRole('button', { name: 'Filters', exact: true })
+    await filters.click()
+    await expect(page.getByText('From date', { exact: true })).toBeVisible()
+    await page.keyboard.press('Escape')
+    for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 740 })
+        const body = page.locator('.app-shell__body')
+        await expect(page.locator('.appointments-calendar .fc-timegrid-body')).toBeVisible()
+        await expect.poll(() => body.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
+        await expect(filters).toBeInViewport()
+        await expect
+            .poll(() =>
+                page
+                    .locator('.appointments-calendar .fc-scroller')
+                    .evaluateAll(nodes => nodes.some(el => el.scrollHeight > el.clientHeight && el.clientHeight > 100))
+            )
+            .toBe(true)
+    }
+})

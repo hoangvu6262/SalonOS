@@ -60,6 +60,15 @@ export function AppointmentsPage({ organizationId, branch, access }: Props) {
             : { items: [], page: workspace.page, pageSize: workspace.pageSize, totalCount: 0 }
     const unassignedItems = workspace.unassignedRead.state.status === 'ready' ? workspace.unassignedRead.state.data : []
 
+    const queue = canViewBranch && (
+        <UnassignedQueuePanel
+            items={unassignedItems}
+            canAssign={canAssign}
+            onAssignClick={appointmentId => setEditor({ mode: 'view', appointmentId, initialSection: 'assign' })}
+            onOpenClick={appointmentId => setEditor({ mode: 'view', appointmentId, initialSection: 'details' })}
+        />
+    )
+
     return (
         <section className="appointments-page">
             <header className="appointments-page__header">
@@ -94,16 +103,7 @@ export function AppointmentsPage({ organizationId, branch, access }: Props) {
                 onNewAppointment={() => setEditor({ mode: 'create' })}
             />
 
-            {canViewBranch && (
-                <UnassignedQueuePanel
-                    items={unassignedItems}
-                    canAssign={canAssign}
-                    onAssignClick={appointmentId =>
-                        setEditor({ mode: 'view', appointmentId, initialSection: 'assign' })
-                    }
-                    onOpenClick={appointmentId => setEditor({ mode: 'view', appointmentId, initialSection: 'details' })}
-                />
-            )}
+            {workspace.viewMode === 'list' && queue}
 
             {loadFailed && (
                 <Toast
@@ -127,6 +127,8 @@ export function AppointmentsPage({ organizationId, branch, access }: Props) {
 
             {workspace.viewMode === 'calendar' && !loadFailed && (
                 <AppointmentsCalendar
+                    queue={queue}
+                    timeZone={branch.timeZone}
                     items={calendarItems}
                     fromDate={workspace.filters.fromDate}
                     toDate={workspace.filters.toDate}

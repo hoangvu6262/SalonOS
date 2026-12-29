@@ -64,7 +64,7 @@ export function ServicesPage(props: Props) {
     if (state.status === 'failed') return <AdminReadFailure {...props} retry={retry} error={state.error} />
     if (state.status !== 'ready') return <AdminLoading />
     const [data, staff] = state.data
-    const employees = staff?.map(e => ({ id: e.id, name: e.fullName + ' · ' + e.code })) ?? null
+
     const items = data.items.filter(s => [s.name, s.code].some(v => v.toLowerCase().includes(search)))
     const buffer = data.branchBuffer ?? data.organizationBuffer
     const origin = data.branchBuffer == null ? t.organization : t.location
@@ -184,6 +184,7 @@ export function ServicesPage(props: Props) {
             )}
             {editor && manage && (
                 <Modal
+                    className={row && branchId ? 'offering-modal' : undefined}
                     open
                     onClose={close}
                     busy={write.pending}
@@ -206,7 +207,7 @@ export function ServicesPage(props: Props) {
                     ) : row && branchId ? (
                         <OfferingEditor
                             {...editorProps}
-                            employees={employees}
+                            employees={staff ?? null}
                             row={row}
                             branch={branchId}
                             buffer={buffer}

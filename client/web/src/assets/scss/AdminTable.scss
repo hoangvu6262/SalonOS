@@ -6,7 +6,9 @@ $secondary-ink: vars.$color-muted;
 .admin-table-surface {
     width: 100%;
     min-width: 0;
-    overflow: hidden;
+    overflow: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
     border-color: vars.$color-border;
     border-radius: vars.$radius-card;
     box-shadow: none;
