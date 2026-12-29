@@ -9,5 +9,7 @@ public static class AppointmentStatus
 
     public static bool IsActive(string status) => status is PendingAssignment or PendingConfirmation or Confirmed;
 
+    public static bool IsKnown(string status) => status is PendingAssignment or PendingConfirmation or Confirmed or Cancelled;
+
     public static bool RequiresEmployee(string status) => status is PendingConfirmation or Confirmed;
 }

@@ -224,6 +224,18 @@ public sealed class AppointmentHandlersTests
             return Task.FromResult<AppointmentView?>(null);
         }
 
+        public Task<PagedAppointmentsResult> ListAsync(
+            Guid organizationId, Guid branchId, AppointmentListFilter filter, Guid? ownMemberId, int page, int pageSize, TimeZoneInfo branchTimeZone, CancellationToken ct) =>
+            Task.FromResult(new PagedAppointmentsResult([], page, pageSize, 0, branchTimeZone.Id));
+
+        public Task<CalendarAppointmentsResult> ListCalendarAsync(
+            Guid organizationId, Guid branchId, AppointmentListFilter filter, Guid? ownMemberId, TimeZoneInfo branchTimeZone, CancellationToken ct) =>
+            Task.FromResult(new CalendarAppointmentsResult([], branchTimeZone.Id));
+
+        public Task<IReadOnlyList<AppointmentSummary>> ListUnassignedAsync(
+            Guid organizationId, Guid branchId, DateTimeOffset? windowStartUtc, DateTimeOffset? windowEndUtc, TimeZoneInfo branchTimeZone, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<AppointmentSummary>>([]);
+
         public Task<OperationResult<T>> ExecuteBranchLockedAsync<T>(
             Guid organizationId, Guid branchId, Func<IAppointmentTransaction, Task<OperationResult<T>>> work, CancellationToken ct) =>
             Task.FromResult(OperationResult<T>.Failure(AppointmentErrors.NotFound));

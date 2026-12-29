@@ -34,6 +34,8 @@ import MailOutline from '@mui/icons-material/MailOutline'
 import { gmailReturnOrg, gmailReturnBranch } from '@/api/gmail'
 import ContentCutOutlined from '@mui/icons-material/ContentCutOutlined'
 import DateRangeOutlined from '@mui/icons-material/DateRangeOutlined'
+import EventAvailableOutlined from '@mui/icons-material/EventAvailableOutlined'
+import { AppointmentsPage } from '@/features/appointments/pages/AppointmentsPage/AppointmentsPage'
 import { ServicesPage } from '@/features/services/pages/ServicesPage/ServicesPage'
 import { WorkingSchedulePage } from '@/features/availability/pages/WorkingSchedulePage/WorkingSchedulePage'
 import { GmailPage } from '@/features/gmail/pages/GmailPage/GmailPage'
@@ -227,7 +229,8 @@ function OrganizationWorkspace({
     }, [page, branchKey])
     useEffect(() => {
         if (
-            (hash === routes.services ||
+            (hash === routes.appointments ||
+                hash === routes.services ||
                 hash === routes.schedule ||
                 hash === routes.gmail ||
                 hash === routes.catalogs ||
@@ -242,6 +245,12 @@ function OrganizationWorkspace({
     const [drawerOpen, setDrawerOpen] = useState(false)
     const links = [
         { hash: routes.overview, name: copy.overview, Icon: DashboardOutlined, shown: true },
+        {
+            hash: routes.appointments,
+            name: copy.appointments,
+            Icon: EventAvailableOutlined,
+            shown: permitted(routes.appointments, org, branchAccess) === routes.appointments,
+        },
         {
             hash: routes.customers,
             name: copy.customers,
@@ -392,6 +401,19 @@ function OrganizationWorkspace({
                                     }
                                 />
                             )}
+                            {page === routes.appointments &&
+                                adminProps &&
+                                !waitingForBranch &&
+                                (selectedBranch && branchAccess ? (
+                                    <AppointmentsPage
+                                        key={schedulingKey}
+                                        organizationId={orgId}
+                                        branch={selectedBranch}
+                                        access={branchAccess}
+                                    />
+                                ) : (
+                                    <Typography>{copy.pickBranch}</Typography>
+                                ))}
                             {page === routes.roles && adminProps && <RolesPage {...adminProps} />}
                             {page === routes.assignments && adminProps && <AssignmentsPage {...adminProps} />}
                             {page === routes.features && adminProps && <FeaturesPage {...adminProps} />}

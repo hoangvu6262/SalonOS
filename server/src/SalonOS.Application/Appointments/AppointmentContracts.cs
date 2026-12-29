@@ -14,10 +14,49 @@ public sealed record CheckAppointmentInput(
     Guid? EmployeeId,
     Guid? ExcludeAppointmentId = null);
 
+public static class UnavailableEmployeeReason
+{
+    public const string NotQualified = "not_qualified";
+    public const string OutsideWorkingHours = "outside_working_hours";
+    public const string SlotConflict = "slot_conflict";
+    public const string HoldConflict = "hold_conflict";
+}
+
+public sealed record UnavailableEmployeeOption(Guid Id, string Code, string FullName, string Reason);
+
 public sealed record CheckAppointmentResult(
     IReadOnlyList<AppointmentEmployeeOption> EligibleEmployees,
     bool HasUnassignedPlace,
-    VisitWindow Window);
+    VisitWindow Window,
+    IReadOnlyList<UnavailableEmployeeOption>? UnavailableEmployees = null);
+
+public sealed record ListAppointmentsInput(
+    Guid OrganizationId,
+    Guid BranchId,
+    DateOnly FromDate,
+    DateOnly ToDate,
+    Guid? EmployeeId,
+    string[]? Statuses,
+    bool UnassignedOnly,
+    bool IncludeCancelled,
+    int Page,
+    int PageSize);
+
+public sealed record CalendarAppointmentsInput(
+    Guid OrganizationId,
+    Guid BranchId,
+    DateOnly FromDate,
+    DateOnly ToDate,
+    Guid? EmployeeId,
+    string[]? Statuses,
+    bool UnassignedOnly,
+    bool IncludeCancelled);
+
+public sealed record ListUnassignedAppointmentsInput(
+    Guid OrganizationId,
+    Guid BranchId,
+    DateOnly? FromDate,
+    DateOnly? ToDate);
 
 public sealed record CreateAppointmentInput(
     Guid OrganizationId,

@@ -201,6 +201,18 @@ public sealed class AppointmentSchedulerTests
         public Task<AppointmentView?> GetByIdAsync(Guid organizationId, Guid branchId, Guid appointmentId, Guid? ownMemberId, CancellationToken ct) =>
             Task.FromResult(_items.GetValueOrDefault(appointmentId));
 
+        public Task<PagedAppointmentsResult> ListAsync(
+            Guid organizationId, Guid branchId, AppointmentListFilter filter, Guid? ownMemberId, int page, int pageSize, TimeZoneInfo branchTimeZone, CancellationToken ct) =>
+            Task.FromResult(new PagedAppointmentsResult([], page, pageSize, 0, branchTimeZone.Id));
+
+        public Task<CalendarAppointmentsResult> ListCalendarAsync(
+            Guid organizationId, Guid branchId, AppointmentListFilter filter, Guid? ownMemberId, TimeZoneInfo branchTimeZone, CancellationToken ct) =>
+            Task.FromResult(new CalendarAppointmentsResult([], branchTimeZone.Id));
+
+        public Task<IReadOnlyList<AppointmentSummary>> ListUnassignedAsync(
+            Guid organizationId, Guid branchId, DateTimeOffset? windowStartUtc, DateTimeOffset? windowEndUtc, TimeZoneInfo branchTimeZone, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<AppointmentSummary>>([]);
+
         public Task<OperationResult<T>> ExecuteBranchLockedAsync<T>(
             Guid organizationId, Guid branchId, Func<IAppointmentTransaction, Task<OperationResult<T>>> work, CancellationToken ct) =>
             work(this);

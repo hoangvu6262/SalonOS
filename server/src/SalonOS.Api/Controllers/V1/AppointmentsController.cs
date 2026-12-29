@@ -6,11 +6,14 @@ using SalonOS.Api.Errors;
 using SalonOS.Application.Abstractions.Appointments;
 using SalonOS.Application.Appointments;
 using SalonOS.Application.Appointments.AssignAppointment;
+using SalonOS.Application.Appointments.CalendarAppointments;
 using SalonOS.Application.Appointments.CancelAppointment;
 using SalonOS.Application.Appointments.CheckAppointment;
 using SalonOS.Application.Appointments.ConfirmAppointment;
 using SalonOS.Application.Appointments.CreateAppointment;
 using SalonOS.Application.Appointments.GetAppointment;
+using SalonOS.Application.Appointments.ListAppointments;
+using SalonOS.Application.Appointments.ListUnassignedAppointments;
 using SalonOS.Application.Appointments.MoveAppointment;
 
 namespace SalonOS.Api.Controllers.V1;
@@ -18,6 +21,9 @@ namespace SalonOS.Api.Controllers.V1;
 [ApiController]
 [Route("api/v1/organizations/{organizationId:guid}/branches/{branchId:guid}/appointments")]
 public sealed class AppointmentsController(
+    ListAppointmentsHandler list,
+    CalendarAppointmentsHandler calendar,
+    ListUnassignedAppointmentsHandler listUnassigned,
     CheckAppointmentHandler check,
     CreateAppointmentHandler create,
     GetAppointmentHandler get,
@@ -27,6 +33,70 @@ public sealed class AppointmentsController(
     CancelAppointmentHandler cancel) : ControllerBase
 {
     private Guid Account => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    [HttpGet]
+    public async Task<ActionResult<ApiResponseDto<PagedAppointmentsResult>>> List(
+        Guid organizationId,
+        Guid branchId,
+        [FromQuery] DateOnly fromDate,
+        [FromQuery] DateOnly toDate,
+        [FromQuery] Guid? employeeId,
+        [FromQuery] string[]? status,
+        [FromQuery] bool unassignedOnly = false,
+        [FromQuery] bool includeCancelled = false,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken ct = default) =>
+        this.ToActionResult(await list.HandleAsync(
+            Account,
+            new ListAppointmentsInput(
+                organizationId,
+                branchId,
+                fromDate,
+                toDate,
+                employeeId,
+                status,
+                unassignedOnly,
+                includeCancelled,
+                page,
+                pageSize),
+            ct));
+
+    [HttpGet("calendar")]
+    public async Task<ActionResult<ApiResponseDto<CalendarAppointmentsResult>>> Calendar(
+        Guid organizationId,
+        Guid branchId,
+        [FromQuery] DateOnly fromDate,
+        [FromQuery] DateOnly toDate,
+        [FromQuery] Guid? employeeId,
+        [FromQuery] string[]? status,
+        [FromQuery] bool unassignedOnly = false,
+        [FromQuery] bool includeCancelled = false,
+        CancellationToken ct = default) =>
+        this.ToActionResult(await calendar.HandleAsync(
+            Account,
+            new CalendarAppointmentsInput(
+                organizationId,
+                branchId,
+                fromDate,
+                toDate,
+                employeeId,
+                status,
+                unassignedOnly,
+                includeCancelled),
+            ct));
+
+    [HttpGet("unassigned")]
+    public async Task<ActionResult<ApiResponseDto<IReadOnlyList<AppointmentSummary>>>> Unassigned(
+        Guid organizationId,
+        Guid branchId,
+        [FromQuery] DateOnly? fromDate,
+        [FromQuery] DateOnly? toDate,
+        CancellationToken ct = default) =>
+        this.ToActionResult(await listUnassigned.HandleAsync(
+            Account,
+            new ListUnassignedAppointmentsInput(organizationId, branchId, fromDate, toDate),
+            ct));
 
     [HttpPost("check")]
     public async Task<ActionResult<ApiResponseDto<CheckAppointmentResult>>> Check(

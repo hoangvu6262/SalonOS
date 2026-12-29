@@ -1,0 +1,76 @@
+@use '@/assets/scss/variables' as vars;
+
+.time-field {
+    min-width: 0;
+}
+
+.time-field__popper {
+    z-index: 1500;
+}
+
+.time-field__popover {
+    border-radius: vars.$radius-card;
+    border-color: vars.$color-border;
+    background: vars.$color-surface;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 8%);
+    padding: 0.5rem;
+}
+
+.time-field__columns {
+    display: grid;
+    grid-template-columns: repeat(2, 64px);
+    gap: 0.4rem;
+}
+
+.time-field__column {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.time-field__col-title {
+    text-align: center;
+    font-weight: 600;
+    color: vars.$color-muted;
+    padding-bottom: 0.2rem;
+    border-bottom: 1px solid vars.$color-border;
+}
+
+.time-field__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    max-height: 216px;
+    overflow-y: auto;
+    padding-right: 0.1rem;
+}
+
+.time-field__option {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    border-radius: vars.$radius-control;
+    padding: 0.35rem 0;
+    font-family: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: vars.$color-text;
+    cursor: pointer;
+    transition:
+        background-color vars.$transition-ui,
+        color vars.$transition-ui;
+
+    &:hover {
+        background: vars.$color-hover;
+    }
+
+    &--selected {
+        background: vars.$color-text;
+        color: #fff;
+        font-weight: 600;
+
+        &:hover {
+            background: vars.$color-text;
+        }
+    }
+}
