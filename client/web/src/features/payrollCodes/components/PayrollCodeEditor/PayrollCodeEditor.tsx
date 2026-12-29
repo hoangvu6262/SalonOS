@@ -12,6 +12,7 @@ import {
     updatePayrollCode,
     type PayrollCode,
 } from '@/api/payrollCodes'
+import { DateField } from '@/components/DateField/DateField'
 import { InputField } from '@/components/InputField/InputField'
 import { SelectField } from '@/components/SelectField/SelectField'
 import { Modal } from '@/components/Modal/Modal'
@@ -173,7 +174,21 @@ export function PayrollCodeEditor({ mode, code, reloading, onClose, reload, ...p
                             </Typography>
                         )}
                         <div className="payroll-code-fields">
-                            {input('effectiveFrom', 'effectiveFrom', 'date')}
+                            <Controller
+                                control={form.control}
+                                name="effectiveFrom"
+                                render={({ field }) => (
+                                    <DateField
+                                        label={t('effectiveFrom')}
+                                        value={field.value}
+                                        onChange={field.onChange}
+                                        onBlur={field.onBlur}
+                                        inputRef={field.ref}
+                                        error={!!feedback('effectiveFrom')}
+                                        helperText={feedback('effectiveFrom')}
+                                    />
+                                )}
+                            />
                             <Controller
                                 control={form.control}
                                 name="currency"

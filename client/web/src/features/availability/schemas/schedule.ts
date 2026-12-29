@@ -1,8 +1,14 @@
 import { z } from 'zod'
 export const minutesPerHour = 60
+export const timeStepMinutes = 15
+export const minutesPerDay = 24 * minutesPerHour
 export const weekdays = [1, 2, 3, 4, 5, 6, 0]
 export const filters = z.object({ week: z.iso.date(), employee: z.string() })
-const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/
+const time = z.string().regex(timePattern)
+export function isClockTime(value: string) {
+    return timePattern.test(value)
+}
 const period = z
     .object({ start: time, end: z.union([time, z.literal('24:00')]) })
     .refine(p => p.start < p.end, { path: ['end'], message: 'order' })
@@ -31,6 +37,12 @@ export function toMinutes(value: string) {
 export function clock(value: number) {
     return [Math.floor(value / minutesPerHour), value % minutesPerHour].map(v => String(v).padStart(2, '0')).join(':')
 }
+export const startTimeOptions = Array.from({ length: minutesPerDay / timeStepMinutes }, (_, i) =>
+    clock(i * timeStepMinutes)
+)
+export const endTimeOptions = Array.from({ length: minutesPerDay / timeStepMinutes }, (_, i) =>
+    clock((i + 1) * timeStepMinutes)
+)
 export function dayAt(date: string, offset: number) {
     const day = new Date(date + 'T00:00:00Z')
     day.setUTCDate(day.getUTCDate() + offset)

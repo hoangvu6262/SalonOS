@@ -1,0 +1,26 @@
+export const dateMessages = {
+    en: {
+        placeholder: 'YYYY-MM-DD',
+        openCalendar: 'Choose date',
+        previousMonth: 'Previous month',
+        nextMonth: 'Next month',
+        previousYear: 'Previous year',
+        nextYear: 'Next year',
+        chooseMonth: 'Choose month and year',
+        today: 'Today',
+        clear: 'Clear',
+        weekdays: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
+    },
+    vi: {
+        placeholder: 'YYYY-MM-DD',
+        openCalendar: 'Chọn ngày',
+        previousMonth: 'Tháng trước',
+        nextMonth: 'Tháng sau',
+        previousYear: 'Năm trước',
+        nextYear: 'Năm sau',
+        chooseMonth: 'Chọn tháng và năm',
+        today: 'Hôm nay',
+        clear: 'Xóa',
+        weekdays: ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'],
+    },
+} as const

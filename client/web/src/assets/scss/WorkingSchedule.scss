@@ -1,0 +1,54 @@
+@use '@/assets/scss/variables' as vars;
+
+.schedule-cell {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+}
+
+.schedule-cell__period,
+.schedule-cell__exception {
+    padding: 0.125rem 0.5rem;
+    border-radius: vars.$radius-pill;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.schedule-cell__period {
+    background: vars.$color-selected;
+    color: vars.$color-primary-dark;
+}
+
+.schedule-cell__off {
+    color: vars.$color-tertiary;
+    font-size: 0.8125rem;
+}
+
+.schedule-cell__exception {
+    border: 1px dashed vars.$color-primary;
+    color: vars.$color-primary;
+}
+
+.schedule-cell.is-overridden {
+    .schedule-cell__period,
+    .schedule-cell__off {
+        background: none;
+        color: vars.$color-tertiary;
+        text-decoration: line-through;
+    }
+}
+
+.schedule-cell__button.MuiButton-root {
+    justify-content: flex-start;
+    min-width: 0;
+    padding: 0.375rem 0.5rem;
+    border-radius: vars.$radius-control;
+    text-transform: none;
+
+    &:hover {
+        background: vars.$color-hover;
+    }
+}

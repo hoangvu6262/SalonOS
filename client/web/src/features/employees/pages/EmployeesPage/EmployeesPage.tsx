@@ -13,6 +13,7 @@ import { createEmployee, listEmployees, type CreatedEmployee } from '@/api/emplo
 import { listPayrollCodes, type PayrollCode } from '@/api/payrollCodes'
 import { AdminTable } from '@/components/AdminTable/AdminTable'
 import { RowAction } from '@/components/RowAction/RowAction'
+import { DateField } from '@/components/DateField/DateField'
 import { InputField } from '@/components/InputField/InputField'
 import { Modal } from '@/components/Modal/Modal'
 import { SelectField } from '@/components/SelectField/SelectField'
@@ -266,7 +267,21 @@ function EmployeeEditor({
                     {input('fullName', 'fullName')}
                     {input('email', 'email', 'email')}
                     {input('phone', 'phone', 'tel')}
-                    {input('startDate', 'startDate', 'date')}
+                    <Controller
+                        control={form.control}
+                        name="startDate"
+                        render={({ field }) => (
+                            <DateField
+                                label={t('startDate')}
+                                value={field.value}
+                                onChange={field.onChange}
+                                onBlur={field.onBlur}
+                                inputRef={field.ref}
+                                error={!!feedback('startDate')}
+                                helperText={feedback('startDate')}
+                            />
+                        )}
+                    />
                 </div>
                 <div className="employee-form-grid">
                     <Controller

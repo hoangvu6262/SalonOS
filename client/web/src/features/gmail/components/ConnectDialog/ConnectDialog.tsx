@@ -5,7 +5,7 @@ import { useForm, Controller, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import type { Branch } from '@/api/access'
 import { Modal } from '@/components/Modal/Modal'
-import { InputField } from '@/components/InputField/InputField'
+import { DateField } from '@/components/DateField/DateField'
 import { SelectField } from '@/components/SelectField/SelectField'
 import { SearchSelectField } from '@/components/SearchSelectField/SearchSelectField'
 import { connection, initialDate } from '@/features/gmail/schemas/connection'
@@ -25,7 +25,6 @@ export function ConnectDialog({ shared, branches, branchId, busy, error, close, 
     const id = useId()
     const {
         control,
-        register,
         handleSubmit,
         formState: { errors },
     } = useForm<z.infer<typeof connection>>({
@@ -33,7 +32,6 @@ export function ConnectDialog({ shared, branches, branchId, busy, error, close, 
         defaultValues: { scope: shared ? 'shared' : 'branch', branch: branchId, date: initialDate() },
     })
     const scope = useWatch({ control, name: 'scope' })
-    const { ref, ...date } = register('date')
     return (
         <Modal
             open
@@ -94,13 +92,20 @@ export function ConnectDialog({ shared, branches, branchId, busy, error, close, 
                         )}
                     />
                 )}
-                <InputField
-                    label={t.date}
-                    type="date"
-                    {...date}
-                    inputRef={ref}
-                    error={!!errors.date}
-                    helperText={errors.date && t.invalid}
+                <Controller
+                    control={control}
+                    name="date"
+                    render={({ field }) => (
+                        <DateField
+                            label={t.date}
+                            value={field.value}
+                            onChange={field.onChange}
+                            onBlur={field.onBlur}
+                            inputRef={field.ref}
+                            error={!!errors.date}
+                            helperText={errors.date && t.invalid}
+                        />
+                    )}
                 />
                 <Typography variant="body2" color="text.secondary">
                     {t.consent}

@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { readSchedule, saveSchedule, type Period } from '@/api/availability'
 import type { Access, Branch } from '@/api/access'
 import { AdminTable } from '@/components/AdminTable/AdminTable'
-import { InputField } from '@/components/InputField/InputField'
+import { DateField } from '@/components/DateField/DateField'
 import { SelectField } from '@/components/SelectField/SelectField'
 import { can, grants } from '@/features/access/utils/capabilities'
 import { AdminLoading, AdminReadFailure, WriteError } from '@/features/administration/components/AdminState/AdminState'
@@ -19,6 +19,7 @@ import { availabilityMessages } from '@/locales/availability'
 import { labels } from '@/locales/access'
 import { branchDate } from '@/utils/branchDate'
 import '@/assets/scss/Administration.scss'
+import '@/assets/scss/WorkingSchedule.scss'
 
 type Props = AdminProps & { branch: Branch; access: Access }
 export function WorkingSchedulePage(props: Props) {
@@ -80,12 +81,11 @@ export function WorkingSchedulePage(props: Props) {
                     control={control}
                     name="week"
                     render={({ field }) => (
-                        <InputField
+                        <DateField
                             label={t.week}
-                            type="date"
                             value={field.value}
-                            onChange={event => {
-                                if (event.target.value) field.onChange(startOfWeek(event.target.value))
+                            onChange={next => {
+                                if (next) field.onChange(startOfWeek(next))
                             }}
                         />
                     )}
@@ -119,21 +119,29 @@ export function WorkingSchedulePage(props: Props) {
                             key: String(day),
                             label: names[i],
                             render: (row: (typeof rows)[number]) => {
-                                const value = hours(row.week.find(w => w.weekday === day)?.periods ?? [])
+                                const periods = row.week.find(w => w.weekday === day)?.periods ?? []
+                                const value = hours(periods)
                                 const exception = row.exceptions.find(x => x.day === dayAt(week, i))
                                 const summary = (
-                                    <Stack component="span">
-                                        <span>{value}</span>
-                                        {exception && (
-                                            <Typography variant="caption" color="primary">
-                                                {exception.day} · {hours(exception.periods)}
-                                            </Typography>
+                                    <span className={exception ? 'schedule-cell is-overridden' : 'schedule-cell'}>
+                                        {periods.length ? (
+                                            periods.map(p => (
+                                                <span key={p.start} className="schedule-cell__period">
+                                                    {clock(p.start)}–{clock(p.end)}
+                                                </span>
+                                            ))
+                                        ) : (
+                                            <span className="schedule-cell__off">{t.off}</span>
                                         )}
-                                    </Stack>
+                                        {exception && (
+                                            <span className="schedule-cell__exception">{hours(exception.periods)}</span>
+                                        )}
+                                    </span>
                                 )
                                 return manage ? (
                                     <Button
                                         size="small"
+                                        className="schedule-cell__button"
                                         aria-label={[
                                             row.name,
                                             names[i],

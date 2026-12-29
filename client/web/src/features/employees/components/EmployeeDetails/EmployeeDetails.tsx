@@ -18,6 +18,7 @@ import {
     type Employee,
 } from '@/api/employees'
 import { readPayrollRates, type PayrollCode, type Rate } from '@/api/payrollCodes'
+import { DateField } from '@/components/DateField/DateField'
 import { InputField } from '@/components/InputField/InputField'
 import { Modal } from '@/components/Modal/Modal'
 import { SelectField } from '@/components/SelectField/SelectField'
@@ -134,11 +135,6 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
     const [rates, setRates] = useState<Rate[]>([])
     const [tab, setTab] = useState<EmployeeTab>('profile')
     const serverDateError = tab === 'branches' && write.fieldErrors?.effectiveFrom?.[0]
-    const { ref: dateRef, ...dateInput } = assignment.register('effectiveFrom', {
-        onChange: () => {
-            if (serverDateError || write.error === 'employees.assignment_overlap') write.reset()
-        },
-    })
     const [terminateOpen, setTerminateOpen] = useState(false)
     const [invitationToken, setInvitationToken] = useState<string>()
     useEffect(() => {
@@ -354,16 +350,31 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                                                 />
                                             )}
                                         />
-                                        <InputField
-                                            {...dateInput}
-                                            inputRef={dateRef}
-                                            label={t('effectiveFrom')}
-                                            type="date"
-                                            slotProps={{ htmlInput: { min: today } }}
-                                            error={!!dateError}
-                                            helperText={
-                                                dateError ?? t('beforeToday').replace('{date}', formatDate(today))
-                                            }
+                                        <Controller
+                                            control={assignment.control}
+                                            name="effectiveFrom"
+                                            render={({ field: dateField }) => (
+                                                <DateField
+                                                    label={t('effectiveFrom')}
+                                                    value={dateField.value}
+                                                    onChange={next => {
+                                                        if (
+                                                            serverDateError ||
+                                                            write.error === 'employees.assignment_overlap'
+                                                        )
+                                                            write.reset()
+                                                        dateField.onChange(next)
+                                                    }}
+                                                    onBlur={dateField.onBlur}
+                                                    inputRef={dateField.ref}
+                                                    min={today}
+                                                    error={!!dateError}
+                                                    helperText={
+                                                        dateError ??
+                                                        t('beforeToday').replace('{date}', formatDate(today))
+                                                    }
+                                                />
+                                            )}
                                         />
                                     </div>
                                     {unchanged && (
@@ -599,6 +610,26 @@ function field<T extends FieldValues>(
     disabled = false,
     currency?: string
 ) {
+    if (type === 'date') {
+        return (
+            <Controller
+                control={form.control}
+                name={name}
+                render={({ field: dateField }) => (
+                    <DateField
+                        label={label}
+                        value={dateField.value ?? ''}
+                        onChange={dateField.onChange}
+                        onBlur={dateField.onBlur}
+                        inputRef={dateField.ref}
+                        disabled={disabled}
+                        error={!!helperText}
+                        helperText={helperText}
+                    />
+                )}
+            />
+        )
+    }
     const { ref, ...input } = form.register(name)
     return (
         <InputField
