@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Alert, Button, Checkbox, FormControlLabel, Stack, Switch, Typography } from '@mui/material'
 import type { DateEdit, ScheduleRow } from '@/api/availability'
 import { saveSchedule } from '@/api/availability'
-import { InputField } from '@/components/InputField/InputField'
+import { DateField } from '@/components/DateField/DateField'
 import { Modal } from '@/components/Modal/Modal'
 import { SelectField } from '@/components/SelectField/SelectField'
 import { WriteError } from '@/features/administration/components/AdminState/AdminState'
@@ -152,16 +152,11 @@ export function ScheduleEditor(props: Props) {
                                 name="date"
                                 control={control}
                                 render={({ field }) => (
-                                    <InputField
+                                    <DateField
                                         label={t.date}
-                                        type="date"
-                                        slotProps={{
-                                            htmlInput: {
-                                                min: props.week,
-                                                max: dayAt(props.week, 6),
-                                                readOnly: !!exception,
-                                            },
-                                        }}
+                                        min={props.week}
+                                        max={dayAt(props.week, 6)}
+                                        readOnly={!!exception}
                                         value={field.value ?? ''}
                                         onChange={field.onChange}
                                     />

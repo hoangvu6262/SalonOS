@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { readSchedule, saveSchedule, type Period } from '@/api/availability'
 import type { Access, Branch } from '@/api/access'
 import { AdminTable } from '@/components/AdminTable/AdminTable'
-import { InputField } from '@/components/InputField/InputField'
+import { DateField } from '@/components/DateField/DateField'
 import { SelectField } from '@/components/SelectField/SelectField'
 import { can, grants } from '@/features/access/utils/capabilities'
 import { AdminLoading, AdminReadFailure, WriteError } from '@/features/administration/components/AdminState/AdminState'
@@ -81,12 +81,11 @@ export function WorkingSchedulePage(props: Props) {
                     control={control}
                     name="week"
                     render={({ field }) => (
-                        <InputField
+                        <DateField
                             label={t.week}
-                            type="date"
                             value={field.value}
-                            onChange={event => {
-                                if (event.target.value) field.onChange(startOfWeek(event.target.value))
+                            onChange={next => {
+                                if (next) field.onChange(startOfWeek(next))
                             }}
                         />
                     )}
