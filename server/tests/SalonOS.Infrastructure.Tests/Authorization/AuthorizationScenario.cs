@@ -162,6 +162,9 @@ internal sealed class AuthorizationScenario : IAsyncDisposable
         var employeeCredentialIds = await db.AccountCredentials.Where(x => employeeAccountIds.Contains(x.AccountId))
             .Select(x => x.Id).ToArrayAsync();
         await db.LoginSessions.Where(x => employeeCredentialIds.Contains(x.CredentialId)).ExecuteDeleteAsync();
+        await db.AppointmentHistory.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.AppointmentServices.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
+        await db.Appointments.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.Set<SalonOS.Infrastructure.Persistence.Entities.Customers.CustomerEmployeeEntity>()
             .Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();
         await db.Customers.Where(x => x.OrganizationId == OrganizationId).ExecuteDeleteAsync();

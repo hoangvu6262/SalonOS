@@ -1,3 +1,4 @@
+using SalonOS.Infrastructure.Persistence.Entities.Appointments;
 using SalonOS.Infrastructure.Persistence.Entities.Gmail;
 using SalonOS.Infrastructure.Persistence.Entities.Customers;
 using Microsoft.EntityFrameworkCore;
@@ -41,6 +42,9 @@ public sealed class SalonOSDbContext(DbContextOptions<SalonOSDbContext> options)
     public DbSet<EmployeeWorkingHoursEntity> EmployeeWorkingHours => Set<EmployeeWorkingHoursEntity>();
     public DbSet<EmployeeScheduleExceptionEntity> EmployeeScheduleExceptions => Set<EmployeeScheduleExceptionEntity>();
     public DbSet<EmployeeScheduleExceptionPeriodEntity> EmployeeScheduleExceptionPeriods => Set<EmployeeScheduleExceptionPeriodEntity>();
+    public DbSet<AppointmentEntity> Appointments => Set<AppointmentEntity>();
+    public DbSet<AppointmentServiceEntity> AppointmentServices => Set<AppointmentServiceEntity>();
+    public DbSet<AppointmentHistoryEntity> AppointmentHistory => Set<AppointmentHistoryEntity>();
     public DbSet<GmailServiceMapping> GmailServiceMappings => Set<GmailServiceMapping>();
     public DbSet<GmailServiceMappingItem> GmailServiceMappingItems => Set<GmailServiceMappingItem>();
     public DbSet<GmailConnection> GmailConnections => Set<GmailConnection>();
