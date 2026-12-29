@@ -19,6 +19,7 @@ import { availabilityMessages } from '@/locales/availability'
 import { labels } from '@/locales/access'
 import { branchDate } from '@/utils/branchDate'
 import '@/assets/scss/Administration.scss'
+import '@/assets/scss/WorkingSchedule.scss'
 
 type Props = AdminProps & { branch: Branch; access: Access }
 export function WorkingSchedulePage(props: Props) {
@@ -119,21 +120,29 @@ export function WorkingSchedulePage(props: Props) {
                             key: String(day),
                             label: names[i],
                             render: (row: (typeof rows)[number]) => {
-                                const value = hours(row.week.find(w => w.weekday === day)?.periods ?? [])
+                                const periods = row.week.find(w => w.weekday === day)?.periods ?? []
+                                const value = hours(periods)
                                 const exception = row.exceptions.find(x => x.day === dayAt(week, i))
                                 const summary = (
-                                    <Stack component="span">
-                                        <span>{value}</span>
-                                        {exception && (
-                                            <Typography variant="caption" color="primary">
-                                                {exception.day} · {hours(exception.periods)}
-                                            </Typography>
+                                    <span className={exception ? 'schedule-cell is-overridden' : 'schedule-cell'}>
+                                        {periods.length ? (
+                                            periods.map(p => (
+                                                <span key={p.start} className="schedule-cell__period">
+                                                    {clock(p.start)}–{clock(p.end)}
+                                                </span>
+                                            ))
+                                        ) : (
+                                            <span className="schedule-cell__off">{t.off}</span>
                                         )}
-                                    </Stack>
+                                        {exception && (
+                                            <span className="schedule-cell__exception">{hours(exception.periods)}</span>
+                                        )}
+                                    </span>
                                 )
                                 return manage ? (
                                     <Button
                                         size="small"
+                                        className="schedule-cell__button"
                                         aria-label={[
                                             row.name,
                                             names[i],

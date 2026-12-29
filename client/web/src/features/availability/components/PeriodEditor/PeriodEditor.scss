@@ -1,0 +1,44 @@
+@use '@/assets/scss/variables' as vars;
+
+.schedule-periods__empty {
+    padding: 0.75rem 1rem;
+    border: 1px dashed vars.$color-border;
+    border-radius: vars.$radius-control;
+    background: vars.$color-surface-subtle;
+}
+
+.schedule-periods__item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.schedule-periods__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 0.75rem;
+}
+
+.schedule-periods__remove.MuiIconButton-root {
+    width: 2.5rem;
+    height: 2.5rem;
+    color: vars.$color-muted;
+    border-radius: vars.$radius-control;
+
+    &:hover {
+        color: vars.$color-ink;
+        background: vars.$color-hover;
+    }
+}
+
+.schedule-periods__add.MuiButton-root {
+    align-self: flex-start;
+    text-transform: none;
+    font-weight: 600;
+}
+
+.schedule-periods__time-list {
+    max-height: 15rem;
+    font-variant-numeric: tabular-nums;
+}

@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { Controller, FormProvider, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Alert, Button, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material'
+import { Alert, Button, Checkbox, FormControlLabel, Stack, Switch, Typography } from '@mui/material'
 import type { DateEdit, ScheduleRow } from '@/api/availability'
 import { saveSchedule } from '@/api/availability'
 import { InputField } from '@/components/InputField/InputField'
@@ -14,6 +14,7 @@ import { scheduleForm, clock, toMinutes, weekdays, dayAt } from '@/features/avai
 import { useAdminWrite } from '@/hooks/useAdminWrite'
 import { useLanguage } from '@/hooks/useLanguage'
 import { availabilityMessages } from '@/locales/availability'
+import './ScheduleEditor.scss'
 
 export type EditTarget = { row: ScheduleRow; weekday?: number; exception?: DateEdit }
 type Props = AdminProps & {
@@ -66,39 +67,52 @@ export function ScheduleEditor(props: Props) {
     return (
         <Modal
             open
-            size="wide"
+            className="schedule-editor"
             title={weekly ? row.name : exception ? t.edit : t.newDate}
             busy={write.pending}
             closeLabel={t.close}
             onClose={props.close}
             actions={
-                <Button
-                    variant="contained"
-                    form={formId}
-                    type="submit"
-                    disabled={write.pending || write.reloadRequired}
-                >
-                    {t.save}
-                </Button>
+                <>
+                    <Button onClick={props.close} disabled={write.pending}>
+                        {t.cancel}
+                    </Button>
+                    <Button
+                        variant="contained"
+                        form={formId}
+                        type="submit"
+                        disabled={write.pending || write.reloadRequired}
+                    >
+                        {t.save}
+                    </Button>
+                </>
             }
         >
             <FormProvider {...form}>
-                <Stack component="form" id={formId} onSubmit={submit} spacing={2}>
+                <Stack component="form" id={formId} onSubmit={submit} spacing={2.5}>
                     <WriteError code={write.error} reload={!!write.reloadRequired} onReload={props.reload} />
                     {weekly ? (
-                        <>
+                        <Stack spacing={1}>
                             <Typography variant="subtitle2">{t.copy}</Typography>
                             <Controller
                                 name="days"
                                 control={control}
                                 render={({ field }) => (
-                                    <Stack direction="row" flexWrap="wrap">
+                                    <div className="schedule-days">
                                         {weekdays.map((day, i) => (
                                             <FormControlLabel
                                                 key={day}
                                                 label={props.names[i]}
+                                                className={[
+                                                    'schedule-days__chip',
+                                                    field.value.includes(day) && 'is-checked',
+                                                    day === weekday && 'is-current',
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(' ')}
                                                 control={
                                                     <Checkbox
+                                                        disableRipple
                                                         disabled={day === weekday}
                                                         checked={field.value.includes(day)}
                                                         onChange={(_, checked) =>
@@ -112,10 +126,13 @@ export function ScheduleEditor(props: Props) {
                                                 }
                                             />
                                         ))}
-                                    </Stack>
+                                    </div>
                                 )}
                             />
-                        </>
+                            <Typography variant="caption" color="text.secondary">
+                                {t.copyHint}
+                            </Typography>
+                        </Stack>
                     ) : (
                         <>
                             <Controller
@@ -157,7 +174,7 @@ export function ScheduleEditor(props: Props) {
                                     <FormControlLabel
                                         label={t.off}
                                         control={
-                                            <Checkbox
+                                            <Switch
                                                 checked={field.value}
                                                 onChange={(_, checked) => {
                                                     field.onChange(checked)
