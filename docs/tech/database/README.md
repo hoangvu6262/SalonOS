@@ -1,5 +1,7 @@
 # Database
 
+See the [SalonOS entity relationship diagrams](erd.md) for tables, primary keys and foreign keys grouped by feature.
+
 ## Database choice
 
 SalonOS uses PostgreSQL with Npgsql and Database First. Compose pins PostgreSQL 17.7. Versioned SQL owns the schema, and Infrastructure maps the resulting tables with EF Core. See the [organization model](../../business/organizations-and-branches.md#organization-storage) and [verification workflow](../../../database/README.md#verify-organization-storage).
