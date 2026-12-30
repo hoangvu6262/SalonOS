@@ -1,5 +1,7 @@
 # Frontend
 
+See the [frontend review and remediation plan](review-2026-12-30.md) for reproduction steps, priorities and acceptance criteria.
+
 ## Libraries
 
 The proposed foundation uses React, TypeScript, and Vite. The user requires React Hook Form, Zod, Axios, FullCalendar, MUI, and regular SCSS.
