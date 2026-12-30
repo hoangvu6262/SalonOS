@@ -9,7 +9,7 @@ type Props<Row> = { label: string; columns: readonly Column<Row>[]; rows: readon
 export function AdminTable<Row>({ label, columns, rows, rowKey }: Props<Row>) {
     return (
         <Paper variant="outlined" className="admin-table-surface">
-            <Table className="admin-table" aria-label={label} role="table">
+            <Table stickyHeader className="admin-table" aria-label={label} role="table">
                 <TableHead role="rowgroup">
                     <TableRow role="row">
                         {columns.map(column => (

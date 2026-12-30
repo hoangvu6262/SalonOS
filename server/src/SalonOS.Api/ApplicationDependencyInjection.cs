@@ -1,10 +1,13 @@
 using SalonOS.Application.Appointments;
 using SalonOS.Application.Appointments.AssignAppointment;
+using SalonOS.Application.Appointments.CalendarAppointments;
 using SalonOS.Application.Appointments.CancelAppointment;
 using SalonOS.Application.Appointments.CheckAppointment;
 using SalonOS.Application.Appointments.ConfirmAppointment;
 using SalonOS.Application.Appointments.CreateAppointment;
 using SalonOS.Application.Appointments.GetAppointment;
+using SalonOS.Application.Appointments.ListAppointments;
+using SalonOS.Application.Appointments.ListUnassignedAppointments;
 using SalonOS.Application.Appointments.MoveAppointment;
 using SalonOS.Application.Services;
 using SalonOS.Application.Services.ReadServices;
@@ -110,6 +113,9 @@ internal static class ApplicationDependencyInjection
         services.AddScoped<SaveScheduleHandler>();
         services.AddScoped<CheckVisitHandler>();
         services.AddScoped<AppointmentAccess>();
+        services.AddScoped<ListAppointmentsHandler>();
+        services.AddScoped<CalendarAppointmentsHandler>();
+        services.AddScoped<ListUnassignedAppointmentsHandler>();
         services.AddScoped<CheckAppointmentHandler>();
         services.AddScoped<CreateAppointmentHandler>();
         services.AddScoped<GetAppointmentHandler>();

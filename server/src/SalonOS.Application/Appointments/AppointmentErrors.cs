@@ -49,6 +49,16 @@ public static class AppointmentErrors
         "The appointment was not found.",
         ErrorKind.NotFound);
 
+    public static readonly ApplicationError InvalidDateRange = new(
+        "appointments.invalid_date_range",
+        "The start date must be on or before the end date.",
+        ErrorKind.Validation);
+
+    public static readonly ApplicationError DateRangeTooLarge = new(
+        "appointments.date_range_too_large",
+        "The selected date range exceeds the maximum allowed window.",
+        ErrorKind.Validation);
+
     public static ApplicationError Validation(string field, string message) => new(
         "validation.invalid_request",
         message,

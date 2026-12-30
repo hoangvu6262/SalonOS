@@ -4,6 +4,48 @@ namespace SalonOS.Application.Abstractions.Appointments;
 
 public sealed record AppointmentEmployeeOption(Guid Id, string Code, string FullName);
 
+public sealed record AppointmentServiceSummary(Guid Id, string Name);
+
+public sealed record AppointmentSummary(
+    Guid Id,
+    Guid CustomerId,
+    string CustomerCode,
+    string CustomerName,
+    Guid? EmployeeId,
+    string? EmployeeCode,
+    string? EmployeeName,
+    string Status,
+    DateTimeOffset StartAt,
+    DateTimeOffset ServiceEndAt,
+    DateTimeOffset CleanupEndAt,
+    string LocalStart,
+    string LocalServiceEnd,
+    string LocalCleanupEnd,
+    int DurationMinutes,
+    int CleanupMinutes,
+    IReadOnlyList<AppointmentServiceSummary> Services,
+    string? Notes,
+    long Version);
+
+public sealed record AppointmentListFilter(
+    DateTimeOffset WindowStartUtc,
+    DateTimeOffset WindowEndUtc,
+    Guid? EmployeeId,
+    string[]? Statuses,
+    bool UnassignedOnly,
+    bool IncludeCancelled);
+
+public sealed record PagedAppointmentsResult(
+    IReadOnlyList<AppointmentSummary> Items,
+    int Page,
+    int PageSize,
+    int TotalCount,
+    string BranchTimeZone);
+
+public sealed record CalendarAppointmentsResult(
+    IReadOnlyList<AppointmentSummary> Items,
+    string BranchTimeZone);
+
 public sealed record AppointmentHistoryEntry(
     Guid Id,
     string EventType,
@@ -36,7 +78,16 @@ public sealed record AppointmentView(
     DateTimeOffset UpdatedAt,
     long Version,
     Guid[] ServiceIds,
-    IReadOnlyList<AppointmentHistoryEntry> History);
+    IReadOnlyList<AppointmentHistoryEntry> History,
+    string CustomerCode = "",
+    string CustomerName = "",
+    string? EmployeeCode = null,
+    string? EmployeeName = null,
+    IReadOnlyList<AppointmentServiceSummary>? Services = null,
+    string LocalStart = "",
+    string LocalServiceEnd = "",
+    string LocalCleanupEnd = "",
+    string BranchTimeZone = "");
 
 public sealed record AppointmentRecord(
     Guid Id,
@@ -153,6 +204,29 @@ public interface IAppointmentStore
         Guid branchId,
         Guid appointmentId,
         Guid? ownMemberId,
+        CancellationToken ct);
+    Task<PagedAppointmentsResult> ListAsync(
+        Guid organizationId,
+        Guid branchId,
+        AppointmentListFilter filter,
+        Guid? ownMemberId,
+        int page,
+        int pageSize,
+        TimeZoneInfo branchTimeZone,
+        CancellationToken ct);
+    Task<CalendarAppointmentsResult> ListCalendarAsync(
+        Guid organizationId,
+        Guid branchId,
+        AppointmentListFilter filter,
+        Guid? ownMemberId,
+        TimeZoneInfo branchTimeZone,
+        CancellationToken ct);
+    Task<IReadOnlyList<AppointmentSummary>> ListUnassignedAsync(
+        Guid organizationId,
+        Guid branchId,
+        DateTimeOffset? windowStartUtc,
+        DateTimeOffset? windowEndUtc,
+        TimeZoneInfo branchTimeZone,
         CancellationToken ct);
     Task<OperationResult<T>> ExecuteBranchLockedAsync<T>(
         Guid organizationId,

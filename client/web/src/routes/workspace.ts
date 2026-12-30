@@ -3,6 +3,7 @@ import type { Access } from '@/api/access'
 
 export const routes = {
     overview: '#overview',
+    appointments: '#appointments',
     roles: '#roles',
     assignments: '#assignments',
     features: '#features',
@@ -16,6 +17,14 @@ export const routes = {
 } as const
 export function permitted(hash: string, org?: Access, branch?: Access) {
     if (!org || org.branchId !== null) return routes.overview
+    if (
+        hash === routes.appointments &&
+        branch?.branchId &&
+        (can(branch, grants.appointmentsViewOrg) ||
+            can(branch, grants.appointmentsViewBranch) ||
+            can(branch, grants.appointmentsViewOwn))
+    )
+        return hash
     if (
         hash === routes.customers &&
         branch?.branchId &&

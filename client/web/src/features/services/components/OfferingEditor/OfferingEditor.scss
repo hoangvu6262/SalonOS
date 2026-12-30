@@ -1,0 +1,87 @@
+@use '@/assets/scss/variables' as v;
+
+.salon-modal.offering-modal {
+    max-width: 36rem;
+    .offering-toggle {
+        margin: 0;
+        padding: 0.35rem 0.85rem;
+        justify-content: space-between;
+        border-radius: v.$radius-control;
+        background: v.$color-surface-subtle;
+        &:has(:checked) {
+            background: v.$color-hover;
+            color: v.$color-primary-dark;
+        }
+    }
+    .offering-times {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+        gap: 1rem;
+        .MuiFormHelperText-root {
+            margin-inline: 0;
+        }
+    }
+}
+.offering-staff {
+    border-top: 1px solid v.$color-border;
+    padding-top: 1rem;
+    h3 {
+        margin: 0;
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        align-items: center;
+        font-size: 0.95rem;
+        svg {
+            color: v.$color-primary;
+        }
+        span {
+            margin-left: auto;
+            padding: 0.25rem 0.65rem;
+            border-radius: v.$radius-pill;
+            background: v.$color-selected;
+            color: v.$color-primary-dark;
+            font-size: 0.75rem;
+        }
+    }
+    p {
+        font-size: 0.83rem;
+        color: v.$color-muted;
+        margin: 0.4rem 0 0.85rem;
+    }
+    &__list {
+        margin-top: 0.65rem;
+        max-height: min(30dvh, 15rem);
+        overflow: auto;
+        border: 1px solid v.$color-border;
+        border-radius: v.$radius-control;
+        p {
+            padding: 0.5rem 0.85rem;
+        }
+        label {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            cursor: pointer;
+            padding: 0.25rem 0.8rem 0.25rem 0.25rem;
+            font-size: 0.875rem;
+            overflow-wrap: anywhere;
+            &:hover {
+                background: v.$color-surface-subtle;
+            }
+            &:has(:checked) {
+                background: v.$color-hover;
+            }
+            & + label {
+                border-top: 1px solid v.$color-border;
+            }
+            strong {
+                font-weight: 600;
+            }
+            small {
+                margin-left: auto;
+                color: v.$color-muted;
+            }
+        }
+    }
+}

@@ -90,6 +90,196 @@ public sealed class AppointmentStore(SalonOSDbContext db) : IAppointmentStore
         return entity is null ? null : await BuildViewAsync(entity, ct);
     }
 
+    public async Task<PagedAppointmentsResult> ListAsync(
+        Guid organizationId,
+        Guid branchId,
+        AppointmentListFilter filter,
+        Guid? ownMemberId,
+        int page,
+        int pageSize,
+        TimeZoneInfo branchTimeZone,
+        CancellationToken ct)
+    {
+        var query = BuildFilteredQuery(organizationId, branchId, filter, ownMemberId);
+        var totalCount = await query.CountAsync(ct);
+        if (totalCount == 0)
+            return new PagedAppointmentsResult([], page, pageSize, 0, branchTimeZone.Id);
+
+        var rows = await query
+            .OrderBy(a => a.StartAt)
+            .ThenBy(a => a.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToArrayAsync(ct);
+
+        var summaries = await ProjectSummariesAsync(organizationId, branchId, rows, branchTimeZone, ct);
+        return new PagedAppointmentsResult(summaries, page, pageSize, totalCount, branchTimeZone.Id);
+    }
+
+    public async Task<CalendarAppointmentsResult> ListCalendarAsync(
+        Guid organizationId,
+        Guid branchId,
+        AppointmentListFilter filter,
+        Guid? ownMemberId,
+        TimeZoneInfo branchTimeZone,
+        CancellationToken ct)
+    {
+        var rows = await BuildFilteredQuery(organizationId, branchId, filter, ownMemberId)
+            .OrderBy(a => a.StartAt)
+            .ThenBy(a => a.Id)
+            .ToArrayAsync(ct);
+
+        var summaries = await ProjectSummariesAsync(organizationId, branchId, rows, branchTimeZone, ct);
+        return new CalendarAppointmentsResult(summaries, branchTimeZone.Id);
+    }
+
+    public async Task<IReadOnlyList<AppointmentSummary>> ListUnassignedAsync(
+        Guid organizationId,
+        Guid branchId,
+        DateTimeOffset? windowStartUtc,
+        DateTimeOffset? windowEndUtc,
+        TimeZoneInfo branchTimeZone,
+        CancellationToken ct)
+    {
+        var query = db.Appointments.AsNoTracking()
+            .Where(a =>
+                a.OrganizationId == organizationId &&
+                a.BranchId == branchId &&
+                a.Status == AppointmentStatus.PendingAssignment);
+
+        if (windowStartUtc.HasValue && windowEndUtc.HasValue)
+        {
+            var start = windowStartUtc.Value;
+            var end = windowEndUtc.Value;
+            query = query.Where(a => a.StartAt < end && a.ServiceEndAt > start);
+        }
+
+        var rows = await query
+            .OrderBy(a => a.StartAt)
+            .ThenBy(a => a.Id)
+            .ToArrayAsync(ct);
+
+        return await ProjectSummariesAsync(organizationId, branchId, rows, branchTimeZone, ct);
+    }
+
+    private IQueryable<AppointmentEntity> BuildFilteredQuery(
+        Guid organizationId,
+        Guid branchId,
+        AppointmentListFilter filter,
+        Guid? ownMemberId)
+    {
+        var query = db.Appointments.AsNoTracking()
+            .Where(a =>
+                a.OrganizationId == organizationId &&
+                a.BranchId == branchId &&
+                a.StartAt < filter.WindowEndUtc &&
+                a.ServiceEndAt > filter.WindowStartUtc);
+
+        if (ownMemberId.HasValue)
+        {
+            var memberId = ownMemberId.Value;
+            query = query.Where(a =>
+                a.EmployeeId != null &&
+                db.Employees.Any(e =>
+                    e.OrganizationId == organizationId &&
+                    e.Id == a.EmployeeId &&
+                    e.MemberId == memberId));
+        }
+        else if (filter.UnassignedOnly)
+        {
+            query = query.Where(a => a.EmployeeId == null);
+        }
+        else if (filter.EmployeeId.HasValue)
+        {
+            var employeeId = filter.EmployeeId.Value;
+            query = query.Where(a => a.EmployeeId == employeeId);
+        }
+
+        if (filter.Statuses is { Length: > 0 } statuses)
+        {
+            query = query.Where(a => statuses.Contains(a.Status));
+        }
+        else if (!filter.IncludeCancelled)
+        {
+            query = query.Where(a => a.Status != AppointmentStatus.Cancelled);
+        }
+
+        return query;
+    }
+
+    private async Task<IReadOnlyList<AppointmentSummary>> ProjectSummariesAsync(
+        Guid organizationId,
+        Guid branchId,
+        AppointmentEntity[] rows,
+        TimeZoneInfo zone,
+        CancellationToken ct)
+    {
+        if (rows.Length == 0)
+            return Array.Empty<AppointmentSummary>();
+
+        var appointmentIds = rows.Select(r => r.Id).ToArray();
+        var customerIds = rows.Select(r => r.CustomerId).Distinct().ToArray();
+        var employeeIds = rows.Where(r => r.EmployeeId.HasValue).Select(r => r.EmployeeId!.Value).Distinct().ToArray();
+
+        var customers = await db.Customers.AsNoTracking()
+            .Where(c => c.OrganizationId == organizationId && c.BranchId == branchId && customerIds.Contains(c.Id))
+            .Select(c => new { c.Id, c.Code, c.FullName })
+            .ToDictionaryAsync(c => c.Id, ct);
+
+        var employees = employeeIds.Length > 0
+            ? await db.Employees.AsNoTracking()
+                .Where(e => e.OrganizationId == organizationId && employeeIds.Contains(e.Id))
+                .Select(e => new EmployeeLookup(e.Id, e.EmployeeCode, e.FullName))
+                .ToDictionaryAsync(e => e.Id, ct)
+            : new Dictionary<Guid, EmployeeLookup>();
+
+        var serviceRows = await (
+            from link in db.AppointmentServices.AsNoTracking()
+            join svc in db.Services.AsNoTracking()
+                on new { link.OrganizationId, Id = link.ServiceId } equals new { svc.OrganizationId, svc.Id }
+            where link.OrganizationId == organizationId &&
+                  link.BranchId == branchId &&
+                  appointmentIds.Contains(link.AppointmentId)
+            orderby link.SortOrder
+            select new { link.AppointmentId, svc.Id, svc.Name }
+        ).ToArrayAsync(ct);
+
+        var servicesByAppointment = serviceRows
+            .GroupBy(s => s.AppointmentId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<AppointmentServiceSummary>)g.Select(x => new AppointmentServiceSummary(x.Id, x.Name)).ToArray());
+
+        return rows.Select(a =>
+        {
+            var customer = customers.GetValueOrDefault(a.CustomerId);
+            var employee = a.EmployeeId.HasValue ? employees.GetValueOrDefault(a.EmployeeId.Value) : null;
+            return new AppointmentSummary(
+                a.Id,
+                a.CustomerId,
+                customer is null ? "" : customer.Code.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                customer?.FullName ?? "",
+                a.EmployeeId,
+                employee?.EmployeeCode,
+                employee?.FullName,
+                a.Status,
+                a.StartAt,
+                a.ServiceEndAt,
+                a.CleanupEndAt,
+                FormatLocal(a.StartAt, zone),
+                FormatLocal(a.ServiceEndAt, zone),
+                FormatLocal(a.CleanupEndAt, zone),
+                a.DurationMinutes,
+                a.CleanupMinutes,
+                servicesByAppointment.GetValueOrDefault(a.Id) ?? Array.Empty<AppointmentServiceSummary>(),
+                a.Notes,
+                a.Version);
+        }).ToArray();
+    }
+
+    private sealed record EmployeeLookup(Guid Id, string EmployeeCode, string FullName);
+
+    private static string FormatLocal(DateTimeOffset utc, TimeZoneInfo zone) =>
+        TimeZoneInfo.ConvertTime(utc, zone).DateTime.ToString("yyyy-MM-dd'T'HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
     public async Task<OperationResult<T>> ExecuteBranchLockedAsync<T>(
         Guid organizationId,
         Guid branchId,
@@ -209,11 +399,32 @@ public sealed class AppointmentStore(SalonOSDbContext db) : IAppointmentStore
 
     internal async Task<AppointmentView> BuildViewAsync(AppointmentEntity entity, CancellationToken ct)
     {
-        var serviceIds = await db.AppointmentServices.AsNoTracking()
-            .Where(s => s.OrganizationId == entity.OrganizationId && s.BranchId == entity.BranchId && s.AppointmentId == entity.Id)
-            .OrderBy(s => s.SortOrder)
-            .Select(s => s.ServiceId)
-            .ToArrayAsync(ct);
+        var serviceRows = await (
+            from link in db.AppointmentServices.AsNoTracking()
+            join svc in db.Services.AsNoTracking()
+                on new { link.OrganizationId, Id = link.ServiceId } equals new { svc.OrganizationId, svc.Id }
+            where link.OrganizationId == entity.OrganizationId &&
+                  link.BranchId == entity.BranchId &&
+                  link.AppointmentId == entity.Id
+            orderby link.SortOrder
+            select new AppointmentServiceSummary(svc.Id, svc.Name)
+        ).ToArrayAsync(ct);
+
+        var serviceIds = serviceRows.Select(s => s.Id).ToArray();
+
+        var customer = await db.Customers.AsNoTracking()
+            .Where(c => c.OrganizationId == entity.OrganizationId && c.BranchId == entity.BranchId && c.Id == entity.CustomerId)
+            .Select(c => new { c.Code, c.FullName })
+            .SingleOrDefaultAsync(ct);
+
+        var employee = entity.EmployeeId.HasValue
+            ? await db.Employees.AsNoTracking()
+                .Where(e => e.OrganizationId == entity.OrganizationId && e.Id == entity.EmployeeId.Value)
+                .Select(e => new { e.EmployeeCode, e.FullName })
+                .SingleOrDefaultAsync(ct)
+            : null;
+
+        var zone = await GetBranchTimeZoneAsync(entity.OrganizationId, entity.BranchId, ct);
 
         var history = await db.AppointmentHistory.AsNoTracking()
             .Where(h => h.OrganizationId == entity.OrganizationId && h.BranchId == entity.BranchId && h.AppointmentId == entity.Id)
@@ -252,7 +463,16 @@ public sealed class AppointmentStore(SalonOSDbContext db) : IAppointmentStore
             entity.UpdatedAt,
             entity.Version,
             serviceIds,
-            history);
+            history,
+            customer is null ? "" : customer.Code.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            customer?.FullName ?? "",
+            employee?.EmployeeCode,
+            employee?.FullName,
+            serviceRows,
+            zone is null ? "" : FormatLocal(entity.StartAt, zone),
+            zone is null ? "" : FormatLocal(entity.ServiceEndAt, zone),
+            zone is null ? "" : FormatLocal(entity.CleanupEndAt, zone),
+            zone?.Id ?? "");
     }
 
     private sealed class AppointmentTransaction(AppointmentStore owner, SalonOSDbContext db) : IAppointmentTransaction

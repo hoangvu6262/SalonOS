@@ -108,6 +108,7 @@ test('day off and restore on a narrow Vietnamese schedule', async ({ page }) => 
     await chooseOption(page, 'Branch', 'Branch A')
     await page.getByRole('button', { name: 'Tiếng Việt' }).click()
     await page.setViewportSize({ width: 390, height: 844 })
+    await expect(page.getByText('Không có lịch làm', { exact: true })).toHaveCount(6)
     await page.getByRole('tab', { name: 'Lịch ngoại lệ' }).click()
     await page.getByRole('button', { name: 'Thêm ngoại lệ' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Lưu' }).click()

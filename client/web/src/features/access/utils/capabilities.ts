@@ -2,6 +2,14 @@ import type { Access } from '@/api/access'
 import { labels } from '@/locales/access'
 
 export const grants = {
+    appointmentsViewOwn: 'appointments_tasks.view_own',
+    appointmentsViewBranch: 'appointments_tasks.view_branch',
+    appointmentsViewOrg: 'appointments_tasks.view_organization',
+    appointmentsCreate: 'appointments_tasks.create',
+    appointmentsEdit: 'appointments_tasks.edit',
+    appointmentsAssign: 'appointments_tasks.assign',
+    appointmentsConfirm: 'appointments_tasks.confirm',
+    appointmentsCancel: 'appointments_tasks.cancel',
     servicesView: 'services.view',
     servicesManage: 'services.manage',
     servicesManageBranch: 'services.manage_branch',

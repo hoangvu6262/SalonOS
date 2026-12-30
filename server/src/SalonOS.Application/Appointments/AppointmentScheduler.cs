@@ -16,7 +16,7 @@ public sealed class AppointmentScheduler(
         CheckAppointmentInput input,
         CancellationToken ct)
     {
-        var resolved = await ResolveCandidateAsync(
+        var resolved = await ResolveCandidateInspectionAsync(
             input.OrganizationId,
             input.BranchId,
             input.LocalStart,
@@ -40,6 +40,8 @@ public sealed class AppointmentScheduler(
         var probeId = input.ExcludeAppointmentId ?? Guid.NewGuid();
 
         var availableIds = new List<Guid>(visit.EmployeeIds.Length);
+        var unavailableReasons = new Dictionary<Guid, string>();
+
         foreach (var employeeId in visit.EmployeeIds)
         {
             var candidate = new ReservedSlot(probeId, employeeId, visit.Window.StartUtc, visit.Window.CleanupEndUtc, [employeeId]);
@@ -47,7 +49,28 @@ public sealed class AppointmentScheduler(
             if (outcome == AllocationOutcome.ClusterTooLarge)
                 return OperationResult<CheckAppointmentResult>.Failure(AppointmentErrors.CapacityCheckTooLarge);
             if (outcome == AllocationOutcome.Allowed)
+            {
                 availableIds.Add(employeeId);
+            }
+            else
+            {
+                unavailableReasons[employeeId] = outcome == AllocationOutcome.SlotUnavailable
+                    ? UnavailableEmployeeReason.SlotConflict
+                    : UnavailableEmployeeReason.HoldConflict;
+            }
+        }
+
+        foreach (var staff in visit.Staff)
+        {
+            if (input.EmployeeId.HasValue && input.EmployeeId.Value != staff.Id)
+                continue;
+            if (availableIds.Contains(staff.Id) || unavailableReasons.ContainsKey(staff.Id))
+                continue;
+
+            var qualified = input.ServiceIds.All(id => staff.Services.Contains(id));
+            unavailableReasons[staff.Id] = qualified
+                ? UnavailableEmployeeReason.OutsideWorkingHours
+                : UnavailableEmployeeReason.NotQualified;
         }
 
         var unassignedCandidate = new ReservedSlot(probeId, null, visit.Window.StartUtc, visit.Window.CleanupEndUtc, visit.EmployeeIds);
@@ -55,12 +78,20 @@ public sealed class AppointmentScheduler(
         if (unassignedOutcome == AllocationOutcome.ClusterTooLarge)
             return OperationResult<CheckAppointmentResult>.Failure(AppointmentErrors.CapacityCheckTooLarge);
 
-        var employeeOptions = availableIds.Count > 0
-            ? await store.GetEmployeeOptionsAsync(input.OrganizationId, availableIds.ToArray(), ct)
+        var allOptionIds = availableIds.Concat(unavailableReasons.Keys).Distinct().ToArray();
+        var allOptions = allOptionIds.Length > 0
+            ? await store.GetEmployeeOptionsAsync(input.OrganizationId, allOptionIds, ct)
             : Array.Empty<AppointmentEmployeeOption>();
 
+        var availableSet = availableIds.ToHashSet();
+        var eligibleOptions = allOptions.Where(o => availableSet.Contains(o.Id)).ToArray();
+        var unavailableOptions = allOptions
+            .Where(o => unavailableReasons.ContainsKey(o.Id))
+            .Select(o => new UnavailableEmployeeOption(o.Id, o.Code, o.FullName, unavailableReasons[o.Id]))
+            .ToArray();
+
         return OperationResult<CheckAppointmentResult>.Success(
-            new(employeeOptions, unassignedOutcome == AllocationOutcome.Allowed, visit.Window));
+            new(eligibleOptions, unassignedOutcome == AllocationOutcome.Allowed, visit.Window, unavailableOptions));
     }
 
     public async Task<OperationResult<AppointmentView>> CreateAsync(
@@ -454,9 +485,24 @@ public sealed class AppointmentScheduler(
         int? overrideDurationMinutes,
         CancellationToken ct)
     {
+        var inspected = await ResolveCandidateInspectionAsync(
+            organizationId, branchId, localStart, localEnd, serviceIds, employeeId, overrideDurationMinutes, ct);
+        return inspected.Map(v => (new VisitResult(v.Visit.EmployeeIds, v.Visit.Window), v.Zone));
+    }
+
+    private async Task<OperationResult<(VisitInspection Visit, TimeZoneInfo Zone)>> ResolveCandidateInspectionAsync(
+        Guid organizationId,
+        Guid branchId,
+        DateTime localStart,
+        DateTime? localEnd,
+        Guid[] serviceIds,
+        Guid? employeeId,
+        int? overrideDurationMinutes,
+        CancellationToken ct)
+    {
         var zone = await store.GetBranchTimeZoneAsync(organizationId, branchId, ct);
         if (zone is null)
-            return OperationResult<(VisitResult, TimeZoneInfo)>.Failure(AppointmentErrors.NotFound);
+            return OperationResult<(VisitInspection, TimeZoneInfo)>.Failure(AppointmentErrors.NotFound);
 
         int? explicitMinutes = overrideDurationMinutes;
         if (explicitMinutes is null)
@@ -464,7 +510,7 @@ public sealed class AppointmentScheduler(
             var duration = AppointmentTime.ResolveDurationMinutes(localStart, localEnd, zone);
             if (!duration.IsValid)
             {
-                return OperationResult<(VisitResult, TimeZoneInfo)>.Failure(
+                return OperationResult<(VisitInspection, TimeZoneInfo)>.Failure(
                     duration.Error == AppointmentTimeError.InvalidEnd
                         ? AppointmentErrors.InvalidEnd
                         : new ApplicationError("invalid_local_time", "Check the visit details.", ErrorKind.Validation));
@@ -473,14 +519,14 @@ public sealed class AppointmentScheduler(
             explicitMinutes = duration.Minutes;
         }
 
-        var visit = await visits.CheckAsync(
+        var visit = await visits.InspectAsync(
             new VisitInput(organizationId, branchId, localStart, serviceIds, employeeId),
             explicitMinutes,
             ct);
         if (!visit.IsSuccess)
-            return OperationResult<(VisitResult, TimeZoneInfo)>.Failure(visit.Error!);
+            return OperationResult<(VisitInspection, TimeZoneInfo)>.Failure(visit.Error!);
 
-        return OperationResult<(VisitResult, TimeZoneInfo)>.Success((visit.Value!, zone));
+        return OperationResult<(VisitInspection, TimeZoneInfo)>.Success((visit.Value!, zone));
     }
 
     private async Task<IReadOnlyList<ReservedSlot>> BuildReservedSlotsAsync(
