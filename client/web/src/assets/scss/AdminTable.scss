@@ -57,12 +57,12 @@ $secondary-ink: vars.$color-muted;
 }
 
 @media (max-width: vars.$breakpoint-compact) {
-    .admin-table,
-    .admin-table .MuiTableBody-root {
+    .admin-table--stack,
+    .admin-table--stack .MuiTableBody-root {
         display: block;
     }
 
-    .admin-table .MuiTableHead-root {
+    .admin-table--stack .MuiTableHead-root {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -71,7 +71,7 @@ $secondary-ink: vars.$color-muted;
         white-space: nowrap;
     }
 
-    .admin-table .MuiTableBody-root .MuiTableRow-root {
+    .admin-table--stack .MuiTableBody-root .MuiTableRow-root {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: start;
@@ -83,17 +83,17 @@ $secondary-ink: vars.$color-muted;
         }
     }
 
-    .admin-table .MuiTableCell-body {
+    .admin-table--stack .MuiTableCell-body {
         grid-column: 1 / -1;
         border: 0;
         padding: 0.125rem 0;
     }
 
-    .admin-table .MuiTableCell-body[scope='row'] {
+    .admin-table--stack .MuiTableCell-body[scope='row'] {
         grid-column: 1;
     }
 
-    .admin-table .admin-table__actions {
+    .admin-table--stack .admin-table__actions {
         grid-column: 2;
         grid-row: 1;
         width: auto;

@@ -3,7 +3,7 @@ export const minutesPerHour = 60
 export const timeStepMinutes = 15
 export const minutesPerDay = 24 * minutesPerHour
 export const weekdays = [1, 2, 3, 4, 5, 6, 0]
-export const filters = z.object({ week: z.iso.date(), employee: z.string() })
+export const filters = z.object({ week: z.iso.date(), employee: z.string(), scheduledOnly: z.boolean() })
 const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/
 const time = z.string().regex(timePattern)
 export function isClockTime(value: string) {

@@ -2,14 +2,25 @@ import type { ReactNode } from 'react'
 import { Paper, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material'
 import '@/assets/scss/AdminTable.scss'
 
-type Column<Row> = { key: string; label: string; render: (row: Row) => ReactNode; actions?: boolean }
+type Column<Row> = { key: string; label: ReactNode; render: (row: Row) => ReactNode; actions?: boolean }
 
-type Props<Row> = { label: string; columns: readonly Column<Row>[]; rows: readonly Row[]; rowKey: (row: Row) => string }
+type Props<Row> = {
+    label: string
+    columns: readonly Column<Row>[]
+    rows: readonly Row[]
+    scrollOnMobile?: boolean
+    rowKey: (row: Row) => string
+}
 
-export function AdminTable<Row>({ label, columns, rows, rowKey }: Props<Row>) {
+export function AdminTable<Row>({ label, columns, rows, rowKey, scrollOnMobile }: Props<Row>) {
     return (
         <Paper variant="outlined" className="admin-table-surface">
-            <Table stickyHeader className="admin-table" aria-label={label} role="table">
+            <Table
+                stickyHeader
+                className={scrollOnMobile ? 'admin-table' : 'admin-table admin-table--stack'}
+                aria-label={label}
+                role="table"
+            >
                 <TableHead role="rowgroup">
                     <TableRow role="row">
                         {columns.map(column => (
@@ -37,7 +48,7 @@ export function AdminTable<Row>({ label, columns, rows, rowKey }: Props<Row>) {
                                     align={column.actions ? 'right' : 'left'}
                                     className={column.actions ? 'admin-table__actions' : undefined}
                                 >
-                                    {index !== 0 && !column.actions && (
+                                    {!scrollOnMobile && index !== 0 && !column.actions && (
                                         <span className="admin-table__mobile-label" aria-hidden="true">
                                             {column.label}
                                         </span>
