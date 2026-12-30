@@ -69,13 +69,9 @@ export function AppointmentsPage({ organizationId, branch, access, overview = fa
             : { items: [], page: workspace.page, pageSize: workspace.pageSize, totalCount: 0 }
     const unassignedItems = workspace.unassignedRead.state.status === 'ready' ? workspace.unassignedRead.state.data : []
 
+    const openAppointment = (appointmentId: string) => setEditor({ mode: 'view', appointmentId })
     const queue = canViewBranch && (
-        <UnassignedQueuePanel
-            items={unassignedItems}
-            canAssign={canAssign}
-            onAssignClick={appointmentId => setEditor({ mode: 'view', appointmentId, initialSection: 'assign' })}
-            onOpenClick={appointmentId => setEditor({ mode: 'view', appointmentId, initialSection: 'details' })}
-        />
+        <UnassignedQueuePanel items={unassignedItems} canAssign={canAssign} onOpenClick={openAppointment} />
     )
 
     return (
@@ -147,13 +143,7 @@ export function AppointmentsPage({ organizationId, branch, access, overview = fa
                     items={calendarItems}
                     canCreate={canCreate}
                     onCreate={() => setEditor({ mode: 'create' })}
-                    onOpen={item =>
-                        setEditor({
-                            mode: 'view',
-                            appointmentId: item.id,
-                            initialSection: canAssign && item.status === 'pending_assignment' ? 'assign' : 'details',
-                        })
-                    }
+                    onOpen={item => openAppointment(item.id)}
                 />
             )}
             {!overview && workspace.viewMode === 'calendar' && !loadFailed && (
@@ -173,9 +163,7 @@ export function AppointmentsPage({ organizationId, branch, access, overview = fa
                             setCalendarPosition(position)
                             workspace.updateFilters({ fromDate: position.fromDate, toDate: position.toDate })
                         }}
-                        onSelectEvent={appointmentId =>
-                            setEditor({ mode: 'view', appointmentId, initialSection: 'details' })
-                        }
+                        onSelectEvent={openAppointment}
                         onSelectSlot={(date, startTime, endTime) =>
                             setEditor({
                                 mode: 'create',
@@ -203,9 +191,7 @@ export function AppointmentsPage({ organizationId, branch, access, overview = fa
                     totalCount={listData.totalCount}
                     onPageChange={workspace.setPage}
                     onPageSizeChange={workspace.setPageSize}
-                    onOpenAppointment={appointmentId =>
-                        setEditor({ mode: 'view', appointmentId, initialSection: 'details' })
-                    }
+                    onOpenAppointment={openAppointment}
                 />
             )}
 

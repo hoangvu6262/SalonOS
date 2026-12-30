@@ -1,4 +1,4 @@
-import type { AppointmentStatus, UnavailableReason } from '@/api/appointments'
+import type { AppointmentStatus } from '@/api/appointments'
 import type { Language } from '@/locales/languages'
 
 type AppointmentLocale = {
@@ -45,7 +45,6 @@ type AppointmentLocale = {
         rowsPerPage: string
     }
     statuses: Record<AppointmentStatus, string>
-    reasons: Record<UnavailableReason, string> & { fallback: string }
     editor: {
         createTitle: string
         editTitle: string
@@ -69,14 +68,15 @@ type AppointmentLocale = {
         checkingAvailability: string
         eligibleHeading: string
         noEligibleEmployees: string
-        unavailableHeading: string
+        saveScheduleFirst: string
+        assignedUnavailable: string
+        discardChanges: string
         durationSummary: (duration: number, cleanup: number) => string
-        sections: { details: string; reschedule: string; assign: string; cancel: string; history: string }
+        sections: { details: string; cancel: string; history: string }
         cancelReason: string
         cancelHint: string
         readOnlyNotice: string
         noHistory: string
-        customerLockedNotice: string
         singleEligibleHint: string
     }
     historyEvents: Record<string, string>
@@ -88,7 +88,6 @@ type AppointmentLocale = {
         dateRequired: string
         timeRequired: string
         endAfterStart: string
-        employeeRequired: string
         notesTooLong: string
         reasonTooLong: string
         invalidDateRange: string
@@ -160,13 +159,6 @@ export const appointmentMessages: Record<Language, AppointmentLocale> = {
             confirmed: 'Confirmed',
             cancelled: 'Cancelled',
         },
-        reasons: {
-            not_qualified: 'Not qualified for selected services',
-            outside_working_hours: 'Outside working hours',
-            slot_conflict: 'Overlaps another appointment',
-            hold_conflict: 'Needed to cover a pending hold',
-            fallback: 'Unavailable for this slot',
-        },
         editor: {
             createTitle: 'New appointment',
             editTitle: 'Appointment details',
@@ -190,21 +182,16 @@ export const appointmentMessages: Record<Language, AppointmentLocale> = {
             checkingAvailability: 'Checking branch availability…',
             eligibleHeading: 'Eligible employees',
             noEligibleEmployees: 'No employees are available for this time slot.',
-            unavailableHeading: 'Unavailable employees',
+            saveScheduleFirst: 'Save the new schedule before changing the employee.',
+            assignedUnavailable: 'The assigned employee is unavailable. Choose another time or undo your changes.',
+            discardChanges: 'Undo changes',
             durationSummary: (duration, cleanup) =>
                 cleanup > 0 ? `${duration} min service + ${cleanup} min cleanup` : `${duration} min service`,
-            sections: {
-                details: 'Summary',
-                reschedule: 'Reschedule',
-                assign: 'Assign employee',
-                cancel: 'Cancel',
-                history: 'Decision history',
-            },
+            sections: { details: 'Details', cancel: 'Cancel', history: 'Change history' },
             cancelReason: 'Cancellation reason (optional)',
             cancelHint: 'Cancelling frees the slot and keeps the decision history.',
             readOnlyNotice: 'Read-only access: you can view details but cannot modify this appointment.',
             noHistory: 'No history recorded yet.',
-            customerLockedNotice: 'Customer cannot be changed after booking creation.',
             singleEligibleHint: 'Only one employee qualifies — select them explicitly to confirm assignment.',
         },
         historyEvents: {
@@ -222,7 +209,6 @@ export const appointmentMessages: Record<Language, AppointmentLocale> = {
             dateRequired: 'Choose a date.',
             timeRequired: 'Enter a valid time (HH:MM).',
             endAfterStart: 'End time must be after start time.',
-            employeeRequired: 'Choose an eligible employee.',
             notesTooLong: 'Notes cannot exceed 2000 characters.',
             reasonTooLong: 'Reason cannot exceed 500 characters.',
             invalidDateRange: 'Start date must be on or before end date.',
@@ -279,7 +265,7 @@ export const appointmentMessages: Record<Language, AppointmentLocale> = {
             close: 'Đóng',
             save: 'Lưu',
             create: 'Tạo lịch hẹn',
-            reschedule: 'Lưu giờ mới',
+            reschedule: 'Lưu lịch hẹn',
             assign: 'Phân công nhân viên',
             confirm: 'Xác nhận lịch hẹn',
             cancelAppointment: 'Hủy lịch hẹn',
@@ -309,13 +295,6 @@ export const appointmentMessages: Record<Language, AppointmentLocale> = {
             confirmed: 'Đã xác nhận',
             cancelled: 'Đã hủy',
         },
-        reasons: {
-            not_qualified: 'Chưa có kỹ năng cho dịch vụ đã chọn',
-            outside_working_hours: 'Ngoài khung giờ làm việc',
-            slot_conflict: 'Trùng lịch hẹn khác',
-            hold_conflict: 'Cần giữ chỗ cho lịch chờ phân công',
-            fallback: 'Không khả dụng trong khung giờ này',
-        },
         editor: {
             createTitle: 'Tạo lịch hẹn mới',
             editTitle: 'Chi tiết lịch hẹn',
@@ -339,21 +318,16 @@ export const appointmentMessages: Record<Language, AppointmentLocale> = {
             checkingAvailability: 'Đang kiểm tra lịch trống của chi nhánh…',
             eligibleHeading: 'Nhân viên khả dụng',
             noEligibleEmployees: 'Không có nhân viên nào khả dụng trong khung giờ này.',
-            unavailableHeading: 'Nhân viên không khả dụng',
+            saveScheduleFirst: 'Lưu lịch mới trước khi đổi nhân viên.',
+            assignedUnavailable: 'Nhân viên đang phụ trách không rảnh. Chọn giờ khác hoặc hoàn tác.',
+            discardChanges: 'Hoàn tác',
             durationSummary: (duration, cleanup) =>
                 cleanup > 0 ? `${duration} phút dịch vụ + ${cleanup} phút dọn dẹp` : `${duration} phút dịch vụ`,
-            sections: {
-                details: 'Thông tin',
-                reschedule: 'Đổi lịch',
-                assign: 'Phân công',
-                cancel: 'Hủy lịch',
-                history: 'Lịch sử thay đổi',
-            },
+            sections: { details: 'Thông tin', cancel: 'Hủy lịch', history: 'Lịch sử thay đổi' },
             cancelReason: 'Lý do hủy (tùy chọn)',
             cancelHint: 'Hủy lịch sẽ giải phóng khung giờ và lưu lại lịch sử.',
             readOnlyNotice: 'Quyền chỉ xem: bạn có thể xem chi tiết nhưng không thể thay đổi lịch hẹn này.',
             noHistory: 'Chưa có lịch sử thay đổi.',
-            customerLockedNotice: 'Không thể thay đổi khách hàng sau khi đã tạo lịch hẹn.',
             singleEligibleHint: 'Chỉ có 1 nhân viên đủ điều kiện — hãy chọn trực tiếp để xác nhận phân công.',
         },
         historyEvents: {
@@ -371,7 +345,6 @@ export const appointmentMessages: Record<Language, AppointmentLocale> = {
             dateRequired: 'Vui lòng chọn ngày.',
             timeRequired: 'Vui lòng nhập giờ hợp lệ (HH:MM).',
             endAfterStart: 'Giờ kết thúc phải sau giờ bắt đầu.',
-            employeeRequired: 'Vui lòng chọn nhân viên đủ điều kiện.',
             notesTooLong: 'Ghi chú không được vượt quá 2000 ký tự.',
             reasonTooLong: 'Lý do không được vượt quá 500 ký tự.',
             invalidDateRange: 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.',

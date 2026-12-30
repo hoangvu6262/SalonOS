@@ -10,14 +10,9 @@ import { useLanguage } from '@/hooks/useLanguage'
 import { appointmentMessages } from '@/locales/appointments'
 import { formatLocalRange } from '@/utils/branchDate'
 
-type Props = {
-    items: readonly AppointmentSummary[]
-    canAssign: boolean
-    onAssignClick: (appointmentId: string) => void
-    onOpenClick: (appointmentId: string) => void
-}
+type Props = { items: readonly AppointmentSummary[]; canAssign: boolean; onOpenClick: (appointmentId: string) => void }
 
-export function UnassignedQueuePanel({ items, canAssign, onAssignClick, onOpenClick }: Props) {
+export function UnassignedQueuePanel({ items, canAssign, onOpenClick }: Props) {
     const { language } = useLanguage()
     const copy = appointmentMessages[language]
     const [expanded, setExpanded] = useState(true)
@@ -57,7 +52,7 @@ export function UnassignedQueuePanel({ items, canAssign, onAssignClick, onOpenCl
                             size="small"
                             variant={canAssign ? 'contained' : 'outlined'}
                             startIcon={canAssign ? <PersonAddAltRounded /> : undefined}
-                            onClick={() => (canAssign ? onAssignClick(item.id) : onOpenClick(item.id))}
+                            onClick={() => onOpenClick(item.id)}
                         >
                             {canAssign ? copy.actions.assignNow : copy.actions.openEditor}
                         </Button>

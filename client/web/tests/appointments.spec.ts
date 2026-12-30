@@ -171,9 +171,7 @@ test('calendar and list show identical bookings in branch time across date bound
     await expect(page.getByText('Chờ phân công').first()).toBeVisible()
 })
 
-test('unassigned queue requires explicit employee choice even when only one qualifies and shows unavailable reasons', async ({
-    page,
-}) => {
+test('queue opens the shared form and requires an explicit choice from eligible employees only', async ({ page }) => {
     const today = todayTokyo()
     const unassignedBooking = {
         id: 'apt-unassigned',
@@ -271,9 +269,13 @@ test('unassigned queue requires explicit employee choice even when only one qual
     // Single eligible employee is NOT auto-selected; button stays disabled until explicitly chosen
     await expect(dialog.getByText(/Only one employee qualifies/)).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Assign employee' })).toBeDisabled()
-    // Unavailable staff reasons are displayed clearly
-    await expect(dialog.getByText('Overlaps another appointment')).toBeVisible()
-    await expect(dialog.getByText('Not qualified for selected services')).toBeVisible()
+    await expect(dialog.getByRole('tab')).toHaveCount(3)
+    await expect(dialog.getByLabel('Customer', { exact: true })).toHaveValue('Aiko Tanaka (#101)')
+    await expect(dialog.getByLabel('Notes')).toHaveValue('VIP guest')
+    await expect(
+        dialog.getByText(/Unavailable employees|Mai \(E02\)|An \(E03\)|Overlaps another appointment/)
+    ).toHaveCount(0)
+    await expect(dialog.getByRole('radio')).toHaveCount(1)
 
     // Manager explicitly chooses the sole eligible employee
     await dialog.getByLabel('Linh (E01)').check()
@@ -338,6 +340,11 @@ test('read-only user cannot move events or mutate appointments', async ({ page }
     await page.locator('.fc-event', { hasText: 'Aiko Tanaka' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByText(/Read-only access/)).toBeVisible()
+    await expect(dialog.getByLabel('Start time')).toBeDisabled()
+    await expect(dialog.getByLabel('Employee', { exact: true })).toHaveValue('Linh (E01)')
+    await expect(dialog.getByLabel('Notes')).toHaveJSProperty('readOnly', true)
+    await expect(dialog.getByRole('radio')).toHaveCount(0)
+    await expect(dialog.getByRole('tab', { name: 'Change history' })).toBeVisible()
     await expect(dialog.getByRole('tab', { name: 'Reschedule' })).toHaveCount(0)
     await expect(dialog.getByRole('tab', { name: 'Assign employee' })).toHaveCount(0)
     await expect(dialog.getByRole('tab', { name: 'Cancel' })).toHaveCount(0)
@@ -531,4 +538,141 @@ test('overview removes branch data on scope change and uses dated shifts', async
     await chooseOption(page, 'Branch', 'Branch B')
     await expect(page.getByText('No shifts scheduled')).toBeVisible()
     await expect(page.getByText('Linh')).toHaveCount(0)
+})
+
+test('creating a booking drops ineligible options when the time changes', async ({ page }) => {
+    const today = todayTokyo()
+    await setupTokyoBranch(page, managerPermissions)
+    await page.route('**/appointments/calendar?*', r => ok(r, { items: [], branchTimeZone: 'Asia/Tokyo' }))
+    await page.route('**/appointments/check', r => {
+        const { localStart, excludeAppointmentId } = r.request().postDataJSON()
+        expect(excludeAppointmentId).toBeUndefined()
+        const early = localStart.endsWith('T10:00:00')
+        return ok(r, {
+            eligibleEmployees: early ? [{ id: 'emp-1', code: 'E01', fullName: 'Linh' }] : [],
+            unavailableEmployees: [{ id: 'emp-2', code: 'E02', fullName: 'Mai', reason: 'slot_conflict' }],
+            hasUnassignedPlace: early,
+            window: {
+                startUtc: today + 'T01:00:00Z',
+                serviceEndUtc: today + 'T02:00:00Z',
+                cleanupEndUtc: today + 'T02:00:00Z',
+            },
+        })
+    })
+    await page.goto('/')
+    await chooseOption(page, 'Branch', 'Tokyo Flagship')
+    await page.getByRole('button', { name: 'New appointment' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('tab')).toHaveCount(0)
+    await chooseOption(page, 'Customer', 'Aiko Tanaka (#101)')
+    await dialog.getByLabel('Linh (E01)').check()
+    await expect(dialog.getByText(/Mai \(E02\)|Unavailable employees/)).toHaveCount(0)
+    await dialog.getByLabel('Start time').fill('12:30')
+    await expect(dialog.getByText('No employees are available for this time slot.')).toBeVisible()
+    await expect(dialog.getByLabel('Linh (E01)')).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: 'Create appointment' })).toBeDisabled()
+    await dialog.getByLabel('Start time').fill('10:00')
+    await dialog.getByLabel('Notes').click()
+    await dialog.getByLabel('Linh (E01)').check()
+    let created: unknown
+    await page.route('**/branches/*/appointments', r => {
+        created = r.request().postDataJSON()
+        return ok(r, {})
+    })
+    await dialog.getByRole('button', { name: 'Create appointment' }).click()
+    await expect(dialog).toBeHidden()
+    expect(created).toMatchObject({
+        customerId: 'cust-1',
+        employeeId: 'emp-1',
+        serviceIds: ['svc-1'],
+        localStart: today + 'T10:00:00',
+    })
+})
+
+test('one mobile dialog edits a booking, shows its history and cancels with the latest version', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    const day = todayTokyo()
+    const booking = {
+        id: 'apt-edit',
+        customerId: 'cust-1',
+        customerName: 'Aiko Tanaka',
+        customerCode: '101',
+        status: 'confirmed',
+        employeeId: 'emp-1',
+        employeeName: 'Linh',
+        employeeCode: 'E01',
+        serviceIds: ['svc-1'],
+        services: [{ id: 'svc-1', name: 'Gel Nail' }],
+        localStart: day + 'T10:00',
+        localServiceEnd: day + 'T11:00',
+        notes: 'VIP guest',
+        version: 4,
+        history: [],
+        branchTimeZone: 'Asia/Tokyo',
+    }
+    await setupTokyoBranch(page, managerPermissions)
+    await page.route('**/appointments/calendar?*', r => ok(r, { items: [booking], branchTimeZone: 'Asia/Tokyo' }))
+    await page.route('**/appointments/apt-edit', r => ok(r, booking))
+    await page.route('**/appointments/check', r => {
+        expect(r.request().postDataJSON().excludeAppointmentId).toBe(booking.id)
+        return ok(r, {
+            eligibleEmployees: [{ id: 'emp-1', code: 'E01', fullName: 'Linh' }],
+            hasUnassignedPlace: true,
+            window: {
+                startUtc: day + 'T01:00:00Z',
+                serviceEndUtc: day + 'T02:00:00Z',
+                cleanupEndUtc: day + 'T02:00:00Z',
+            },
+        })
+    })
+    const history = {
+        id: 'log',
+        eventType: 'rescheduled',
+        previousStartAt: day + 'T01:00:00Z',
+        newStartAt: day + 'T00:30:00Z',
+        occurredAt: day + 'T01:00:00Z',
+        previousStatus: 'confirmed',
+        newStatus: 'confirmed',
+    }
+    const moved = { ...booking, version: 5, localStart: day + 'T09:30', history: [history] }
+    await page.route('**/appointments/apt-edit/move', r => {
+        expect(r.request().postDataJSON()).toEqual({
+            expectedVersion: 4,
+            localStart: day + 'T09:30:00',
+            localEnd: day + 'T11:00:00',
+            serviceIds: ['svc-1'],
+        })
+        return ok(r, moved)
+    })
+    await page.route('**/appointments/apt-edit/cancel', r => {
+        expect(r.request().postDataJSON()).toEqual({ expectedVersion: 5, reason: 'Customer request' })
+        return ok(r, {
+            ...moved,
+            version: 6,
+            status: 'cancelled',
+            history: [{ ...history, eventType: 'cancelled', newStatus: 'cancelled', reason: 'Customer request' }],
+        })
+    })
+    await page.goto('/')
+    await chooseOption(page, 'Branch', 'Tokyo Flagship')
+    await page.getByRole('button', { name: /Aiko Tanaka/ }).click()
+    const dialog = page.getByRole('dialog', { name: 'Appointment details' })
+    await expect(dialog.getByLabel('Customer', { exact: true })).toHaveJSProperty('readOnly', true)
+    await expect(dialog.getByLabel('Linh (E01)')).toBeChecked()
+    await dialog.getByLabel('Start time').fill('09:30')
+    await dialog.getByRole('button', { name: 'Save schedule' }).click()
+    await expect(dialog.getByLabel('Linh (E01)')).toBeChecked()
+    await expect(dialog.getByLabel('Start time')).toHaveValue('09:30')
+    await dialog.getByRole('tab', { name: 'Change history' }).click()
+    await expect(dialog.getByText('Rescheduled')).toBeVisible()
+    await expect(dialog.getByText(/10:00.*→.*09:30/)).toBeVisible()
+    await dialog.getByRole('tab', { name: 'Cancel' }).click()
+    await dialog.getByLabel('Cancellation reason (optional)').fill('Customer request')
+    await dialog.getByRole('button', { name: 'Cancel appointment' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    await expect(dialog.getByText('Cancelled', { exact: true })).toBeVisible()
+    await expect(dialog.getByRole('tab', { name: 'Cancel' })).toHaveCount(0)
+    await expect(dialog.getByLabel('Start time')).toBeDisabled()
+    await dialog.getByRole('tab', { name: 'Change history' }).click()
+    await expect(dialog.getByText('Customer request')).toBeVisible()
 })
