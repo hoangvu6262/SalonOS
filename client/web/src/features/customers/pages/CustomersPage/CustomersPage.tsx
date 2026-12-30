@@ -1,8 +1,8 @@
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, useEffect } from 'react'
 import { Stack, Paper, Typography, Button, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material'
 import SearchRounded from '@mui/icons-material/SearchRounded'
 import AddRounded from '@mui/icons-material/AddRounded'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { customerApi } from '@/api/customers'
 import { readCatalogEntry } from '@/api/catalogs'
@@ -22,6 +22,8 @@ import { workspaceMessages } from '@/locales/workspace'
 import '@/assets/scss/Administration.scss'
 import '@/assets/scss/Directory.scss'
 
+const customerSearchDelayMs = 350
+const missingValue = '—'
 type Props = AdminProps & { access: Access; branchId: string }
 export function CustomersPage(props: Props) {
     const { access, organizationId, branchId } = props
@@ -35,6 +37,14 @@ export function CustomersPage(props: Props) {
     const [selected, select] = useState('')
     const [saved, setSaved] = useState(0)
     const search = useForm({ resolver: zodResolver(customerSearch), defaultValues: { query: '' } })
+    const term = useWatch({ control: search.control, name: 'query' })
+    const { handleSubmit } = search
+    const submitSearch = useMemo(() => handleSubmit(v => setQuery(v.query)), [handleSubmit])
+    useEffect(() => {
+        if (!view || term?.trim() === query) return
+        const timer = window.setTimeout(() => void submitSearch(), customerSearchDelayMs)
+        return () => window.clearTimeout(timer)
+    }, [term, query, view, submitSearch])
     const { ref, ...input } = search.register('query')
     const load = useCallback(
         (signal: AbortSignal) => (view ? api.list(query, signal) : Promise.resolve([])),
@@ -63,7 +73,7 @@ export function CustomersPage(props: Props) {
     const row = detail.state.status === 'ready' ? detail.state.data : null
     return (
         <Stack spacing={2}>
-            <header className="admin-heading app-shell__page-heading">
+            <header className="admin-heading app-shell__page-heading customer-heading">
                 <div>
                     <Typography className="app-shell__title" component="h1">
                         {title}
@@ -85,7 +95,7 @@ export function CustomersPage(props: Props) {
             )}
             {view && (
                 <>
-                    <form className="directory-search" onSubmit={search.handleSubmit(v => setQuery(v.query))}>
+                    <form className="directory-search" onSubmit={submitSearch}>
                         <InputField label={t.query} type="search" {...input} inputRef={ref} />
                         <Button type="submit" variant="outlined" startIcon={<SearchRounded />}>
                             {t.search}
@@ -105,18 +115,22 @@ export function CustomersPage(props: Props) {
                             rows={state.data}
                             rowKey={r => r.id}
                             columns={[
-                                { key: 'code', label: t.code, render: r => r.code },
                                 {
                                     key: 'name',
                                     label: t.name,
-                                    render: r => <Button onClick={() => select(r.id)}>{r.fullName}</Button>,
+                                    render: r => (
+                                        <Button className="customer-name" onClick={() => select(r.id)}>
+                                            {r.fullName}
+                                        </Button>
+                                    ),
                                 },
-                                { key: 'phone', label: t.phone, render: r => r.phone },
-                                { key: 'email', label: t.email, render: r => r.email },
+                                { key: 'code', label: t.code, render: r => r.code },
+                                { key: 'phone', label: t.phone, render: r => r.phone || missingValue },
+                                { key: 'email', label: t.email, render: r => r.email || missingValue },
                                 {
                                     key: 'staff',
                                     label: t.staff,
-                                    render: r => r.responsibleEmployees.map(e => e.fullName).join(', '),
+                                    render: r => r.responsibleEmployees.map(e => e.fullName).join(', ') || missingValue,
                                 },
                             ]}
                         />

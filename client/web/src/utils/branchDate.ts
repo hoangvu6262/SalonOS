@@ -71,5 +71,11 @@ export function formatLocalRange(localStart: string, localEnd: string, language:
             : start.date
 
     if (start.date === end.date) return `${dateLabel} · ${start.time}–${end.time}`
-    return `${dateLabel} ${start.time} → ${end.date} ${end.time}`
+    const shortDate = new Intl.DateTimeFormat(localeTag[language], {
+        month: 'short',
+        day: '2-digit',
+        year: start.date.slice(0, 4) !== end.date.slice(0, 4) ? 'numeric' : undefined,
+        timeZone: 'UTC',
+    })
+    return `${shortDate.format(new Date(start.date))} · ${start.time} → ${shortDate.format(new Date(end.date))} · ${end.time}`
 }

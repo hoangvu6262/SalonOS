@@ -139,7 +139,8 @@ test('mobile workspace fits both languages with long names and a single branch',
     await expect(page.getByRole('combobox', { name: 'Branch', exact: true })).toContainText(
         'Chi nhánh Thành phố Hồ Chí Minh'
     )
-    await page.getByRole('button', { name: 'Tiếng Việt' }).click()
+    await page.getByRole('button', { name: 'Account', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Tiếng Việt' }).click()
     await expect(page.getByRole('heading', { name: 'Tổng quan' })).toBeVisible()
     await expect(page.getByRole('combobox', { name: 'Chi nhánh', exact: true })).toContainText(
         'Chi nhánh Thành phố Hồ Chí Minh'
@@ -148,7 +149,15 @@ test('mobile workspace fits both languages with long names and a single branch',
     const menu = page.getByRole('button', { name: 'Menu' })
     await menu.focus()
     await page.keyboard.press('Enter')
-    await expect(page.getByRole('link', { name: 'Vai trò và quyền' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Tổng quan' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Vai trò và quyền' })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Tài khoản', exact: true }).click()
+    const account = page.getByRole('menu', { name: 'Tài khoản' })
+    await expect(account.getByRole('menuitem', { name: 'Vai trò và quyền' })).toBeVisible()
+    await expect(account.getByRole('menuitem', { name: 'Phân quyền' })).toBeVisible()
+    await expect(account.getByRole('menuitem', { name: 'Tính năng' })).toHaveCount(0)
+    await expect(account).toBeInViewport({ ratio: 1 })
 })
 
 test('shared branch menu supports keyboard selection and cancel', async ({ page }) => {
@@ -169,4 +178,17 @@ test('shared branch menu supports keyboard selection and cancel', async ({ page 
     await page.keyboard.press('Escape')
     await expect(menu).toBeHidden()
     await expect(branch).toHaveText('Branch A')
+})
+
+test('account shows only current access and can be dismissed with Escape', async ({ page }) => {
+    await workspace(page, ['customers.view'])
+    await page.goto('/')
+    await chooseOption(page, 'Branch', 'Branch A')
+    await page.getByRole('button', { name: 'Account', exact: true }).click()
+    await page.getByRole('menuitem', { name: 'Available actions' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Available actions' })
+    await expect(dialog.getByText('View customers')).toBeVisible()
+    await expect(dialog.getByText('Add customers')).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
 })

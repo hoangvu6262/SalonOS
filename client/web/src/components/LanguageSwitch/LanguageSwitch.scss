@@ -15,18 +15,20 @@ $pill-radius: vars.$radius-pill;
 .language-switch__option {
     flex: 1 0 auto;
     min-height: 2.25rem;
-    padding: 0.375rem 0.75rem;
+    padding: 0.375rem vars.$space-md;
     border: 0;
     border-radius: $pill-radius;
     background: transparent;
     color: $option-color;
     font: inherit;
-    font-size: 0.8125rem;
+    font-size: vars.$font-small;
     font-weight: 600;
     line-height: 1.25;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color vars.$transition-ui, color vars.$transition-ui;
+    transition:
+        background-color vars.$transition-ui,
+        color vars.$transition-ui;
 
     &:hover {
         color: vars.$color-ink;

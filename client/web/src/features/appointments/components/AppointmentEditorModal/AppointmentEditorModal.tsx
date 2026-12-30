@@ -1,3 +1,8 @@
+import HistoryRounded from '@mui/icons-material/HistoryRounded'
+import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined'
+import PersonAddAltRounded from '@mui/icons-material/PersonAddAltRounded'
+import EventRepeatOutlined from '@mui/icons-material/EventRepeatOutlined'
+import InfoOutlined from '@mui/icons-material/InfoOutlined'
 import { useEffect, useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -7,7 +12,6 @@ import {
     Checkbox,
     Chip,
     CircularProgress,
-    Divider,
     FormControlLabel,
     Radio,
     RadioGroup,
@@ -931,28 +935,29 @@ function ViewAppointmentContent({
                     </div>
 
                     <Tabs
+                        aria-label={copy.editor.editTitle}
                         value={section}
                         onChange={(_, value: EditorSection) => {
                             setActionError(null)
                             setSection(value)
                         }}
-                        variant="scrollable"
-                        scrollButtons="auto"
                     >
-                        <Tab value="details" label={copy.editor.sections.details} />
+                        <Tab value="details" icon={<InfoOutlined />} label={copy.editor.sections.details} />
                         {isActive && capabilities.canEdit && (
-                            <Tab value="reschedule" label={copy.editor.sections.reschedule} />
+                            <Tab
+                                value="reschedule"
+                                icon={<EventRepeatOutlined />}
+                                label={copy.editor.sections.reschedule}
+                            />
                         )}
                         {isActive && capabilities.canAssign && (
-                            <Tab value="assign" label={copy.editor.sections.assign} />
+                            <Tab value="assign" icon={<PersonAddAltRounded />} label={copy.editor.sections.assign} />
                         )}
                         {isActive && capabilities.canCancel && (
-                            <Tab value="cancel" label={copy.editor.sections.cancel} />
+                            <Tab value="cancel" icon={<EventBusyOutlined />} label={copy.editor.sections.cancel} />
                         )}
-                        <Tab value="history" label={copy.editor.sections.history} />
+                        <Tab value="history" icon={<HistoryRounded />} label={copy.editor.sections.history} />
                     </Tabs>
-
-                    <Divider />
 
                     {section === 'details' && (
                         <Stack spacing={1.5} className="appointment-editor__section">

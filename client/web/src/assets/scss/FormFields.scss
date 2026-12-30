@@ -3,7 +3,7 @@
 .shared-field {
     display: flex;
     flex-direction: column;
-    gap: 0.375rem;
+    gap: vars.$space-sm;
     min-width: 0;
 
     > .MuiFormLabel-root {
@@ -14,7 +14,7 @@
         color: vars.$color-text;
     }
     .MuiOutlinedInput-notchedOutline {
-        border-color: vars.$color-border;
+        border-color: vars.$color-field;
     }
     .MuiOutlinedInput-root:not(.Mui-error) {
         border-radius: vars.$radius-control;
@@ -30,6 +30,9 @@
 }
 
 .shared-field--compact {
+    .MuiOutlinedInput-root {
+        background: transparent;
+    }
     max-width: min(18rem, 100%);
 
     .MuiOutlinedInput-root {

@@ -1,3 +1,7 @@
+import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined'
+import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined'
+import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined'
+import BadgeOutlined from '@mui/icons-material/BadgeOutlined'
 import { currencyLabel } from '@/utils/currency'
 import { Toast } from '@/components/Toast/Toast'
 import { useCallback, useEffect, useId, useState } from 'react'
@@ -223,15 +227,14 @@ export function EmployeeDetails({ employee, branchOptions, payrollCodes, onClose
                             write.reset()
                             setTab(value)
                         }}
-                        variant="scrollable"
-                        scrollButtons="auto"
-                        className="employee-details-tabs"
                         aria-label={t('manage')}
                     >
-                        <Tab value="profile" label={t('profile')} />
-                        <Tab value="branches" label={t('branches')} />
-                        {mayViewCompensation && <Tab value="compensation" label={t('compensation')} />}
-                        {mayEdit && <Tab value="account" label={t('account')} />}
+                        <Tab value="profile" icon={<BadgeOutlined />} label={t('profile')} />
+                        <Tab value="branches" icon={<StorefrontOutlined />} label={t('branches')} />
+                        {mayViewCompensation && (
+                            <Tab value="compensation" icon={<PaymentsOutlined />} label={t('compensation')} />
+                        )}
+                        {mayEdit && <Tab value="account" icon={<ManageAccountsOutlined />} label={t('account')} />}
                     </Tabs>
                     {tab === 'profile' && (
                         <section className="employee-tab-panel">

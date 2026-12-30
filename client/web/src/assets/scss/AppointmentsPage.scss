@@ -1,4 +1,3 @@
-@use 'sass:list';
 @use '@/assets/scss/variables' as vars;
 
 $control-height: 40px;
@@ -13,8 +12,7 @@ $control-height: 40px;
         flex-shrink: 0;
     }
     .app-shell__page-heading {
-        padding: 0.6rem 0 0.15rem;
-        font-size: 1.5rem;
+        padding-bottom: 0;
     }
     > [role='status'] {
         position: absolute;
@@ -24,78 +22,35 @@ $control-height: 40px;
     }
     display: flex;
     flex-direction: column;
-    gap: 0.65rem;
+    gap: vars.$space-md;
 }
 
 .appointments-page__header {
     display: flex;
-    flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
-    align-items: flex-end;
-    gap: 0.75rem;
-}
-
-.appointments-page__tz {
-    padding: 0.3rem 0.75rem;
-    border-radius: vars.$radius-pill;
-    background: vars.$color-surface-subtle;
-    border: 1px solid vars.$color-border;
-    font-weight: 500;
+    gap: vars.$space-sm;
+    flex-wrap: wrap;
+    .MuiButton-root {
+        flex-shrink: 0;
+    }
 }
 
 .appointments-page__toolbar {
     display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding: 0.4rem 0.65rem;
-    border: 1px solid vars.$color-border;
-    border-radius: vars.$radius-card;
-    background: vars.$color-surface;
-}
-
-.appointments-page__toolbar-top {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
     align-items: center;
-    gap: 0.75rem;
-}
-
-.appointments-page__toolbar-top .appointments-page__filter-trigger {
-    margin-left: auto;
-    gap: 0.4rem;
-}
-.appointments-page__view-switch {
-    padding: 0.2rem;
-    border-radius: vars.$radius-pill;
-    background: vars.$color-surface-subtle;
-    border: 1px solid vars.$color-border;
-    gap: 0.2rem;
-
-    .MuiToggleButton-root {
-        gap: 0.4rem;
-        border: 0;
-        border-radius: vars.$radius-pill !important;
-        padding: 0.35rem 0.9rem;
-        font-size: 0.875rem;
-        font-weight: 600;
-        color: vars.$color-muted;
-        text-transform: none;
-
-        &:hover {
-            background: transparent;
-            color: vars.$color-text;
-        }
-
-        &.Mui-selected {
-            background: vars.$color-surface;
-            color: vars.$color-text;
-            box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
-
-            &:hover {
-                background: vars.$color-surface;
-            }
-        }
+    gap: vars.$space-sm;
+    margin-top: calc(vars.$space-xs - vars.$space-md);
+    border-bottom: 1px solid vars.$color-border;
+    .MuiTabs-root {
+        flex: 1;
+        min-width: 0;
+        border-bottom: 0;
+    }
+    .appointments-page__filter-trigger {
+        gap: vars.$space-sm;
+        min-width: 0;
+        margin-bottom: vars.$space-xs;
     }
 }
 
@@ -158,39 +113,49 @@ $control-height: 40px;
     border: 0;
     box-shadow: none;
 }
-.unassigned-queue__header,
-.unassigned-queue__customer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    span {
-        font-size: 0.75rem;
-        color: vars.$color-muted;
-        white-space: nowrap;
-    }
-}
+
 .unassigned-queue__header {
-    border-bottom: 1px solid vars.$color-border;
-    margin-bottom: 0.75rem;
-    h2 {
+    margin: 0;
+    font-size: 1rem;
+    button {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
-        margin: 0;
-        padding: 0.75rem 0;
-        border-bottom: 2px solid vars.$color-primary;
-        font-size: 0.95rem;
+        gap: vars.$space-sm;
+        width: 100%;
+        font: inherit;
+        text-align: start;
+        cursor: pointer;
+        padding: vars.$space-sm 0;
+        color: vars.$color-text;
+        border: 0;
+        background: transparent;
         svg {
             color: vars.$color-primary;
         }
+        span {
+            padding: 0 vars.$space-sm;
+            color: vars.$color-primary-dark;
+            background: vars.$color-selected;
+            border-radius: vars.$radius-pill;
+            font-size: vars.$font-small;
+        }
     }
+    .unassigned-queue__chevron {
+        margin-inline-start: auto;
+        transition: transform vars.$transition-ui;
+    }
+    [aria-expanded='true'] .unassigned-queue__chevron {
+        transform: rotate(180deg);
+    }
+}
+.unassigned-queue__customer {
+    display: flex;
+    gap: vars.$space-sm;
+    align-items: baseline;
+    flex-wrap: wrap;
     span {
-        background: vars.$color-selected;
-        color: vars.$color-primary-dark;
-        font-weight: 700;
-        padding: 0.2rem 0.55rem;
-        border-radius: vars.$radius-pill;
+        color: vars.$color-muted;
+        font-size: vars.$font-small;
     }
 }
 .unassigned-queue__list {
@@ -198,13 +163,15 @@ $control-height: 40px;
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    &[hidden] {
+        display: none;
+    }
     gap: 0.75rem;
 }
 .unassigned-queue__item {
     display: flex;
     flex-direction: column;
-    gap: 0.55rem;
+    gap: vars.$space-sm;
     padding: 1rem;
     border-radius: vars.$radius-card;
     border: 1px solid vars.$color-border;
@@ -221,7 +188,7 @@ $control-height: 40px;
     display: flex;
     align-items: flex-start;
     gap: 0.5rem;
-    font-size: 0.84rem;
+    font-size: vars.$font-body;
     line-height: 1.5;
     color: vars.$color-muted;
     svg {
@@ -231,9 +198,57 @@ $control-height: 40px;
     }
 }
 
-$today: rgba(vars.$color-interactive, 0.075);
-$week-colors: #b52ec2, #2563bc, #82b640, #e58630, vars.$color-primary, #95919e, #eac337;
+.appointments-page > .unassigned-queue {
+    .unassigned-queue__item {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: vars.$space-xs vars.$space-sm;
+        padding: vars.$space-sm vars.$space-md;
+        .MuiButton-root {
+            grid-area: 1/2/4/3;
+            margin: auto 0;
+        }
+        @media (min-width: 900px) {
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr) auto;
+            .MuiButton-root {
+                grid-area: 1/4;
+            }
+        }
+    }
+}
+.appointments-list__pagination {
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    @media (max-width: vars.$breakpoint-compact) {
+        .MuiTablePagination-toolbar {
+            padding: 0;
+            min-height: 44px;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+        .MuiTablePagination-spacer {
+            display: none;
+        }
+        .MuiTablePagination-selectLabel {
+            position: absolute;
+            clip-path: inset(50%);
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+        }
+        .MuiTablePagination-input,
+        .MuiTablePagination-actions {
+            margin: 0;
+        }
+        .MuiTablePagination-displayedRows {
+            margin: 0;
+            font-size: vars.$font-small;
+        }
+    }
+}
 
+$today: rgba(vars.$color-primary, 0.055);
 .appointments-planner {
     flex: 1;
     min-height: 0;
@@ -243,18 +258,19 @@ $week-colors: #b52ec2, #2563bc, #82b640, #e58630, vars.$color-primary, #95919e, 
     border: 1px solid vars.$color-border;
     border-radius: vars.$radius-card;
     overflow: hidden;
-    @media (width < 900px) {
+    @media (width < 1440px) {
         grid-template-rows: minmax(0, 1fr) auto;
         grid-template-columns: minmax(0, 1fr);
     }
 }
 .appointments-planner__more {
-    max-height: 40dvh;
+    background: vars.$color-surface;
+    max-height: 44dvh;
     overflow: auto;
     summary {
         cursor: pointer;
-        padding: 0.6rem;
-        font-size: 0.85rem;
+        padding: vars.$space-md;
+        font-size: vars.$font-body;
         font-weight: 600;
     }
 }
@@ -295,7 +311,7 @@ $week-colors: #b52ec2, #2563bc, #82b640, #e58630, vars.$color-primary, #95919e, 
             border: none;
         }
         .fc-col-header-cell {
-            font-size: 0.75rem;
+            font-size: vars.$font-small;
             white-space: nowrap;
             padding-bottom: 0.35rem;
             color: vars.$color-muted;
@@ -337,115 +353,185 @@ $week-colors: #b52ec2, #2563bc, #82b640, #e58630, vars.$color-primary, #95919e, 
     }
 }
 .appointments-calendar {
-    padding: 0.75rem 0 0;
     min-width: 0;
     background: vars.$color-surface;
     overflow-x: auto;
+    container-type: inline-size;
 
     .fc {
         --fc-border-color: #{vars.$color-border};
         --fc-page-bg-color: #{vars.$color-surface};
         --fc-neutral-bg-color: #{vars.$color-surface-subtle};
-        --fc-button-bg-color: #{vars.$color-surface};
-        --fc-button-border-color: #{vars.$color-border};
-        --fc-button-text-color: #{vars.$color-text};
-        --fc-button-hover-bg-color: #{vars.$color-surface-subtle};
-        --fc-button-hover-border-color: #d4d4d4;
-        --fc-button-active-bg-color: #{vars.$color-text};
-        --fc-button-active-border-color: #{vars.$color-text};
         --fc-today-bg-color: #{$today};
         font-family: inherit;
     }
-
-    .fc-header-toolbar {
-        flex-wrap: wrap;
-        gap: 0.5rem;
-        margin: 0 0.75rem 0.75rem !important;
-    }
-
-    .fc-toolbar-title {
-        font-size: 1rem;
-        font-weight: 600;
-        color: vars.$color-text;
-        letter-spacing: -0.01em;
-    }
-
-    .fc .fc-button {
-        height: 34px;
-        padding: 0 0.55rem;
-        font-size: 0.8125rem;
-        font-weight: 600;
-        border-radius: vars.$radius-control;
-        box-shadow: none !important;
-        transition:
-            background-color vars.$transition-ui,
-            border-color vars.$transition-ui,
-            color vars.$transition-ui;
-
-        &:disabled {
-            opacity: 0.45;
-        }
-    }
-
-    .fc .fc-button-group {
-        border-radius: vars.$radius-control;
-
-        > .fc-button {
-            border-radius: 0;
-
-            &:first-child {
-                border-top-left-radius: vars.$radius-control;
-                border-bottom-left-radius: vars.$radius-control;
-            }
-
+    .fc .fc-header-toolbar {
+        gap: vars.$space-lg;
+        margin: 0;
+        padding: vars.$space-md vars.$space-lg;
+        .fc-toolbar-chunk {
+            display: flex;
+            align-items: center;
+            gap: vars.$space-sm;
             &:last-child {
-                border-top-right-radius: vars.$radius-control;
-                border-bottom-right-radius: vars.$radius-control;
+                margin-inline-start: auto;
+            }
+        }
+        .fc-toolbar-title {
+            font-size: 1.125rem;
+            font-weight: 650;
+            letter-spacing: -0.015em;
+            line-height: 1.4;
+        }
+        .fc-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 2.125rem;
+            white-space: nowrap;
+            margin: 0;
+            padding: 0 vars.$space-md;
+            background: transparent;
+            color: vars.$color-muted;
+            border: 1px solid transparent;
+            border-radius: vars.$radius-control;
+            font: inherit;
+            font-size: vars.$font-small;
+            font-weight: 600;
+            box-shadow: none;
+            &:not(:disabled):hover {
+                background: vars.$color-hover;
+                color: vars.$color-primary-dark;
+            }
+            &.fc-today-button {
+                border-color: vars.$color-border;
+                opacity: 1;
+                &:disabled {
+                    background: vars.$color-surface-subtle;
+                }
+            }
+            &.fc-prev-button,
+            &.fc-next-button {
+                width: 2.125rem;
+                padding: 0;
+                color: vars.$color-text;
+            }
+        }
+        .fc-toolbar-chunk:last-child .fc-button-group {
+            background: vars.$color-support;
+            border-radius: vars.$radius-control;
+            padding: 3px;
+            .fc-button {
+                border-radius: calc(vars.$radius-control - 3px);
+                &.fc-button-active {
+                    color: vars.$color-primary-dark;
+                    background: vars.$color-surface;
+                    box-shadow: 0 1px 3px rgba(vars.$color-ink, 0.12);
+                }
             }
         }
     }
-
-    .fc .fc-button-primary:not(:disabled).fc-button-active,
-    .fc .fc-button-primary:not(:disabled):active {
-        color: #fff;
-    }
-
     .fc-theme-standard .fc-scrollgrid {
-        border-radius: vars.$radius-control;
-        overflow: hidden;
+        border-inline: 0;
     }
-
     .fc-col-header-cell {
-        background: vars.$color-surface-subtle;
-        padding: 0.45rem 0;
-        font-size: 0.8125rem;
-        font-weight: 600;
+        background: vars.$color-surface;
+        padding: vars.$space-sm 0;
+        font-size: vars.$font-small;
+        font-weight: 550;
         color: vars.$color-muted;
     }
-
-    .fc-timeGridWeek-view,
-    .fc-timeGridDay-view {
-        @each $day in mon, tue, wed, thu, fri, sat, sun {
-            .fc-col-header-cell.fc-day-#{$day} {
-                box-shadow: inset 0 -3px list.nth($week-colors, list.index((mon, tue, wed, thu, fri, sat, sun), $day));
+    .appointments-calendar__date {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: vars.$space-xs;
+        text-transform: capitalize;
+        strong {
+            display: grid;
+            place-items: center;
+            width: 2rem;
+            height: 2rem;
+            font-size: 1.125rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: vars.$color-text;
+            border-radius: 50%;
+        }
+        &[aria-current='date'] {
+            color: vars.$color-primary-dark;
+            strong {
+                background: vars.$color-primary;
+                color: vars.$color-surface;
             }
+        }
+    }
+    .fc-timeGridWeek-view .appointments-calendar__date {
+        flex-direction: column;
+    }
+    .fc .fc-timegrid-slot-label-cushion {
+        padding-right: vars.$space-sm;
+        font-variant-numeric: tabular-nums;
+        font-size: vars.$font-small;
+        color: vars.$color-tertiary;
+    }
+    .fc-view-harness:has(.fc-timeGridWeek-view) {
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        .fc-timeGridWeek-view {
+            min-width: 51rem;
+            // Fit whole days beside the time axis when panning the week on phones.
+            @container (max-width: 25rem) {
+                --visible-days: 3;
+                --time-axis: 3.125rem;
+                min-width: calc(var(--time-axis) + (100cqw - var(--time-axis)) * 7 / var(--visible-days));
+            }
+            @container (max-width: 22rem) {
+                --visible-days: 2;
+            }
+        }
+        th.fc-timegrid-axis,
+        .fc-timegrid-slot-label {
+            position: relative;
+            transform: translateX(var(--week-offset, 0px));
+            background: vars.$color-surface;
+            z-index: 4;
         }
     }
     .fc-col-header-cell.fc-day-today {
         background: $today;
     }
-    .fc-col-header-cell.fc-day-today .fc-col-header-cell-cushion {
-        color: vars.$color-primary;
+    .fc-event:focus-visible,
+    .fc-button:focus-visible {
+        outline: 2px solid vars.$color-interactive;
+        outline-offset: -2px;
     }
-
-    .fc-timegrid-slot-label-cushion {
-        font-size: 0.75rem;
-        color: vars.$color-tertiary;
-        padding-right: 0.5rem;
-    }
-
     .fc-timegrid-slot {
         height: 2.35rem;
+    }
+
+    .fc-daygrid-day-events .fc-daygrid-event {
+        min-width: 0;
+        overflow: hidden;
+        .fc-event-time {
+            flex-shrink: 0;
+        }
+        .fc-event-title {
+            min-width: 0;
+        }
+        @container (max-width: 35rem) {
+            justify-content: center;
+            padding-inline: 0;
+            .fc-event-time {
+                margin: 0;
+                font-size: 0.75rem;
+                letter-spacing: -0.025em;
+            }
+            .fc-daygrid-event-dot,
+            .fc-event-title {
+                display: none;
+            }
+        }
     }
 
     .fc-daygrid-day-frame {
@@ -454,11 +540,18 @@ $week-colors: #b52ec2, #2563bc, #82b640, #e58630, vars.$color-primary, #95919e, 
     }
 
     .fc-daygrid-day-top {
-        padding: 0.25rem 0.4rem 0.1rem;
+        padding: vars.$space-xs;
+    }
+    .fc-day-today .fc-daygrid-day-number {
+        background: vars.$color-primary;
+        color: vars.$color-surface;
+        min-width: 1.75rem;
+        text-align: center;
+        border-radius: 50%;
     }
 
     .fc-daygrid-day-number {
-        font-size: 0.8125rem;
+        font-size: vars.$font-small;
         font-weight: 600;
         color: vars.$color-text;
     }
@@ -475,7 +568,7 @@ $week-colors: #b52ec2, #2563bc, #82b640, #e58630, vars.$color-primary, #95919e, 
         background: vars.$color-surface-subtle;
         border: 1px solid vars.$color-border;
         color: vars.$color-text;
-        font-size: 0.75rem;
+        font-size: vars.$font-small;
         font-weight: 600;
         text-decoration: none;
 
@@ -490,7 +583,7 @@ $week-colors: #b52ec2, #2563bc, #82b640, #e58630, vars.$color-primary, #95919e, 
         display: inline-flex;
         align-items: center;
         gap: 0.2rem;
-        font-size: 0.75rem;
+        font-size: vars.$font-small;
         line-height: 1.2;
     }
 
@@ -505,29 +598,70 @@ $week-colors: #b52ec2, #2563bc, #82b640, #e58630, vars.$color-primary, #95919e, 
     .fc-popover-header {
         background: vars.$color-surface-subtle;
         padding: 0.45rem 0.75rem;
-        font-size: 0.8125rem;
+        font-size: vars.$font-small;
         font-weight: 600;
         color: vars.$color-text;
     }
 
     .fc-event {
         border-radius: 6px;
-        padding: 0.2rem 0.4rem;
-        font-size: 0.8125rem;
+        padding: vars.$space-xs;
+        font-size: vars.$font-small;
         font-weight: 500;
         box-shadow: none;
     }
 
+    .fc-timegrid-event {
+        border-block-width: 0;
+        border-right-width: 0;
+        line-height: 1.35;
+    }
     .fc-timegrid-event .fc-event-main {
-        padding: 0.15rem 0.25rem;
+        padding: 0;
+        container-type: size;
+        overflow: hidden;
+    }
+    .appointments-calendar__booking {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        line-height: 1.25;
+        > * {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .fc-event-time {
+            font-size: 0.75rem;
+            font-variant-numeric: tabular-nums;
+        }
+        @container (min-height: 6rem) {
+            gap: vars.$space-xs;
+            > :not(.fc-event-time) {
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+        }
+        @container (max-height: 2.125rem) {
+            line-height: 1.1;
+        }
+        @container (max-height: 1.75rem) {
+            grid-template-columns: auto minmax(0, 1fr);
+            gap: vars.$space-xs;
+            > span:not(.fc-event-time) {
+                display: none;
+            }
+        }
     }
 
     .fc-event-time {
         font-weight: 600;
-        font-size: 0.75rem;
+        font-size: vars.$font-small;
     }
 
     .fc-event-title {
+        overflow-wrap: normal;
+        overflow: hidden;
+        text-overflow: ellipsis;
         font-weight: 500;
     }
 
@@ -566,7 +700,7 @@ $week-colors: #b52ec2, #2563bc, #82b640, #e58630, vars.$color-primary, #95919e, 
     }
 
     .appointment-event--confirmed {
-        background-color: #eeeaff;
+        background-color: vars.$color-selected;
         border-color: vars.$color-primary;
         border-left-width: 3px;
         color: #2e1d7a;
@@ -607,27 +741,53 @@ $week-colors: #b52ec2, #2563bc, #82b640, #e58630, vars.$color-primary, #95919e, 
     border-radius: vars.$radius-card;
 }
 
+@container (max-width: 45rem) {
+    .appointments-calendar .fc .fc-header-toolbar {
+        display: grid;
+        grid-template-columns: auto auto;
+        gap: vars.$space-sm;
+        padding: vars.$space-sm;
+        .fc-toolbar-chunk:first-child {
+            grid-column: 1/-1;
+            justify-content: center;
+        }
+        .fc-toolbar-title {
+            font-size: 1rem;
+        }
+        .fc-toolbar-chunk {
+            gap: vars.$space-xs;
+        }
+        .fc-button {
+            padding-inline: vars.$space-sm;
+        }
+    }
+}
+@container (max-width: 22rem) {
+    .appointments-calendar .fc .fc-header-toolbar {
+        gap: vars.$space-xs;
+        padding-inline: vars.$space-xs;
+        .fc-button {
+            padding-inline: vars.$space-xs;
+            &.fc-prev-button,
+            &.fc-next-button {
+                width: 1.875rem;
+            }
+        }
+    }
+}
 @media (max-width: vars.$breakpoint-compact) {
-    .appointments-page__header .MuiTypography-body2,
-    .appointments-page__view-switch .MuiToggleButton-root > span:not(.MuiTouchRipple-root),
-    .appointments-page__filter-trigger > span:not(.MuiTouchRipple-root) {
-        display: none;
-    }
-    .appointments-page__toolbar-top {
-        gap: 0.25rem;
-    }
-    .appointments-page__toolbar-top .MuiButtonBase-root {
-        min-width: 0;
-        padding-inline: 0.55rem;
-    }
-    .appointments-page__toolbar {
-        padding: 0.25rem;
-    }
     .appointments-page__header {
-        align-items: center;
-        gap: 0.25rem;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        .MuiButton-root {
+            padding-inline: vars.$space-sm;
+            font-size: vars.$font-small;
+        }
     }
-    .appointments-calendar .fc-toolbar-title {
-        font-size: 0.85rem;
+    .appointments-page__toolbar .appointments-page__filter-trigger {
+        padding-inline: vars.$space-sm;
+        > span:not(.MuiTouchRipple-root) {
+            display: none;
+        }
     }
 }

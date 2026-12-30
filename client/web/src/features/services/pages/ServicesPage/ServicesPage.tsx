@@ -1,3 +1,5 @@
+import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined'
+import CorporateFareOutlined from '@mui/icons-material/CorporateFareOutlined'
 import { useCallback, useId, useState } from 'react'
 import { Button, Chip, Stack, Tabs, Tab, Typography } from '@mui/material'
 import AddRounded from '@mui/icons-material/AddRounded'
@@ -86,12 +88,12 @@ export function ServicesPage(props: Props) {
                 )}
             </header>
             <Tabs
-                variant="scrollable"
+                aria-label={labels.services[language]}
                 value={local ? 'branch' : 'org'}
                 onChange={(_, tab) => setLocal(tab === 'branch')}
             >
-                {mayReadOrg && <Tab value="org" label={t.org} />}
-                <Tab value="branch" label={t.branch} disabled={!branch || !access} />
+                {mayReadOrg && <Tab value="org" icon={<CorporateFareOutlined />} label={t.org} />}
+                <Tab value="branch" icon={<StorefrontOutlined />} label={t.branch} disabled={!branch || !access} />
             </Tabs>
             {!branch && <Typography variant="body2">{t.pick}</Typography>}
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }}>

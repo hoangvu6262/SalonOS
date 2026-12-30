@@ -1,25 +1,31 @@
-import { type ReactNode, useState, useEffect, useMemo, useRef } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef } from 'react'
 import FullCalendar from '@fullcalendar/react'
+import viLocale from '@fullcalendar/core/locales/vi'
 import dayGridPlugin from '@fullcalendar/daygrid'
 import timeGridPlugin from '@fullcalendar/timegrid'
 import interactionPlugin from '@fullcalendar/interaction'
 import type { DateSelectArg, DatesSetArg, EventClickArg, EventDropArg, EventInput } from '@fullcalendar/core'
 import type { EventResizeDoneArg } from '@fullcalendar/interaction'
 import MoreHorizRounded from '@mui/icons-material/MoreHorizRounded'
-import { useMediaQuery, useTheme } from '@mui/material'
+import { useMediaQuery } from '@mui/material'
 import type { AppointmentsApi, AppointmentSummary } from '@/api/appointments'
 import { appointmentErrorMessage } from '@/features/appointments/utils/errorMessage'
 import { useLanguage } from '@/hooks/useLanguage'
 import { appointmentMessages } from '@/locales/appointments'
 import {
     branchDate,
+    formatLocalRange,
     fromCalendarDate,
     fromCalendarWallClock,
     shiftIsoDate,
     toCalendarWallClock,
 } from '@/utils/branchDate'
 
+export type CalendarPosition = { view: string; anchor: string; fromDate: string; toDate: string }
+
 type Props = {
+    position?: CalendarPosition
+    queueCount: number
     queue: ReactNode
     timeZone: string
     items: readonly AppointmentSummary[]
@@ -28,14 +34,16 @@ type Props = {
     canCreate: boolean
     canEdit: boolean
     api: AppointmentsApi
-    onRangeChange: (fromDate: string, toDate: string) => void
+    onRangeChange: (position: CalendarPosition) => void
     onSelectEvent: (appointmentId: string) => void
     onSelectSlot: (date: string, startTime: string, endTime: string) => void
     onMoved: (message: string) => void
     onMoveError: (message: string) => void
 }
 
-export function AppointmentsCalendar({
+export default function AppointmentsCalendar({
+    position,
+    queueCount,
     queue,
     timeZone,
     items,
@@ -52,10 +60,15 @@ export function AppointmentsCalendar({
 }: Props) {
     const { language } = useLanguage()
     const copy = appointmentMessages[language]
-    const theme = useTheme()
-    const compact = useMediaQuery(theme.breakpoints.down('md'))
+    const locale = language === 'vi' ? viLocale : language
+    const weekday = useMemo(() => new Intl.DateTimeFormat(language, { weekday: 'long', timeZone: 'UTC' }), [language])
+    const foldSide = useMediaQuery('(width < 1440px)')
     const today = branchDate(timeZone)
-    const [anchor, setAnchor] = useState(fromDate)
+    // A date filter changed in the list takes precedence over the previous calendar position.
+    const saved = position?.fromDate === fromDate && position.toDate === toDate ? position : undefined
+    const anchor = saved?.anchor ?? (today >= fromDate && today <= toDate ? today : fromDate)
+    const view = saved?.view ?? (fromDate === toDate ? 'timeGridDay' : 'timeGridWeek')
+    const gridRef = useRef<HTMLDivElement>(null)
     const calendarRef = useRef<FullCalendar | null>(null)
     const lastRangeRef = useRef(`${fromDate}|${toDate}`)
 
@@ -83,20 +96,65 @@ export function AppointmentsCalendar({
                     startEditable: canEdit && item.status !== 'cancelled',
                     durationEditable: canEdit && item.status !== 'cancelled',
                     classNames: [`appointment-event--${item.status}`],
-                    extendedProps: { version: item.version, status: item.status },
+                    extendedProps: {
+                        version: item.version,
+                        customer: item.customerName,
+                        serviceText,
+                        staffLabel,
+                        label: [
+                            formatLocalRange(item.localStart, item.localServiceEnd, language),
+                            item.customerName,
+                            staffLabel,
+                            serviceText,
+                            copy.statuses[item.status],
+                        ]
+                            .filter(Boolean)
+                            .join(' · '),
+                    },
                 }
             }),
-        [items, canEdit, copy.table.unassigned]
+        [items, canEdit, copy, language]
     )
 
+    // FullCalendar scrolls vertically inside the week grid. Keep its hours aligned when the outer grid pans.
+    useEffect(() => {
+        const grid = gridRef.current?.querySelector<HTMLElement>('.fc-view-harness')
+        if (!grid || view !== 'timeGridWeek') return
+        function syncAxis() {
+            if (grid) grid.style.setProperty('--week-offset', grid.scrollLeft + 'px')
+        }
+        const center = () => {
+            const week = grid.querySelector('.fc-timeGridWeek-view')
+            if (!week) return
+            const cell =
+                week.querySelector<HTMLElement>(`th[data-date="${today}"]`) ??
+                week.querySelector<HTMLElement>(`th[data-date="${anchor}"]`)
+            if (cell) {
+                const axis = week.querySelector('th.fc-timegrid-axis')?.clientWidth ?? 0
+                const preceding = Math.floor((grid.clientWidth - axis) / cell.offsetWidth / 2)
+                grid.scrollLeft = cell.offsetLeft - axis - preceding * cell.offsetWidth
+            }
+            syncAxis()
+        }
+        const resize = new ResizeObserver(center)
+        resize.observe(grid)
+        const week = grid.querySelector('.fc-timeGridWeek-view')
+        if (week) resize.observe(week)
+        grid.addEventListener('scroll', syncAxis)
+        return () => {
+            resize.disconnect()
+            grid.removeEventListener('scroll', syncAxis)
+        }
+    }, [anchor, today, view])
+
     function handleDatesSet(arg: DatesSetArg) {
-        setAnchor(fromCalendarDate(arg.view.calendar.getDate()))
+        const current = fromCalendarDate(arg.view.calendar.getDate())
         const start = fromCalendarDate(arg.start)
         const endInclusive = shiftIsoDate(fromCalendarDate(arg.end), -1)
         const key = `${start}|${endInclusive}`
-        if (key !== lastRangeRef.current) {
+        if (key !== lastRangeRef.current || current !== anchor || arg.view.type !== view) {
             lastRangeRef.current = key
-            onRangeChange(start, endInclusive)
+            onRangeChange({ view: arg.view.type, anchor: current, fromDate: start, toDate: endInclusive })
         }
     }
 
@@ -157,7 +215,7 @@ export function AppointmentsCalendar({
                     initialDate={anchor}
                     now={today}
                     timeZone="UTC"
-                    locale={language}
+                    locale={locale}
                     firstDay={1}
                     height="auto"
                     headerToolbar={{ left: 'prev', center: 'title', right: 'next' }}
@@ -183,14 +241,14 @@ export function AppointmentsCalendar({
     )
     return (
         <div className="appointments-planner">
-            <div className="appointments-calendar" data-readonly={canEdit ? 'false' : 'true'}>
+            <div ref={gridRef} className="appointments-calendar" data-readonly={canEdit ? 'false' : 'true'}>
                 <FullCalendar
                     ref={calendarRef}
                     plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
-                    initialView={compact ? 'timeGridDay' : 'timeGridWeek'}
-                    initialDate={`${fromDate}T00:00:00Z`}
+                    initialView={view}
+                    initialDate={anchor}
                     timeZone="UTC"
-                    locale={language === 'vi' ? 'vi' : 'en'}
+                    locale={locale}
                     firstDay={1}
                     allDaySlot={false}
                     slotMinTime="06:00:00"
@@ -207,11 +265,40 @@ export function AppointmentsCalendar({
                     height="100%"
                     now={today}
                     scrollTime="08:00:00"
-                    dayHeaderFormat={{ weekday: 'short', day: 'numeric' }}
-                    views={{ dayGridMonth: { dayHeaderFormat: { weekday: 'short' } } }}
+                    dayHeaderContent={({ date, view }) => {
+                        if (view.type === 'dayGridMonth') return copy.shortDays[date.getUTCDay()]
+                        const iso = fromCalendarDate(date)
+                        return (
+                            <time
+                                className="appointments-calendar__date"
+                                dateTime={iso}
+                                aria-current={iso === today ? 'date' : undefined}
+                            >
+                                {weekday.format(date)}
+                                <strong>{date.getUTCDate()}</strong>
+                            </time>
+                        )
+                    }}
+                    eventContent={({ event, timeText, view }) => {
+                        if (view.type === 'dayGridMonth') return true
+                        const { customer, staffLabel, serviceText } = event.extendedProps
+                        return (
+                            <div className="appointments-calendar__booking">
+                                <span className="fc-event-time">{timeText}</span>
+                                <strong>{customer}</strong>
+                                {serviceText && <span>{serviceText}</span>}
+                                <span>{staffLabel}</span>
+                            </div>
+                        )
+                    }}
+                    eventDidMount={({ el, event }) => {
+                        const label = event.extendedProps.label
+                        el.title = label
+                        el.setAttribute('aria-label', label)
+                    }}
                     headerToolbar={{
-                        left: 'prev,today,next',
-                        center: 'title',
+                        left: 'title',
+                        center: 'prev,next today',
                         right: 'timeGridDay,timeGridWeek,dayGridMonth',
                     }}
                     buttonText={{
@@ -232,10 +319,11 @@ export function AppointmentsCalendar({
                     eventResize={handleResize}
                 />
             </div>
-            {compact ? (
+            {foldSide ? (
                 <details className="appointments-planner__more">
                     <summary>
-                        {copy.views.month} · {copy.queue.title}
+                        {copy.views.month}
+                        {queue && ` · ${copy.queue.title} (${queueCount})`}
                     </summary>
                     {side}
                 </details>

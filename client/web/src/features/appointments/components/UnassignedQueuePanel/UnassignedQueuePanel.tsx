@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded'
 import WorkOutlineRounded from '@mui/icons-material/WorkOutlineRounded'
 import PersonAddAltRounded from '@mui/icons-material/PersonAddAltRounded'
 import ScheduleRounded from '@mui/icons-material/ScheduleRounded'
@@ -18,21 +20,23 @@ type Props = {
 export function UnassignedQueuePanel({ items, canAssign, onAssignClick, onOpenClick }: Props) {
     const { language } = useLanguage()
     const copy = appointmentMessages[language]
+    const [expanded, setExpanded] = useState(true)
 
     if (items.length === 0) return null
 
     return (
         <Paper variant="outlined" className="unassigned-queue" aria-label={copy.queue.title}>
-            <div className="unassigned-queue__header">
-                <Tooltip title={copy.queue.helper}>
-                    <h2>
+            <h2 className="unassigned-queue__header">
+                <Tooltip describeChild title={copy.queue.helper}>
+                    <button type="button" aria-expanded={expanded} onClick={() => setExpanded(v => !v)}>
                         <WorkOutlineRounded fontSize="small" />
                         {copy.queue.title}
-                    </h2>
+                        <span aria-label={copy.queue.count(items.length)}>{items.length}</span>
+                        <ExpandMoreRounded className="unassigned-queue__chevron" fontSize="small" />
+                    </button>
                 </Tooltip>
-                <span aria-label={copy.queue.count(items.length)}>{items.length}</span>
-            </div>
-            <ul className="unassigned-queue__list">
+            </h2>
+            <ul hidden={!expanded} className="unassigned-queue__list">
                 {items.map(item => (
                     <li key={item.id} className="unassigned-queue__item">
                         <div className="unassigned-queue__customer">

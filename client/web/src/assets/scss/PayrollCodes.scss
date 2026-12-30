@@ -3,9 +3,15 @@
 .payroll-codes-search {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
+    gap: vars.$space-md;
     align-items: end;
 
+    .MuiButton-root {
+        min-height: 2.5rem;
+        @media (max-width: vars.$breakpoint-compact) {
+            flex-grow: 1;
+        }
+    }
     .shared-field {
         flex: 1 1 15rem;
         max-width: 32rem;

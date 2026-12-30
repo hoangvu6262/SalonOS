@@ -115,3 +115,17 @@ test('searches a single source and multiple employees and submits their IDs', as
     await expect(form).toHaveCount(0)
     expect(payload).toMatchObject({ acquisitionSourceId: 'source', responsibleEmployeeIds: ['second', 'first'] })
 })
+
+test('customer search runs after typing and clears without another submit', async ({ page }) => {
+    await workspace(page, ['customers.view'], ['customers'])
+    await page.route('**/organizations/*/customers?*', r =>
+        ok(r, new URL(r.request().url()).searchParams.get('search') === 'Alex' ? [customer] : [])
+    )
+    await page.goto('/')
+    await chooseOption(page, 'Branch', 'Branch A')
+    await page.getByRole('link', { name: 'Customers', exact: true }).click()
+    await page.getByRole('searchbox').fill('  Alex ')
+    await expect(page.getByRole('rowheader', { name: 'Alex' })).toBeVisible()
+    await page.getByRole('searchbox').clear()
+    await expect(page.getByText('No customers at this branch yet.')).toBeVisible()
+})

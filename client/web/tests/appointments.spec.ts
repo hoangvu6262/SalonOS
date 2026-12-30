@@ -137,6 +137,11 @@ test('calendar and list show identical bookings in branch time across date bound
 
     await page.goto('/#overview')
     await chooseOption(page, 'Branch', 'Tokyo Flagship')
+    const agenda = page.locator('.daily-agenda')
+    await expect(agenda.getByRole('button', { name: /Aiko Tanaka/ })).toBeVisible()
+    await agenda.getByRole('button', { name: /Pending assignment 1/ }).click()
+    await expect(agenda.getByText('Aiko Tanaka')).toHaveCount(0)
+    await expect(agenda.getByText('Yuki Sato')).toBeVisible()
     await page.getByRole('link', { name: 'Appointments' }).click()
 
     await expect(page.getByText('Branch time: Asia/Tokyo')).toBeVisible()
@@ -144,8 +149,14 @@ test('calendar and list show identical bookings in branch time across date bound
     await expect(page.locator('.fc-event', { hasText: 'Aiko Tanaka' })).toBeVisible()
     await expect(page.locator('.fc-event', { hasText: 'Yuki Sato' })).toBeVisible()
 
-    // Switch to List view — same bookings and midnight-crossing branch time shown
-    await page.getByRole('button', { name: 'List', exact: true }).click()
+    const calendar = page.getByRole('tab', { name: 'Calendar', exact: true })
+    const list = page.getByRole('tab', { name: 'List', exact: true })
+    await expect(calendar).toHaveAttribute('aria-selected', 'true')
+    await calendar.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(list).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(list).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByRole('table', { name: 'Branch appointments' })).toBeVisible()
     await expect(page.getByRole('cell', { name: /Aiko Tanaka/ })).toBeVisible()
     await expect(page.getByRole('cell', { name: /Yuki Sato/ })).toBeVisible()
@@ -155,6 +166,7 @@ test('calendar and list show identical bookings in branch time across date bound
     await page.getByRole('button', { name: 'Tiếng Việt' }).click()
     await expect(page.getByRole('heading', { name: 'Lịch hẹn' })).toBeVisible()
     await expect(page.getByText('Giờ chi nhánh: Asia/Tokyo')).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Danh sách' })).toHaveAttribute('aria-selected', 'true')
     await expect(page.getByRole('cell', { name: /Yuki Sato/ })).toBeVisible()
     await expect(page.getByText('Chờ phân công').first()).toBeVisible()
 })
@@ -249,9 +261,10 @@ test('unassigned queue requires explicit employee choice even when only one qual
     await chooseOption(page, 'Branch', 'Tokyo Flagship')
     await page.getByRole('link', { name: 'Appointments' }).click()
 
+    await page.locator('.appointments-planner__more summary').click()
     const queue = page.getByLabel('Unassigned queue')
     await expect(queue).toBeVisible()
-    await queue.getByRole('button', { name: 'Assign' }).click()
+    await queue.getByRole('button', { name: 'Assign', exact: true }).click()
 
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible()
@@ -400,6 +413,9 @@ test('failed drag reverts the event to its original slot and displays the server
 test('calendar keeps its filters and time grid within the workspace', async ({ page }) => {
     await setupTokyoBranch(page, managerPermissions)
     await page.route('**/appointments/calendar?*', r => ok(r, { items: [], branchTimeZone: 'Asia/Tokyo' }))
+    await page.route('**/appointments?*', r =>
+        ok(r, { items: [], page: 1, pageSize: 20, totalCount: 0, branchTimeZone: 'Asia/Tokyo' })
+    )
     await page.route('**/appointments/unassigned*', r => ok(r, []))
     await page.goto('/#overview')
     await chooseOption(page, 'Branch', 'Tokyo Flagship')
@@ -408,8 +424,18 @@ test('calendar keeps its filters and time grid within the workspace', async ({ p
     await filters.click()
     await expect(page.getByText('From date', { exact: true })).toBeVisible()
     await page.keyboard.press('Escape')
-    for (const width of [1440, 390]) {
+    const planner = page.locator('.appointments-calendar')
+    const current = planner.locator('time[aria-current="date"]')
+    await expect(current).toHaveAttribute('datetime', todayTokyo())
+    await expect(planner.locator('th time')).toHaveCount(7)
+    await planner.locator('.fc-next-button').click()
+    await expect(current).toHaveCount(0)
+    await planner.getByRole('button', { name: 'Today', exact: true }).click()
+    await expect(current).toHaveAttribute('datetime', todayTokyo())
+    for (const width of [1440, 390, 320]) {
         await page.setViewportSize({ width, height: 740 })
+        await expect(planner.getByRole('button', { name: 'Month', exact: true })).toBeInViewport({ ratio: 1 })
+        await expect(planner.locator('.fc-toolbar-title')).toBeInViewport({ ratio: 1 })
         const body = page.locator('.app-shell__body')
         await expect(page.locator('.appointments-calendar .fc-timegrid-body')).toBeVisible()
         await expect.poll(() => body.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1)
@@ -422,4 +448,87 @@ test('calendar keeps its filters and time grid within the workspace', async ({ p
             )
             .toBe(true)
     }
+
+    await planner.getByRole('button', { name: 'Month', exact: true }).click()
+    await planner.locator('.fc-next-button').click()
+    const month = await planner.locator('.fc-toolbar-title').innerText()
+    await page.getByRole('tab', { name: 'List', exact: true }).click()
+    await page.getByRole('tab', { name: 'Calendar', exact: true }).click()
+    await expect(planner.locator('.fc-toolbar-title')).toHaveText(month)
+})
+
+test('mobile opens the branch day, keeps a readable week and exposes the next page', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    // Wednesday in Tokyo, Tuesday in UTC.
+    const tuesday = new Date()
+    tuesday.setUTCHours(16, 0, 0, 0)
+    tuesday.setUTCDate(tuesday.getUTCDate() - ((tuesday.getUTCDay() + 5) % 7) - 7)
+    await page.clock.setFixedTime(tuesday)
+    await setupTokyoBranch(page, managerPermissions)
+    const day = nextIsoDay(tuesday.toISOString().slice(0, 10))
+    const booking = {
+        id: 'appointment',
+        customerCode: '1',
+        customerName: 'Aiko Tanaka',
+        status: 'confirmed',
+        localStart: day + 'T10:00',
+        localServiceEnd: day + 'T11:00',
+        services: [],
+        version: 1,
+    }
+    await page.route('**/appointments/calendar?*', r => ok(r, { items: [booking], branchTimeZone: 'Asia/Tokyo' }))
+    await page.route('**/appointments/unassigned*', r => ok(r, []))
+    await page.route('**/appointments?*', r => {
+        const current = Number(new URL(r.request().url()).searchParams.get('page'))
+        return ok(r, {
+            items: Array.from({ length: current === 1 ? 20 : 1 }, (_, i) => ({ ...booking, id: String(i) })),
+            page: current,
+            pageSize: 20,
+            totalCount: 21,
+            branchTimeZone: 'Asia/Tokyo',
+        })
+    })
+    await page.goto('/')
+    await chooseOption(page, 'Branch', 'Tokyo Flagship')
+    await page.getByRole('link', { name: 'Open calendar' }).click()
+    await expect(page.locator('.fc-timeGridDay-view th[data-date]')).toHaveAttribute('data-date', day)
+    await page.getByRole('button', { name: 'Week', exact: true }).click()
+    await expect(page.locator('.fc-timeGridWeek-view .fc-event')).toBeInViewport({ ratio: 0.95 })
+    const time = page.locator('.fc-event-time')
+    expect(await time.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    await page.getByRole('tab', { name: 'List', exact: true }).click()
+    await page.setViewportSize({ width: 320, height: 720 })
+    const next = page.getByRole('button', { name: /next page/i })
+    await expect(next).toBeInViewport({ ratio: 1 })
+    await next.click()
+    await expect(page.getByRole('rowheader')).toHaveCount(1)
+})
+
+test('overview removes branch data on scope change and uses dated shifts', async ({ page }) => {
+    await workspace(page, ['availability.view_branch'], ['availability', 'employees'])
+    const now = new Date()
+    await page.clock.setFixedTime(now)
+    const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(now)
+    await page.route('**/availability/schedule**', r =>
+        ok(r, {
+            version: 1,
+            rows: r.request().url().includes('/branches/A/')
+                ? [
+                      {
+                          employeeId: 'linh',
+                          name: 'Linh',
+                          week: [{ weekday: new Date(day).getUTCDay(), periods: [{ start: 540, end: 720 }] }],
+                          exceptions: [{ day, dayOff: false, periods: [{ start: 600, end: 780 }] }],
+                      },
+                  ]
+                : [],
+        })
+    )
+    await page.goto('/')
+    await chooseOption(page, 'Branch', 'Branch A')
+    await expect(page.getByText('10:00–13:00')).toBeVisible()
+    await expect(page.locator('.daily-agenda')).toHaveCount(0)
+    await chooseOption(page, 'Branch', 'Branch B')
+    await expect(page.getByText('No shifts scheduled')).toBeVisible()
+    await expect(page.getByText('Linh')).toHaveCount(0)
 })

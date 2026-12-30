@@ -52,3 +52,12 @@
         background: vars.$color-hover;
     }
 }
+
+@media (max-width: vars.$breakpoint-compact) {
+    .admin-table .MuiTableCell-body:has(.schedule-cell__off):not(:has(.is-overridden)) {
+        padding-block: 0;
+        .schedule-cell__button {
+            padding-block: vars.$space-xs;
+        }
+    }
+}

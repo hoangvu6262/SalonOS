@@ -84,9 +84,13 @@ $secondary-ink: vars.$color-muted;
     }
 
     .admin-table .MuiTableCell-body {
-        grid-column: 1;
+        grid-column: 1 / -1;
         border: 0;
         padding: 0.125rem 0;
+    }
+
+    .admin-table .MuiTableCell-body[scope='row'] {
+        grid-column: 1;
     }
 
     .admin-table .admin-table__actions {

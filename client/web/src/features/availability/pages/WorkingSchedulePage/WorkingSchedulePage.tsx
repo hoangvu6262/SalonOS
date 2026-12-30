@@ -1,3 +1,5 @@
+import EventNoteOutlined from '@mui/icons-material/EventNoteOutlined'
+import CalendarViewWeekOutlined from '@mui/icons-material/CalendarViewWeekOutlined'
 import { useState, useCallback } from 'react'
 import { Button, Stack, Typography, Tabs, Tab } from '@mui/material'
 import { Controller, useForm, useWatch } from 'react-hook-form'
@@ -72,9 +74,13 @@ export function WorkingSchedulePage(props: Props) {
                     </Button>
                 )}
             </header>
-            <Tabs variant="scrollable" value={dates ? 'dates' : 'weekly'} onChange={(_, v) => setDates(v === 'dates')}>
-                <Tab value="weekly" label={t.weekly} />
-                <Tab value="dates" label={t.exceptions} />
+            <Tabs
+                aria-label={labels.availability[language]}
+                value={dates ? 'dates' : 'weekly'}
+                onChange={(_, v) => setDates(v === 'dates')}
+            >
+                <Tab value="weekly" icon={<CalendarViewWeekOutlined />} label={t.weekly} />
+                <Tab value="dates" icon={<EventNoteOutlined />} label={t.exceptions} />
             </Tabs>
             <div className="admin-form__fields">
                 <Controller

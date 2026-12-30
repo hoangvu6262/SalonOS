@@ -135,11 +135,16 @@ test('catalog search aligns with its action and empty states fit a narrow screen
     const buttonBox = (await button.boundingBox())!
     expect(Math.abs(fieldBox.y + fieldBox.height / 2 - buttonBox.y - buttonBox.height / 2)).toBeLessThan(3)
     await expect(page.getByText('Chưa có phương thức thanh toán.')).toBeVisible()
-    await page.setViewportSize({ width: 360, height: 740 })
-    await page.getByRole('tab', { name: 'Nguồn khách hàng' }).click()
+    await page.setViewportSize({ width: 320, height: 740 })
+    const tabs = page.getByRole('tablist')
+    await expect(tabs.getByRole('tab').locator('svg')).toHaveCount(2)
+    await expect(tabs.getByRole('tab', { name: 'Phương thức thanh toán' })).toBeInViewport({ ratio: 1 })
+    const sourcesTab = tabs.getByRole('tab', { name: 'Nguồn khách hàng' })
+    await expect(sourcesTab).toBeInViewport({ ratio: 1 })
+    await sourcesTab.click()
     await expect(page.getByText('Chưa có nguồn khách hàng.')).toBeVisible()
     await expect(button).toBeInViewport({ ratio: 1 })
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
 
 test('denied direct link makes no business requests', async ({ page }) => {

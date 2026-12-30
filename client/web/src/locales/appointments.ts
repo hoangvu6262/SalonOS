@@ -3,7 +3,6 @@ import type { Language } from '@/locales/languages'
 
 type AppointmentLocale = {
     title: string
-    subtitle: string
     branchTimeNote: (timeZone: string) => string
     shortDays: string[]
     views: { calendar: string; list: string; day: string; week: string; month: string; today: string }
@@ -109,7 +108,6 @@ type AppointmentLocale = {
 export const appointmentMessages: Record<Language, AppointmentLocale> = {
     en: {
         title: 'Appointments',
-        subtitle: 'Schedule, assign, and review branch bookings in branch local time.',
         branchTimeNote: tz => `Branch time: ${tz}`,
         shortDays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
         views: { calendar: 'Calendar', list: 'List', day: 'Day', week: 'Week', month: 'Month', today: 'Today' },
@@ -259,7 +257,6 @@ export const appointmentMessages: Record<Language, AppointmentLocale> = {
     },
     vi: {
         title: 'Lịch hẹn',
-        subtitle: 'Đặt lịch, phân công và duyệt lịch hẹn theo giờ địa phương của chi nhánh.',
         branchTimeNote: tz => `Giờ chi nhánh: ${tz}`,
         shortDays: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
         views: { calendar: 'Lịch', list: 'Danh sách', day: 'Ngày', week: 'Tuần', month: 'Tháng', today: 'Hôm nay' },

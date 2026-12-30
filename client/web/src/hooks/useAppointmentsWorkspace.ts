@@ -1,9 +1,10 @@
+import { useMediaQuery } from '@mui/material'
 import { useCallback, useMemo, useReducer, useState } from 'react'
 import { appointmentsApi, type AppointmentFilterQuery } from '@/api/appointments'
 import { customerApi, type EmployeeOption } from '@/api/customers'
 import { readServices } from '@/api/services'
 import { useScopedRead } from '@/hooks/useScopedRead'
-import { branchWeekRange } from '@/utils/branchDate'
+import { branchDate, branchWeekRange } from '@/utils/branchDate'
 
 export type AppointmentsViewMode = 'calendar' | 'list'
 
@@ -16,7 +17,15 @@ export type AppointmentsFilterState = {
     includeCancelled: boolean
 }
 
+const narrowCalendar = '(width < 1024px)'
+function defaultRange(timeZone: string, day: boolean) {
+    const { today, fromDate, toDate } = branchWeekRange(timeZone)
+    return day ? { fromDate: today, toDate: today } : { fromDate, toDate }
+}
+
 type Params = {
+    refreshToken?: unknown
+    overview: boolean
     organizationId: string
     branchId: string
     branchTimeZone: string
@@ -26,6 +35,8 @@ type Params = {
 }
 
 export function useAppointmentsWorkspace({
+    refreshToken,
+    overview,
     organizationId,
     branchId,
     branchTimeZone,
@@ -33,11 +44,10 @@ export function useAppointmentsWorkspace({
     canViewCustomers,
     canViewServices,
 }: Params) {
-    const initialRange = useMemo(() => branchWeekRange(branchTimeZone), [branchTimeZone])
+    const compact = useMediaQuery(narrowCalendar)
     const [viewMode, setViewMode] = useState<AppointmentsViewMode>('calendar')
     const [filters, setFilters] = useState<AppointmentsFilterState>(() => ({
-        fromDate: initialRange.fromDate,
-        toDate: initialRange.toDate,
+        ...defaultRange(branchTimeZone, overview || compact),
         employeeFilter: '',
         includeCancelled: false,
     }))
@@ -47,10 +57,11 @@ export function useAppointmentsWorkspace({
 
     const api = useMemo(() => appointmentsApi(organizationId, branchId), [organizationId, branchId])
 
+    const today = overview ? branchDate(branchTimeZone) : undefined
     const queryFilter = useMemo<AppointmentFilterQuery>(
         () => ({
-            fromDate: filters.fromDate,
-            toDate: filters.toDate,
+            fromDate: today ?? filters.fromDate,
+            toDate: today ?? filters.toDate,
             employeeId:
                 canViewBranch && filters.employeeFilter && filters.employeeFilter !== UNASSIGNED_FILTER_VALUE
                     ? filters.employeeFilter
@@ -58,17 +69,17 @@ export function useAppointmentsWorkspace({
             unassignedOnly: canViewBranch && filters.employeeFilter === UNASSIGNED_FILTER_VALUE,
             includeCancelled: filters.includeCancelled,
         }),
-        [filters, canViewBranch]
+        [filters, canViewBranch, today]
     )
 
     const calendarKey = JSON.stringify(['appointments-calendar', organizationId, branchId, queryFilter])
     const loadCalendar = useCallback((signal: AbortSignal) => api.calendar(queryFilter, signal), [api, queryFilter])
-    const calendarRead = useScopedRead(calendarKey, loadCalendar, undefined, revision)
+    const calendarRead = useScopedRead(calendarKey, loadCalendar, refreshToken, revision)
 
     const listKey = JSON.stringify(['appointments-list', organizationId, branchId, queryFilter, page, pageSize])
     const loadList = useCallback(
-        (signal: AbortSignal) => api.list(queryFilter, page, pageSize, signal),
-        [api, queryFilter, page, pageSize]
+        (signal: AbortSignal) => (overview ? Promise.resolve(null) : api.list(queryFilter, page, pageSize, signal)),
+        [api, queryFilter, page, pageSize, overview]
     )
     const listRead = useScopedRead(listKey, loadList, undefined, revision)
 
@@ -82,22 +93,22 @@ export function useAppointmentsWorkspace({
     ])
     const loadUnassigned = useCallback(
         (signal: AbortSignal) =>
-            canViewBranch ? api.unassigned(signal, filters.fromDate, filters.toDate) : Promise.resolve([]),
-        [api, canViewBranch, filters.fromDate, filters.toDate]
+            canViewBranch && !overview ? api.unassigned(signal, filters.fromDate, filters.toDate) : Promise.resolve([]),
+        [api, canViewBranch, filters.fromDate, filters.toDate, overview]
     )
     const unassignedRead = useScopedRead(unassignedKey, loadUnassigned, undefined, revision)
 
     const employeesKey = JSON.stringify(['appointments-employees', organizationId, branchId, canViewCustomers])
     const loadEmployees = useCallback(
         async (signal: AbortSignal): Promise<EmployeeOption[]> => {
-            if (!canViewBranch || !canViewCustomers) return []
+            if (overview || !canViewBranch || !canViewCustomers) return []
             try {
                 return await customerApi(organizationId, branchId).employees(signal)
             } catch {
                 return []
             }
         },
-        [organizationId, branchId, canViewBranch, canViewCustomers]
+        [organizationId, branchId, canViewBranch, canViewCustomers, overview]
     )
     const employeesRead = useScopedRead(employeesKey, loadEmployees, undefined, revision)
 
@@ -133,10 +144,9 @@ export function useAppointmentsWorkspace({
     }, [])
 
     const resetFilters = useCallback(() => {
-        const week = branchWeekRange(branchTimeZone)
-        setFilters({ fromDate: week.fromDate, toDate: week.toDate, employeeFilter: '', includeCancelled: false })
+        setFilters({ ...defaultRange(branchTimeZone, compact), employeeFilter: '', includeCancelled: false })
         setPage(1)
-    }, [branchTimeZone])
+    }, [branchTimeZone, compact])
 
     const employeeOptions = useMemo(() => {
         const map = new Map<string, EmployeeOption>()
