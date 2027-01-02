@@ -2,7 +2,7 @@ import HistoryRounded from '@mui/icons-material/HistoryRounded'
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined'
 import InfoOutlined from '@mui/icons-material/InfoOutlined'
 import { isTransientRequestError } from '@/api/client'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
@@ -27,7 +27,7 @@ import type {
     CheckAppointmentResult,
     CreateAppointmentRequest,
 } from '@/api/appointments'
-import { customerApi, type Customer } from '@/api/customers'
+import { customerApi } from '@/api/customers'
 import type { ServiceRow } from '@/api/services'
 import { DateField } from '@/components/DateField/DateField'
 import { InputField } from '@/components/InputField/InputField'
@@ -44,6 +44,8 @@ import {
 } from '@/features/appointments/schemas/appointment'
 import { appointmentErrorMessage, extractErrorCode, validationText } from '@/features/appointments/utils/errorMessage'
 import { statusColor } from '@/features/appointments/utils/statusColor'
+import { AppointmentReadStatus } from '@/features/appointments/components/AppointmentReadStatus/AppointmentReadStatus'
+import { useScopedRead } from '@/hooks/useScopedRead'
 import { useLanguage } from '@/hooks/useLanguage'
 import { appointmentMessages } from '@/locales/appointments'
 import { branchDate, formatBranchInstant, formatLocalRange, splitLocalDateTime } from '@/utils/branchDate'
@@ -72,7 +74,7 @@ type Props = {
     branchId: string
     branchTimeZone: string
     api: AppointmentsApi
-    services: readonly ServiceRow[]
+    servicesRead: ReturnType<typeof useScopedRead<ServiceRow[]>>
     capabilities: Capabilities
     onClose: () => void
     onReconciled: (appointmentId: string) => void
@@ -210,7 +212,7 @@ function AppointmentForm({
     branchId,
     branchTimeZone,
     api,
-    services,
+    servicesRead,
     capabilities,
     onClose,
     onMutated,
@@ -228,7 +230,7 @@ function AppointmentForm({
     const [busy, setBusy] = useState(false)
     const [requestId, setRequestId] = useState(() => crypto.randomUUID())
     const [uncertainBooking, setUncertainBooking] = useState<CreateAppointmentRequest>()
-    const [customers, setCustomers] = useState<Customer[]>([])
+    const services = servicesRead.state.status === 'ready' ? servicesRead.state.data : []
     const [checkAttempt, setCheckAttempt] = useState(0)
     const retryCheck = () => setCheckAttempt(value => value + 1)
     const [checkState, setCheckState] = useState<{
@@ -295,17 +297,14 @@ function AppointmentForm({
     const watchedEnd = useWatch({ control, name: 'endTime' })
     const watchedEmployee = useWatch({ control, name: 'employeeId' })
 
-    useEffect(() => {
-        if (!creating || !capabilities.canViewCustomers) return
-        const controller = new AbortController()
-        void customerApi(organizationId, branchId)
-            .list('', controller.signal)
-            .then(data => {
-                if (!controller.signal.aborted) setCustomers(data)
-            })
-            .catch(() => {})
-        return () => controller.abort()
-    }, [creating, organizationId, branchId, capabilities.canViewCustomers])
+    const loadCustomers = useCallback(
+        (signal: AbortSignal) => customerApi(organizationId, branchId).list('', signal),
+        [organizationId, branchId]
+    )
+    const customers = useScopedRead(
+        JSON.stringify([organizationId, branchId, capabilities.canViewCustomers]),
+        creating && capabilities.canViewCustomers ? loadCustomers : null
+    )
 
     // Moving and assigning are separate, versioned operations. Only submit the change shown on the action button.
     const scheduleChanged =
@@ -390,8 +389,11 @@ function AppointmentForm({
     const checkError = canRunCheck && checkState?.key === checkKey ? checkState.error : null
 
     const customerOptions = useMemo(
-        () => customers.map(c => ({ id: c.id, name: `${c.fullName} (#${c.code})` })),
-        [customers]
+        () =>
+            customers.state.status === 'ready'
+                ? customers.state.data.map(c => ({ id: c.id, name: `${c.fullName} (#${c.code})` }))
+                : [],
+        [customers.state]
     )
 
     function toggleService(id: string) {
@@ -404,7 +406,10 @@ function AppointmentForm({
     const eligible = !!checkResult?.eligibleEmployees.some(employee => employee.id === watchedEmployee)
     const hasPlace = watchedEmployee ? eligible : !!checkResult?.hasUnassignedPlace
     const canSave = creating
-        ? capabilities.canCreate && hasPlace
+        ? capabilities.canCreate &&
+          hasPlace &&
+          servicesRead.state.status === 'ready' &&
+          (customerMode === 'existing' ? customers.state.status === 'ready' : capabilities.canAddCustomer)
         : scheduleChanged
           ? hasPlace
           : employeeChanged && eligible
@@ -675,23 +680,35 @@ function AppointmentForm({
                                     )}
 
                                     {customerMode === 'existing' ? (
-                                        <Controller
-                                            control={control}
-                                            name="customerId"
-                                            render={({ field }) => (
-                                                <SelectField
-                                                    label={copy.editor.customer}
-                                                    options={customerOptions}
-                                                    value={field.value}
-                                                    onChange={field.onChange}
-                                                    onBlur={field.onBlur}
-                                                    inputRef={field.ref}
-                                                    name={field.name}
-                                                    error={!!errors.customerId}
-                                                    helperText={validationText(errors.customerId?.message, language)}
-                                                />
-                                            )}
-                                        />
+                                        <>
+                                            <AppointmentReadStatus
+                                                read={customers}
+                                                label={copy.editor.customer}
+                                                failure={copy.reads.customersFailed}
+                                                empty={copy.reads.noCustomers}
+                                            />
+                                            <Controller
+                                                control={control}
+                                                name="customerId"
+                                                render={({ field }) => (
+                                                    <SelectField
+                                                        label={copy.editor.customer}
+                                                        disabled={!customerOptions.length}
+                                                        options={customerOptions}
+                                                        value={field.value}
+                                                        onChange={field.onChange}
+                                                        onBlur={field.onBlur}
+                                                        inputRef={field.ref}
+                                                        name={field.name}
+                                                        error={!!errors.customerId}
+                                                        helperText={validationText(
+                                                            errors.customerId?.message,
+                                                            language
+                                                        )}
+                                                    />
+                                                )}
+                                            />
+                                        </>
                                     ) : (
                                         <div className="appointment-editor__grid">
                                             <Controller
@@ -742,6 +759,14 @@ function AppointmentForm({
                             )}
                             <div className="appointment-editor__services">
                                 <Typography variant="subtitle2">{copy.editor.services}</Typography>
+                                {editableSchedule && (
+                                    <AppointmentReadStatus
+                                        read={servicesRead}
+                                        label={copy.editor.services}
+                                        failure={copy.reads.servicesFailed}
+                                        empty={creating ? copy.reads.noServices : undefined}
+                                    />
+                                )}
                                 <div className="appointment-editor__service-chips">
                                     {serviceOptions.map(svc => {
                                         const selected = watchedServices.includes(svc.id)

@@ -186,3 +186,35 @@ test('week navigation and employee filters account for exceptions', async ({ pag
     await expect(table.locator('thead time').first()).toHaveAttribute('datetime', '2026-12-28')
     expect(requests).toEqual(['2026-12-28', '2027-01-04', '2026-12-28', '2026-12-07', '2026-12-28'])
 })
+
+test('typed exception dates must be within the selected week, including across years', async ({ page }) => {
+    await workspace(page, ['availability.view_branch', 'availability.manage'], ['availability', 'employees'])
+    await page.clock.setFixedTime(new Date('2026-12-30T06:00:00Z'))
+    const saved: string[] = []
+    await page.route('**/availability/schedule**', r => {
+        if (r.request().method() === 'PUT') {
+            saved.push(r.request().postDataJSON().exception.day)
+            return ok(r, 2)
+        }
+        return ok(r, { version: 1, rows: [{ name: 'An', employeeId: 'e1', week: [], exceptions: [] }] })
+    })
+    await page.goto('/#working-schedule')
+    await chooseOption(page, 'Branch', 'Branch A')
+    await page.getByRole('tab', { name: 'Exceptions' }).click()
+    const dialog = page.getByRole('dialog')
+    const date = dialog.getByLabel('Date', { exact: true })
+    const save = dialog.getByRole('button', { name: 'Save', exact: true })
+    for (const [outside, boundary] of [
+        ['2026-12-27', '2026-12-28'],
+        ['2027-01-04', '2027-01-03'],
+    ]) {
+        await page.getByRole('button', { name: 'Add exception' }).click()
+        await date.fill(outside)
+        await save.click()
+        await expect(date).toHaveAccessibleDescription(/2026-12-28.*2027-01-03/)
+        await date.fill(boundary)
+        await save.click()
+        await expect(dialog).toBeHidden()
+    }
+    expect(saved).toEqual(['2026-12-28', '2027-01-03'])
+})

@@ -1,4 +1,5 @@
 import AddRounded from '@mui/icons-material/AddRounded'
+import { AppointmentReadStatus } from '@/features/appointments/components/AppointmentReadStatus/AppointmentReadStatus'
 import { DailyAgenda } from '@/features/appointments/components/DailyAgenda/DailyAgenda'
 import { lazy, Suspense, useState } from 'react'
 import { Button, CircularProgress, Stack, Typography } from '@mui/material'
@@ -30,12 +31,12 @@ export function AppointmentsPage({ organizationId, branch, access, overview = fa
     const copy = appointmentMessages[language]
 
     const canViewBranch = can(access, grants.appointmentsViewOrg) || can(access, grants.appointmentsViewBranch)
-    const canCreate = can(access, grants.appointmentsCreate)
     const canEdit = can(access, grants.appointmentsEdit)
     const canAssign = can(access, grants.appointmentsAssign)
     const canConfirm = can(access, grants.appointmentsConfirm)
     const canCancel = can(access, grants.appointmentsCancel)
     const canViewCustomers = can(access, grants.customersView)
+    const canCreate = canViewCustomers && can(access, grants.appointmentsCreate)
     const canAddCustomer = can(access, grants.customersAdd)
     const canViewServices = can(access, grants.servicesView)
 
@@ -70,7 +71,7 @@ export function AppointmentsPage({ organizationId, branch, access, overview = fa
     const unassignedItems = workspace.unassignedRead.state.status === 'ready' ? workspace.unassignedRead.state.data : []
 
     const openAppointment = (appointmentId: string) => setEditor({ mode: 'view', appointmentId })
-    const queue = canViewBranch && (
+    const queue = canViewBranch && workspace.unassignedRead.state.status === 'ready' && (
         <UnassignedQueuePanel items={unassignedItems} canAssign={canAssign} onOpenClick={openAppointment} />
     )
 
@@ -116,6 +117,20 @@ export function AppointmentsPage({ organizationId, branch, access, overview = fa
                 />
             )}
 
+            {workspace.employeesRead.state.status === 'failed' && (
+                <AppointmentReadStatus
+                    read={workspace.employeesRead}
+                    label={copy.filters.employee}
+                    failure={copy.reads.employeesFailed}
+                />
+            )}
+            {!overview && canViewBranch && (
+                <AppointmentReadStatus
+                    read={workspace.unassignedRead}
+                    label={copy.queue.title}
+                    failure={copy.reads.queueFailed}
+                />
+            )}
             {workspace.viewMode === 'list' && queue}
 
             {loadFailed && (
@@ -202,7 +217,7 @@ export function AppointmentsPage({ organizationId, branch, access, overview = fa
                 branchId={branch.id}
                 branchTimeZone={branch.timeZone}
                 api={workspace.api}
-                services={workspace.services}
+                servicesRead={workspace.servicesRead}
                 capabilities={{
                     canCreate,
                     canEdit,

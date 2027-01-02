@@ -6,7 +6,7 @@ type ReadState<T> =
     | { key: string; status: 'loading' }
 export function useScopedRead<T>(
     key: string,
-    load: (signal: AbortSignal) => Promise<T>,
+    load: ((signal: AbortSignal) => Promise<T>) | null,
     refresh?: unknown,
     revision?: number
 ) {
@@ -14,6 +14,8 @@ export function useScopedRead<T>(
     const [attempt, retry] = useReducer((value: number) => value + 1, 0)
     const [completedAttempt, setCompletedAttempt] = useState(0)
     useEffect(() => {
+        // An inactive view keeps its last matching result without issuing a background request.
+        if (!load) return
         const request = new AbortController()
         const { signal } = request
         void load(signal).then(

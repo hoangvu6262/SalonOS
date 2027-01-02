@@ -30,6 +30,13 @@ export const scheduleForm = z
             if (conflict >= 0) ctx.addIssue({ code: 'custom', path: ['periods', i, 'start'], message: 'overlap' })
         })
     })
+export function scheduleFormForWeek(start: string, end: string) {
+    return scheduleForm.refine(value => value.date === null || (value.date >= start && value.date <= end), {
+        path: ['date'],
+        message: 'dateInWeek',
+    })
+}
+
 export function toMinutes(value: string) {
     const [h, m] = value.split(':').map(Number)
     return h * minutesPerHour + m

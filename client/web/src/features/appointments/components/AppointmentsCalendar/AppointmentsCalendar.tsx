@@ -251,7 +251,6 @@ export default function AppointmentsCalendar({
                     locale={locale}
                     firstDay={1}
                     allDaySlot={false}
-                    slotMinTime="06:00:00"
                     slotMaxTime="24:00:00"
                     slotLabelFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}
                     eventTimeFormat={{ hour: '2-digit', minute: '2-digit', hour12: false }}

@@ -80,7 +80,9 @@ async function setupTokyoBranch(page: Page, permissions: string[]) {
 test('calendar and list show identical bookings in branch time across date boundaries and language switches', async ({
     page,
 }) => {
-    const today = todayTokyo()
+    // Keep both halves of the overnight appointment inside the displayed week.
+    const today = '2026-12-30'
+    await page.clock.setFixedTime(new Date(today + 'T03:00:00Z'))
     const tomorrow = nextIsoDay(today)
 
     const bookings = [
@@ -147,7 +149,11 @@ test('calendar and list show identical bookings in branch time across date bound
     await expect(page.getByText('Branch time: Asia/Tokyo')).toBeVisible()
     // Pending booking appears immediately on the calendar alongside confirmed booking
     await expect(page.locator('.fc-event', { hasText: 'Aiko Tanaka' })).toBeVisible()
-    await expect(page.locator('.fc-event', { hasText: 'Yuki Sato' })).toBeVisible()
+    for (const date of [today, tomorrow]) {
+        await expect(
+            page.locator(`.fc-timegrid-col[data-date="${date}"] .fc-event`, { hasText: 'Yuki Sato' })
+        ).toBeVisible()
+    }
 
     const calendar = page.getByRole('tab', { name: 'Calendar', exact: true })
     const list = page.getByRole('tab', { name: 'List', exact: true })
@@ -542,7 +548,10 @@ test('overview removes branch data on scope change and uses dated shifts', async
 
 test('creating a booking drops ineligible options when the time changes', async ({ page }) => {
     const today = todayTokyo()
-    await setupTokyoBranch(page, managerPermissions)
+    await setupTokyoBranch(
+        page,
+        managerPermissions.filter(code => code !== 'customers.add')
+    )
     await page.route('**/appointments/calendar?*', r => ok(r, { items: [], branchTimeZone: 'Asia/Tokyo' }))
     await page.route('**/appointments/check', r => {
         const { localStart, excludeAppointmentId } = r.request().postDataJSON()
@@ -611,6 +620,10 @@ test('one mobile dialog edits a booking, shows its history and cancels with the 
         branchTimeZone: 'Asia/Tokyo',
     }
     await setupTokyoBranch(page, managerPermissions)
+    let serviceReads = 0
+    page.on('request', request => {
+        if (new URL(request.url()).pathname.endsWith('/services')) serviceReads++
+    })
     await page.route('**/appointments/calendar?*', r => ok(r, { items: [booking], branchTimeZone: 'Asia/Tokyo' }))
     await page.route('**/appointments/apt-edit', r => ok(r, booking))
     await page.route('**/appointments/check', r => {
@@ -659,6 +672,7 @@ test('one mobile dialog edits a booking, shows its history and cancels with the 
     const dialog = page.getByRole('dialog', { name: 'Appointment details' })
     await expect(dialog.getByLabel('Customer', { exact: true })).toHaveJSProperty('readOnly', true)
     await expect(dialog.getByLabel('Linh (E01)')).toBeChecked()
+    const beforeMove = serviceReads
     await dialog.getByLabel('Start time').fill('09:30')
     await dialog.getByRole('button', { name: 'Save schedule' }).click()
     await expect(dialog.getByLabel('Linh (E01)')).toBeChecked()
@@ -668,6 +682,9 @@ test('one mobile dialog edits a booking, shows its history and cancels with the 
     await expect(dialog.getByText(/10:00.*→.*09:30/)).toBeVisible()
     await dialog.getByRole('tab', { name: 'Cancel' }).click()
     await dialog.getByLabel('Cancellation reason (optional)').fill('Customer request')
+    await dialog.getByRole('tab', { name: 'Change history' }).click()
+    await dialog.getByRole('tab', { name: 'Cancel' }).click()
+    await expect(dialog.getByLabel('Cancellation reason (optional)')).toHaveValue('Customer request')
     await dialog.getByRole('button', { name: 'Cancel appointment' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(1)
     await expect(dialog.getByText('Cancelled', { exact: true })).toBeVisible()
@@ -675,6 +692,7 @@ test('one mobile dialog edits a booking, shows its history and cancels with the 
     await expect(dialog.getByLabel('Start time')).toBeDisabled()
     await dialog.getByRole('tab', { name: 'Change history' }).click()
     await expect(dialog.getByText('Customer request')).toBeVisible()
+    expect(serviceReads).toBe(beforeMove)
 })
 
 async function openDraft(page: Page) {
@@ -833,4 +851,129 @@ test('a sign-out in another tab clears a protected draft', async ({ page }) => {
     })
     await expect(page.locator('#email')).toBeVisible()
     await expect(page.getByRole('dialog', { includeHidden: true })).toHaveCount(0)
+})
+
+test('calendar and list open early appointments in branch time without loading the inactive view', async ({ page }) => {
+    const day = todayTokyo()
+    const booking = {
+        id: 'early',
+        customerName: 'Aiko Tanaka',
+        customerId: 'cust-1',
+        customerCode: '101',
+        status: 'confirmed',
+        employeeId: 'emp-1',
+        employeeName: 'Linh',
+        employeeCode: 'E01',
+        serviceIds: ['svc-1'],
+        services: [{ id: 'svc-1', name: 'Gel Nail' }],
+        localStart: day + 'T04:00',
+        localServiceEnd: day + 'T05:00',
+        version: 1,
+        history: [],
+        branchTimeZone: 'Asia/Tokyo',
+    }
+    await setupTokyoBranch(page, managerPermissions)
+    const reads = { list: 0, calendar: 0 }
+    await page.route('**/appointments/calendar?*', r => {
+        reads.calendar++
+        return ok(r, { items: [booking], branchTimeZone: 'Asia/Tokyo' })
+    })
+    await page.route('**/appointments/unassigned*', r => ok(r, []))
+    await page.route('**/appointments?*', r => {
+        reads.list++
+        return ok(r, { items: [booking], page: 1, pageSize: 20, totalCount: 1 })
+    })
+    await page.route('**/appointments/early', r => ok(r, booking))
+    await allowBooking(page, day)
+    await page.goto('/')
+    await chooseOption(page, 'Branch', 'Tokyo Flagship')
+    await page.getByRole('link', { name: 'Open calendar' }).click()
+    const calendar = page.locator('.appointments-calendar')
+    await expect(calendar.locator('.fc-timeGridWeek-view')).toBeVisible()
+    expect(reads.list).toBe(0)
+    const dialog = page.getByRole('dialog')
+    for (const view of ['Week', 'Day', 'List']) {
+        if (view === 'Day') await calendar.getByRole('button', { name: 'Day', exact: true }).click()
+        if (view === 'List') {
+            await page.getByRole('tab', { name: 'List', exact: true }).click()
+            await page.getByRole('button', { name: 'Open', exact: true }).click()
+        } else {
+            await calendar.locator('.fc-event', { hasText: 'Aiko Tanaka' }).click()
+        }
+        await expect(dialog.getByLabel('Start time')).toHaveValue('04:00')
+        await page.keyboard.press('Escape')
+        await expect(dialog).toBeHidden()
+    }
+    const calendarReads = reads.calendar
+    await page.getByRole('button', { name: 'Filters', exact: true }).click()
+    const listed = page.waitForResponse('**/appointments?*')
+    await page.getByLabel('Include cancelled').check()
+    await listed
+    await chooseOption(page, 'Employee', 'Mai (E02)')
+    await page.keyboard.press('Escape')
+    expect(reads.calendar).toBe(calendarReads)
+})
+
+test('failed queue, service and customer reads retry independently and keep the booking draft', async ({ page }) => {
+    await setupTokyoBranch(
+        page,
+        managerPermissions.filter(code => code !== 'customers.add')
+    )
+    await allowBooking(page, todayTokyo())
+    await page.route('**/appointments/calendar?*', r => ok(r, { items: [], branchTimeZone: 'Asia/Tokyo' }))
+    await page.goto('/')
+    await chooseOption(page, 'Branch', 'Tokyo Flagship')
+    await expect(page.getByRole('link', { name: 'Open calendar' })).toBeVisible()
+    await page.route('**/appointments/unassigned*', r => ok(r, []))
+    for (const path of [
+        '**/appointments/unassigned*',
+        '**/organizations/*/customers/responsible-employees*',
+        '**/organizations/*/services*',
+        '**/organizations/*/customers?*',
+    ]) {
+        await page.route(path, r => r.fulfill({ status: 500 }), { times: 1 })
+    }
+    await page.getByRole('link', { name: 'Open calendar' }).click()
+    const queue = page.getByRole('alert').filter({ hasText: 'Could not load the unassigned queue' })
+    await expect(page.locator('.appointments-calendar')).toBeVisible()
+    await queue.getByRole('button').click()
+    await expect(queue).toBeHidden()
+    const employeeFilter = page.getByRole('alert').filter({ hasText: 'Could not load the employee filter' })
+    await employeeFilter.getByRole('button').click()
+    await expect(employeeFilter).toBeHidden()
+    const create = page.getByRole('button', { name: 'New appointment' })
+    await create.click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('button', { name: 'New customer' })).toHaveCount(0)
+    await dialog.getByLabel('Notes').fill('Keep this draft')
+    await dialog.getByLabel('Start time').fill('11:30')
+    const customers = dialog.getByRole('alert').filter({ hasText: 'Could not load customers' })
+    await dialog.getByRole('alert').filter({ hasText: 'Could not load services' }).getByRole('button').click()
+    await expect(customers).toBeVisible()
+    await dialog.getByText('Gel Nail').click()
+    await customers.getByRole('button').click()
+    await chooseOption(page, 'Customer', 'Aiko Tanaka (#101)')
+    await expect(dialog.getByLabel('Notes')).toHaveValue('Keep this draft')
+    await expect(dialog.getByLabel('Start time')).toHaveValue('11:30')
+    await page.keyboard.press('Escape')
+    await expect(dialog).toBeHidden()
+    await expect(create).toBeFocused()
+})
+
+test('creation requires customer viewing even with permission to add a customer', async ({ page }) => {
+    await setupTokyoBranch(page, [...managerPermissions.filter(p => p !== 'customers.view'), 'customers.add'])
+    await page.route('**/appointments/calendar?*', r => ok(r, { items: [], branchTimeZone: 'Asia/Tokyo' }))
+    await page.route('**/appointments/unassigned*', r => ok(r, []))
+    await page.goto('/')
+    await chooseOption(page, 'Branch', 'Tokyo Flagship')
+    const open = page.getByRole('link', { name: 'Open calendar' })
+    await expect(open).toBeVisible()
+    const create = page.getByRole('button', { name: 'New appointment' })
+    await expect(create).toHaveCount(0)
+    await open.click()
+    await expect(page.locator('.appointments-calendar')).toBeVisible()
+    await expect(create).toHaveCount(0)
+    const slots = page.locator('.appointments-calendar .fc-timegrid-slot-lane')
+    await slots.nth(18).dragTo(slots.nth(20))
+    await expect(page.getByRole('dialog')).toHaveCount(0)
 })

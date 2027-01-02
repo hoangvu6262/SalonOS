@@ -32,6 +32,14 @@ type AppointmentLocale = {
         retryBooking: string
         reloadLatest: string
     }
+    reads: {
+        employeesFailed: string
+        queueFailed: string
+        servicesFailed: string
+        customersFailed: string
+        noCustomers: string
+        noServices: string
+    }
     queue: { title: string; empty: string; count: (n: number) => string; helper: string }
     table: {
         label: string
@@ -138,6 +146,14 @@ export const appointmentMessages: Record<Language, AppointmentLocale> = {
             cancelAppointment: 'Cancel appointment',
             retryBooking: 'Retry original booking',
             reloadLatest: 'Reload latest',
+        },
+        reads: {
+            employeesFailed: 'Could not load the employee filter.',
+            queueFailed: 'Could not load the unassigned queue.',
+            servicesFailed: 'Could not load services.',
+            customersFailed: 'Could not load customers.',
+            noCustomers: 'No customers found.',
+            noServices: 'No services available.',
         },
         queue: {
             title: 'Unassigned queue',
@@ -278,6 +294,14 @@ export const appointmentMessages: Record<Language, AppointmentLocale> = {
             cancelAppointment: 'Hủy lịch hẹn',
             retryBooking: 'Gửi lại yêu cầu ban đầu',
             reloadLatest: 'Tải bản mới nhất',
+        },
+        reads: {
+            employeesFailed: 'Không thể tải bộ lọc nhân viên.',
+            queueFailed: 'Không thể tải lịch hẹn chưa phân công.',
+            servicesFailed: 'Không thể tải danh sách dịch vụ.',
+            customersFailed: 'Không thể tải danh sách khách hàng.',
+            noCustomers: 'Không tìm thấy khách hàng.',
+            noServices: 'Không có dịch vụ khả dụng.',
         },
         queue: {
             title: 'Chờ phân công',
