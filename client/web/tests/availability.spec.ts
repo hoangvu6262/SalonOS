@@ -108,7 +108,25 @@ test('day off and restore on a narrow Vietnamese schedule', async ({ page }) => 
     await chooseOption(page, 'Branch', 'Branch A')
     await page.getByRole('button', { name: 'Tiếng Việt' }).click()
     await page.setViewportSize({ width: 390, height: 844 })
-    await expect(page.getByText('Không có lịch làm', { exact: true })).toHaveCount(6)
+    const viewport = page.locator('.admin-table-surface')
+    const employee = page.getByRole('rowheader', { name: 'Linh' })
+    const initial = await employee.boundingBox()
+    await expect(page.getByRole('button', { name: /Linh .*Không có lịch làm/ })).toHaveCount(6)
+    for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 844 })
+        expect(await page.locator('.app-shell__body').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+        await expect(page.getByRole('checkbox')).toBeInViewport()
+        await expect(page.getByRole('columnheader', { name: /Thứ 3/ })).toBeInViewport({ ratio: 0.99 })
+        const combo = page.getByRole('combobox', { name: 'Nhân viên', exact: true })
+        expect(await combo.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+    }
+    await viewport.evaluate(el => (el.scrollLeft = el.scrollWidth))
+    await expect(page.getByRole('button', { name: /Linh CN/ })).toBeInViewport()
+    expect((await employee.boundingBox())?.x).toBe(initial?.x)
+    await page.getByRole('button', { name: /Linh CN/ }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await page.getByRole('tab', { name: 'Lịch ngoại lệ' }).click()
     await page.getByRole('button', { name: 'Thêm ngoại lệ' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Lưu' }).click()
@@ -117,4 +135,86 @@ test('day off and restore on a narrow Vietnamese schedule', async ({ page }) => 
     await expect.poll(() => version).toBe(3)
     await expect(page.getByRole('cell', { name: 'Nghỉ cả ngày', exact: true })).toHaveCount(0)
     await expect(page.getByText('Tuần này không có ngoại lệ.')).toBeVisible()
+})
+
+test('week navigation and employee filters account for exceptions', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-29T18:00:00Z'))
+    await workspace(page, ['availability.view_branch', 'availability.manage'], ['availability', 'employees'])
+    const periods = [{ start: 540, end: 720 }]
+    const week = [{ weekday: 1, periods }]
+    const requests: string[] = []
+    await page.route('**/availability/schedule?*', r => {
+        const monday = new URL(r.request().url()).searchParams.get('weekOf')!
+        requests.push(monday)
+        return ok(r, {
+            version: 1,
+            rows: [
+                { employeeId: 'a', name: 'Linh', week, exceptions: [{ day: monday, dayOff: true, periods: [] }] },
+                { employeeId: 'b', name: 'Mai', week: [], exceptions: [{ day: monday, dayOff: false, periods }] },
+                { employeeId: 'c', name: 'An', week, exceptions: [] },
+            ],
+        })
+    })
+    await page.goto('/#working-schedule')
+    await chooseOption(page, 'Branch', 'Branch A')
+    const table = page.getByRole('table')
+    const names = table.getByRole('rowheader')
+    await expect(table.locator('thead [aria-current=date]')).toHaveAttribute('datetime', '2026-12-30')
+    await page.getByRole('checkbox', { name: 'Scheduled only' }).check()
+    await expect(names).toHaveText(['Mai', 'An'])
+    await chooseOption(page, 'Employee', 'Linh')
+    await expect(table).toHaveCount(0)
+    await page.getByRole('button', { name: 'Clear filters' }).click()
+    await expect(names).toHaveText(['Linh', 'Mai', 'An'])
+    await chooseOption(page, 'Employee', 'Mai')
+    await page.getByRole('button', { name: 'Next week' }).click()
+    await expect(table.locator('thead time').first()).toHaveAttribute('datetime', '2027-01-04')
+    await expect(names).toHaveText(['Mai'])
+    await expect(table.locator('thead [aria-current=date]')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Previous week' }).click()
+    await expect(table.locator('thead time').last()).toHaveAttribute('datetime', '2027-01-03')
+    const picker = page.getByRole('button', { name: /Choose week/ })
+    await picker.press('Enter')
+    await expect(page.getByRole('button', { name: '2026-12-28', exact: true })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(picker).toBeFocused()
+    await picker.click()
+    await page.getByRole('button', { name: '2026-12-10' }).click()
+    await expect(picker).toBeFocused()
+    await expect(table.locator('thead time').first()).toHaveAttribute('datetime', '2026-12-07')
+    await page.getByRole('button', { name: 'This week' }).click()
+    await expect(table.locator('thead time').first()).toHaveAttribute('datetime', '2026-12-28')
+    expect(requests).toEqual(['2026-12-28', '2027-01-04', '2026-12-28', '2026-12-07', '2026-12-28'])
+})
+
+test('typed exception dates must be within the selected week, including across years', async ({ page }) => {
+    await workspace(page, ['availability.view_branch', 'availability.manage'], ['availability', 'employees'])
+    await page.clock.setFixedTime(new Date('2026-12-30T06:00:00Z'))
+    const saved: string[] = []
+    await page.route('**/availability/schedule**', r => {
+        if (r.request().method() === 'PUT') {
+            saved.push(r.request().postDataJSON().exception.day)
+            return ok(r, 2)
+        }
+        return ok(r, { version: 1, rows: [{ name: 'An', employeeId: 'e1', week: [], exceptions: [] }] })
+    })
+    await page.goto('/#working-schedule')
+    await chooseOption(page, 'Branch', 'Branch A')
+    await page.getByRole('tab', { name: 'Exceptions' }).click()
+    const dialog = page.getByRole('dialog')
+    const date = dialog.getByLabel('Date', { exact: true })
+    const save = dialog.getByRole('button', { name: 'Save', exact: true })
+    for (const [outside, boundary] of [
+        ['2026-12-27', '2026-12-28'],
+        ['2027-01-04', '2027-01-03'],
+    ]) {
+        await page.getByRole('button', { name: 'Add exception' }).click()
+        await date.fill(outside)
+        await save.click()
+        await expect(date).toHaveAccessibleDescription(/2026-12-28.*2027-01-03/)
+        await date.fill(boundary)
+        await save.click()
+        await expect(dialog).toBeHidden()
+    }
+    expect(saved).toEqual(['2026-12-28', '2027-01-03'])
 })

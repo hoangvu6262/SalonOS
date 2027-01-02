@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Popover, Button, Checkbox, FormControlLabel, ToggleButton, ToggleButtonGroup } from '@mui/material'
+import { Popover, Button, Checkbox, FormControlLabel, Tab, Tabs } from '@mui/material'
 import TuneRounded from '@mui/icons-material/TuneRounded'
-import AddRounded from '@mui/icons-material/AddRounded'
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined'
 import ViewListOutlined from '@mui/icons-material/ViewListOutlined'
 import type { EmployeeOption } from '@/api/customers'
@@ -26,9 +25,7 @@ type Props = {
     onApplyFilters: (next: Partial<AppointmentsFilterState>) => void
     onResetFilters: () => void
     canViewBranch: boolean
-    canCreate: boolean
     employees: readonly EmployeeOption[]
-    onNewAppointment: () => void
 }
 
 export function AppointmentsFilterBar({
@@ -38,9 +35,7 @@ export function AppointmentsFilterBar({
     onApplyFilters,
     onResetFilters,
     canViewBranch,
-    canCreate,
     employees,
-    onNewAppointment,
 }: Props) {
     const { language } = useLanguage()
     const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null)
@@ -71,44 +66,24 @@ export function AppointmentsFilterBar({
 
     return (
         <div className="appointments-page__toolbar">
-            {' '}
-            <div className="appointments-page__toolbar-top">
-                <ToggleButtonGroup
-                    exclusive
-                    size="small"
-                    className="appointments-page__view-switch"
-                    value={viewMode}
-                    onChange={(_, value: AppointmentsViewMode | null) => {
-                        if (value) onViewModeChange(value)
-                    }}
-                    aria-label={copy.title}
-                >
-                    <ToggleButton aria-label={copy.views.calendar} value="calendar">
-                        <CalendarMonthOutlined fontSize="small" />
-                        <span>{copy.views.calendar}</span>
-                    </ToggleButton>
-                    <ToggleButton aria-label={copy.views.list} value="list">
-                        <ViewListOutlined fontSize="small" />
-                        <span>{copy.views.list}</span>
-                    </ToggleButton>
-                </ToggleButtonGroup>
-
-                <Button
-                    className="appointments-page__filter-trigger"
-                    aria-expanded={!!anchor}
-                    aria-label={copy.filters.title}
-                    variant={filters.employeeFilter || filters.includeCancelled ? 'contained' : 'outlined'}
-                    onClick={e => setAnchor(e.currentTarget)}
-                >
-                    <TuneRounded fontSize="small" />
-                    <span>{copy.filters.title}</span>
-                </Button>
-                {canCreate && (
-                    <Button variant="contained" startIcon={<AddRounded />} onClick={onNewAppointment}>
-                        {copy.actions.newAppointment}
-                    </Button>
-                )}
-            </div>
+            <Tabs
+                value={viewMode}
+                onChange={(_, value: AppointmentsViewMode) => onViewModeChange(value)}
+                aria-label={copy.title}
+            >
+                <Tab value="calendar" icon={<CalendarMonthOutlined />} label={copy.views.calendar} />
+                <Tab value="list" icon={<ViewListOutlined />} label={copy.views.list} />
+            </Tabs>
+            <Button
+                className="appointments-page__filter-trigger"
+                aria-expanded={!!anchor}
+                aria-label={copy.filters.title}
+                variant={filters.employeeFilter || filters.includeCancelled ? 'contained' : 'outlined'}
+                onClick={e => setAnchor(e.currentTarget)}
+            >
+                <TuneRounded fontSize="small" />
+                <span>{copy.filters.title}</span>
+            </Button>
             <Popover
                 open={!!anchor}
                 anchorEl={anchor}

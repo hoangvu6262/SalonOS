@@ -1,19 +1,22 @@
 import { NotificationBell } from '@/app/components/NotificationBell/NotificationBell'
 import { Toast } from '@/components/Toast/Toast'
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { Activity, useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import {
     Avatar,
     Button,
-    Chip,
+    Dialog,
+    DialogTitle,
+    DialogContent,
+    DialogActions,
+    Divider,
     Drawer,
     IconButton,
     List,
     ListItemButton,
     ListItemIcon,
+    ListSubheader,
     Menu,
     MenuItem,
-    Paper,
-    Stack,
     Typography,
     useMediaQuery,
     useTheme,
@@ -22,7 +25,15 @@ import { Controller, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { HttpStatusCode, isAxiosError } from 'axios'
 import { z } from 'zod'
+import { DailyShifts } from '@/features/availability/components/DailyShifts/DailyShifts'
+import { branchDate } from '@/utils/branchDate'
+import { languageNames } from '@/locales/languages'
 import { LanguageSwitch } from '@/components/LanguageSwitch/LanguageSwitch'
+import VpnKeyOutlined from '@mui/icons-material/VpnKeyOutlined'
+import LogoutRounded from '@mui/icons-material/LogoutRounded'
+import LanguageRounded from '@mui/icons-material/LanguageRounded'
+import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded'
+import CheckRounded from '@mui/icons-material/CheckRounded'
 import MenuRounded from '@mui/icons-material/MenuRounded'
 import DashboardOutlined from '@mui/icons-material/DashboardOutlined'
 import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined'
@@ -62,9 +73,12 @@ import '@/assets/scss/AppShell.scss'
 
 export type ShellProps = {
     session: Session
+    recoveryId?: number
     logout: () => Promise<void>
     restore: (wasSignedIn?: boolean) => Promise<void>
 }
+
+type SystemLink = { hash: string; name: string; Icon: typeof MailOutline }
 
 type Option = { id: string; name: string }
 
@@ -136,7 +150,6 @@ export function AppShell(props: ShellProps) {
             {...props}
             organization={organization}
             selector={selector}
-            identity={identity}
         />
     ) : (
         <main className="app-shell__main">
@@ -156,32 +169,39 @@ export function AppShell(props: ShellProps) {
 function OrganizationWorkspace({
     organization,
     session,
+    recoveryId = 0,
     restore,
     selector,
-    identity,
-}: ShellProps & { organization: Option; selector: React.ReactNode; identity: React.ReactNode }) {
+    logout,
+}: ShellProps & { organization: Option; selector: React.ReactNode }) {
     const { language } = useLanguage()
     const copy = workspaceMessages[language]
     const orgId = organization.id
     const [preferred, setPreferred] = useState(() => ({ id: gmailReturnBranch(orgId), revision: 0 }))
     const [refreshId, refresh] = useReducer((id: number) => id + 1, 0)
     const loadOrg = useCallback(
-        (signal: AbortSignal) => Promise.all([branches(orgId, signal), access(orgId, null, signal)]),
-        [orgId]
+        async (signal: AbortSignal) => {
+            const [items, org] = await Promise.all([branches(orgId, signal), access(orgId, null, signal)])
+            return { items, org, recoveryId }
+        },
+        [orgId, recoveryId]
     )
     const directory = useScopedRead(orgId, loadOrg, session, refreshId)
     const retryDirectory = directory.retry
     const rejectedBranch = useRef('')
     const checkedMissingOrganization = useRef(false)
     const data = directory.state.status === 'ready' ? directory.state.data : undefined
-    const branchId = resolved(data?.[0] ?? [], preferred.id)
+    const branchId = resolved(data?.items ?? [], preferred.id)
     const branchKey = JSON.stringify([orgId, branchId, preferred.revision])
     const loadBranch = useCallback(
-        (signal: AbortSignal) => (branchId ? access(orgId, branchId, signal) : Promise.resolve(undefined)),
-        [orgId, branchId]
+        async (signal: AbortSignal) => ({
+            access: branchId ? await access(orgId, branchId, signal) : undefined,
+            recoveryId,
+        }),
+        [orgId, branchId, recoveryId]
     )
     const branch = useScopedRead(branchKey, loadBranch, session, refreshId)
-    const org = data?.[1]
+    const org = data?.org
     const recheck = useCallback(() => {
         void restore(true)
     }, [restore])
@@ -220,7 +240,8 @@ function OrganizationWorkspace({
         window.addEventListener('hashchange', sync)
         return () => window.removeEventListener('hashchange', sync)
     }, [])
-    const branchAccess = branch.state.status === 'ready' ? branch.state.data : undefined
+    const branchSnapshot = branch.state.status === 'ready' ? branch.state.data : undefined
+    const branchAccess = branchSnapshot?.access
     const waitingForBranch = !!branchId && branch.state.status === 'loading'
     const page = permitted(hash, org, branchAccess)
     const scrollRegion = useRef<HTMLDivElement>(null)
@@ -241,59 +262,56 @@ function OrganizationWorkspace({
         if (org && hash && hash !== page) window.location.replace(page)
     }, [org, hash, page, waitingForBranch])
     const theme = useTheme()
-    const desktop = useMediaQuery(theme.breakpoints.up('md'))
+    const desktop = useMediaQuery(theme.breakpoints.up('lg'))
     const [drawerOpen, setDrawerOpen] = useState(false)
-    const links = [
-        { hash: routes.overview, name: copy.overview, Icon: DashboardOutlined, shown: true },
+    const navigation = [
         {
-            hash: routes.appointments,
-            name: copy.appointments,
-            Icon: EventAvailableOutlined,
-            shown: permitted(routes.appointments, org, branchAccess) === routes.appointments,
+            title: copy.operations,
+            links: [
+                { hash: routes.overview, name: copy.overview, Icon: DashboardOutlined },
+                { hash: routes.appointments, name: copy.appointments, Icon: EventAvailableOutlined },
+                { hash: routes.customers, name: copy.customers, Icon: GroupOutlined },
+            ],
         },
         {
-            hash: routes.customers,
-            name: copy.customers,
-            Icon: GroupOutlined,
-            shown: permitted(routes.customers, org, branchAccess) === routes.customers,
+            title: copy.management,
+            links: [
+                { hash: routes.services, name: labels.services[language], Icon: ContentCutOutlined },
+                { hash: routes.employees, name: copy.employees, Icon: BadgeOutlined },
+                { hash: routes.schedule, name: labels.availability[language], Icon: DateRangeOutlined },
+                { hash: routes.catalogs, name: copy.catalogs, Icon: CategoryOutlined },
+            ],
         },
         {
-            hash: routes.gmail,
-            name: gmailMessages[language].title,
-            Icon: MailOutline,
-            shown: permitted(routes.gmail, org, branchAccess) === routes.gmail,
+            title: copy.finance,
+            links: [{ hash: routes.payrollCodes, name: copy.payrollCodes, Icon: PaymentsOutlined }],
         },
-        {
-            hash: routes.catalogs,
-            name: copy.catalogs,
-            Icon: CategoryOutlined,
-            shown: permitted(routes.catalogs, org, branchAccess) === routes.catalogs,
-        },
-        {
-            hash: routes.services,
-            name: labels.services[language],
-            Icon: ContentCutOutlined,
-            shown: permitted(routes.services, org, branchAccess) === routes.services,
-        },
-        {
-            hash: routes.schedule,
-            name: labels.availability[language],
-            Icon: DateRangeOutlined,
-            shown: permitted(routes.schedule, org, branchAccess) === routes.schedule,
-        },
-        { hash: routes.roles, name: copy.roles, Icon: AdminPanelSettingsOutlined, shown: can(org, grants.roles) },
-        { hash: routes.assignments, name: copy.assignments, Icon: GroupOutlined, shown: can(org, grants.roles) },
-        { hash: routes.features, name: copy.features, Icon: TuneRounded, shown: can(org, grants.features) },
-        {
-            hash: routes.payrollCodes,
-            name: copy.payrollCodes,
-            Icon: PaymentsOutlined,
-            shown: can(org, grants.payrollCodes),
-        },
-        { hash: routes.employees, name: copy.employees, Icon: BadgeOutlined, shown: can(org, grants.employees) },
-    ]
+    ].map(group => ({
+        ...group,
+        links: group.links.filter(link => permitted(link.hash, org, branchAccess) === link.hash),
+    }))
+    const systemLinks = [
+        { hash: routes.gmail, name: gmailMessages[language].title, Icon: MailOutline },
+        { hash: routes.roles, name: copy.roles, Icon: AdminPanelSettingsOutlined },
+        { hash: routes.assignments, name: copy.assignments, Icon: GroupOutlined },
+        { hash: routes.features, name: copy.features, Icon: TuneRounded },
+    ].filter(link => permitted(link.hash, org, branchAccess) === link.hash)
+    const links = navigation.flatMap(group => group.links)
+    const hasAgenda = links.some(link => link.hash === routes.appointments)
+    const hasSchedule = links.some(link => link.hash === routes.schedule)
+    const shortcuts = links.filter(link => {
+        if (link.hash === routes.overview || link.hash === routes.appointments || link.hash === routes.schedule)
+            return false
+        return (
+            !hasAgenda ||
+            link.hash === routes.customers ||
+            link.hash === routes.services ||
+            link.hash === routes.employees
+        )
+    })
+    const customerAction = can(branchAccess, grants.customersView) ? grants.customersView : grants.customersAdd
     const schedulingKey = JSON.stringify([branchKey, org, branchAccess])
-    const selectedBranch = data?.[0].find(b => b.id === branchId)
+    const selectedBranch = data?.items.find(b => b.id === branchId)
     const adminProps = org && {
         organizationId: orgId,
         organizationName: organization.name,
@@ -301,7 +319,8 @@ function OrganizationWorkspace({
         refresh,
         recheck,
     }
-    return (
+    const today = selectedBranch && branchDate(selectedBranch.timeZone)
+    const content = (
         <div className="app-shell">
             <Drawer
                 variant={desktop ? 'permanent' : 'temporary'}
@@ -311,27 +330,33 @@ function OrganizationWorkspace({
             >
                 <nav className="app-shell__nav" aria-label={copy.navigation}>
                     <SalonBrand className="app-shell__brand" />
-                    <List disablePadding>
-                        {links
-                            .filter(link => link.shown)
-                            .map(link => (
-                                <ListItemButton
-                                    key={link.hash}
-                                    component="a"
-                                    href={link.hash}
-                                    aria-current={page === link.hash ? 'page' : undefined}
-                                    onClick={() => {
-                                        setHash(link.hash)
-                                        setDrawerOpen(false)
-                                    }}
-                                >
-                                    <ListItemIcon>
-                                        <link.Icon fontSize="small" />
-                                    </ListItemIcon>
-                                    <span className="app-shell__nav-label">{link.name}</span>
-                                </ListItemButton>
-                            ))}
-                    </List>
+                    {navigation.map(
+                        group =>
+                            group.links.length > 0 && (
+                                <section key={group.title}>
+                                    <h2>{group.title}</h2>
+                                    <List component="div" disablePadding>
+                                        {group.links.map(link => (
+                                            <ListItemButton
+                                                key={link.hash}
+                                                component="a"
+                                                href={link.hash}
+                                                aria-current={page === link.hash ? 'page' : undefined}
+                                                onClick={() => {
+                                                    setHash(link.hash)
+                                                    setDrawerOpen(false)
+                                                }}
+                                            >
+                                                <ListItemIcon>
+                                                    <link.Icon fontSize="small" />
+                                                </ListItemIcon>
+                                                <span className="app-shell__nav-label">{link.name}</span>
+                                            </ListItemButton>
+                                        ))}
+                                    </List>
+                                </section>
+                            )
+                    )}
                 </nav>
             </Drawer>
             <main className="app-shell__main">
@@ -353,10 +378,10 @@ function OrganizationWorkspace({
                                     /
                                 </span>
                                 <ScopeSelect
-                                    items={data[0]}
+                                    items={data.items}
                                     value={branchId}
                                     label={copy.branch}
-                                    placeholder={data[0].length ? copy.pickBranch : copy.emptyBranches}
+                                    placeholder={data.items.length ? copy.pickBranch : copy.emptyBranches}
                                     onChange={id => setPreferred(previous => ({ id, revision: previous.revision + 1 }))}
                                 />
                             </>
@@ -371,7 +396,15 @@ function OrganizationWorkspace({
                                 canOpenGmail={permitted(routes.gmail, org, branchAccess) === routes.gmail}
                             />
                         )}
-                        {identity}
+                        <WorkspaceAccount
+                            email={session.email}
+                            logout={logout}
+                            org={org}
+                            branch={branchAccess}
+                            organizationName={organization.name}
+                            systemLinks={systemLinks}
+                            page={page}
+                        />
                     </div>
                 </header>
                 <div className="app-shell__body" ref={scrollRegion}>
@@ -386,20 +419,81 @@ function OrganizationWorkspace({
                     )}
                     {!org && !failure && <Typography role="status">{copy.loading}</Typography>}
                     {org && (
-                        <div key={branchKey} className="app-shell__page">
+                        <div key={schedulingKey} className="app-shell__page">
                             {page === routes.overview && (
-                                <Overview
-                                    org={org}
-                                    branch={branch.state.status === 'ready' ? branch.state.data : undefined}
-                                    branchPending={!!branchId && branch.state.status === 'loading'}
-                                    prompt={
-                                        !branchId
-                                            ? data?.[0].length
-                                                ? copy.pickBranch
-                                                : copy.emptyBranches
-                                            : undefined
-                                    }
-                                />
+                                <>
+                                    <header className="app-shell__page-heading">
+                                        <Typography component="h1" className="app-shell__title">
+                                            {copy.overview}
+                                        </Typography>
+                                        {today && (
+                                            <Typography variant="body2" color="text.secondary">
+                                                {new Intl.DateTimeFormat(language, {
+                                                    dateStyle: 'full',
+                                                    timeZone: 'UTC',
+                                                }).format(new Date(today))}{' '}
+                                                · {selectedBranch?.name}
+                                            </Typography>
+                                        )}
+                                    </header>
+                                    {waitingForBranch ? (
+                                        <Typography role="status">{copy.loading}</Typography>
+                                    ) : (
+                                        <>
+                                            {!branchId && (
+                                                <p>{data?.items.length ? copy.pickBranch : copy.emptyBranches}</p>
+                                            )}
+                                            <div className="app-shell__overview" key={schedulingKey}>
+                                                {selectedBranch && branchAccess && hasAgenda && (
+                                                    <AppointmentsPage
+                                                        overview
+                                                        refreshToken={session}
+                                                        organizationId={orgId}
+                                                        branch={selectedBranch}
+                                                        access={branchAccess}
+                                                    />
+                                                )}
+                                                {selectedBranch && branchAccess && today && hasSchedule && (
+                                                    <DailyShifts
+                                                        organizationId={orgId}
+                                                        branchId={branchId}
+                                                        today={today}
+                                                        refreshToken={session}
+                                                    />
+                                                )}
+                                            </div>
+                                            {shortcuts.length > 0 ? (
+                                                <section className="app-shell__shortcuts">
+                                                    <h2>{copy.shortcuts}</h2>
+                                                    <div>
+                                                        {shortcuts.map(link => (
+                                                            <Button
+                                                                key={link.hash}
+                                                                variant="outlined"
+                                                                onClick={() => {
+                                                                    window.location.hash = link.hash
+                                                                }}
+                                                                startIcon={<link.Icon />}
+                                                                endIcon={<ChevronRightRounded />}
+                                                            >
+                                                                {link.hash === routes.customers
+                                                                    ? labels[customerAction][language]
+                                                                    : link.name}
+                                                            </Button>
+                                                        ))}
+                                                    </div>
+                                                </section>
+                                            ) : (
+                                                !hasAgenda &&
+                                                !hasSchedule &&
+                                                branchId &&
+                                                !failure && (
+                                                    <p>{systemLinks.length ? copy.settingsHint : copy.noActions}</p>
+                                                )
+                                            )}
+                                        </>
+                                    )}
+                                </>
                             )}
                             {page === routes.appointments &&
                                 adminProps &&
@@ -455,7 +549,7 @@ function OrganizationWorkspace({
                                     ])}
                                     branchAccess={branchAccess}
                                     {...adminProps}
-                                    branches={data[0]}
+                                    branches={data.items}
                                     branchId={branchId || null}
                                 />
                             )}
@@ -470,20 +564,52 @@ function OrganizationWorkspace({
             </main>
         </div>
     )
+    // Keep drafts hidden until both access snapshots belong to the restored session.
+    const verifying =
+        recoveryId > 0 &&
+        ((data && data.recoveryId !== recoveryId) ||
+            (branchId && branch.state.status !== 'failed' && branchSnapshot?.recoveryId !== recoveryId))
+    return (
+        <>
+            {verifying && <Typography role="status">{copy.loading}</Typography>}
+            <Activity mode={verifying ? 'hidden' : 'visible'}>{content}</Activity>
+        </>
+    )
 }
 
-function WorkspaceAccount({ email, logout }: { email: string; logout: ShellProps['logout'] }) {
-    const { language } = useLanguage()
+function WorkspaceAccount({
+    email,
+    logout,
+    org,
+    branch,
+    systemLinks = [],
+    page,
+    organizationName,
+}: {
+    systemLinks?: SystemLink[]
+    page?: string
+    organizationName?: string
+    email: string
+    logout: ShellProps['logout']
+    org?: Access
+    branch?: Access
+}) {
+    const { language, setLanguage } = useLanguage()
+    const compact = useMediaQuery(useTheme().breakpoints.down('sm'))
+    const nextLanguage = language === 'vi' ? 'en' : 'vi'
+    const [showAccess, setShowAccess] = useState(false)
+    const groups = org ? Object.entries(available(org, branch)) : []
     const copy = workspaceMessages[language]
     const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-    const initials = email
-        .split('@')[0]
+    const closeMenu = () => setAnchor(null)
+    const [localPart] = email.split('@')
+    const initials = localPart
         .replace(/[^\p{L}\p{N}]/gu, '')
         .slice(0, 2)
         .toLocaleUpperCase(language)
     return (
         <div className="app-shell__account">
-            <LanguageSwitch />
+            {!compact && <LanguageSwitch />}
             <IconButton
                 size="small"
                 aria-label={copy.account}
@@ -495,79 +621,112 @@ function WorkspaceAccount({ email, logout }: { email: string; logout: ShellProps
                     {initials}
                 </Avatar>
             </IconButton>
-            <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
-                <li className="app-shell__email">
-                    <Typography variant="body2" color="text.secondary">
-                        {email}
-                    </Typography>
-                </li>
+            <Menu
+                anchorEl={anchor}
+                open={!!anchor}
+                onClose={closeMenu}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                slotProps={{ paper: { className: 'account-menu', elevation: 0 }, list: { 'aria-label': copy.account } }}
+            >
+                <ListSubheader disableSticky className="account-menu__identity">
+                    <Avatar aria-hidden="true">{initials}</Avatar>
+                    <div>
+                        <strong>{organizationName ?? copy.account}</strong>
+                        <span>
+                            {localPart}
+                            <wbr />
+                            {email.slice(localPart.length)}
+                        </span>
+                    </div>
+                </ListSubheader>
+                <Divider />
+                {compact && (
+                    <MenuItem
+                        lang={nextLanguage}
+                        onClick={() => {
+                            setLanguage(nextLanguage)
+                            closeMenu()
+                        }}
+                    >
+                        <ListItemIcon>
+                            <LanguageRounded />
+                        </ListItemIcon>
+                        {languageNames[nextLanguage]}
+                    </MenuItem>
+                )}
+                {org && (
+                    <MenuItem
+                        onClick={() => {
+                            closeMenu()
+                            setShowAccess(true)
+                        }}
+                    >
+                        <ListItemIcon>
+                            <VpnKeyOutlined />
+                        </ListItemIcon>
+                        {copy.actions}
+                    </MenuItem>
+                )}
+                {systemLinks.length > 0 && (
+                    <ListSubheader className="account-menu__section" disableSticky>
+                        {copy.system}
+                    </ListSubheader>
+                )}
+                {systemLinks.map(({ hash, name, Icon }) => (
+                    <MenuItem
+                        key={hash}
+                        component="a"
+                        href={hash}
+                        onClick={closeMenu}
+                        selected={page === hash}
+                        aria-current={page === hash ? 'page' : undefined}
+                    >
+                        <ListItemIcon>
+                            <Icon />
+                        </ListItemIcon>
+                        {name}
+                        {page === hash && <CheckRounded className="account-menu__check" />}
+                    </MenuItem>
+                ))}
+                {(org || compact) && <Divider />}
                 <MenuItem
+                    className="account-menu__logout"
                     onClick={() => {
-                        setAnchor(null)
+                        closeMenu()
                         void logout()
                     }}
                 >
+                    <ListItemIcon>
+                        <LogoutRounded />
+                    </ListItemIcon>
                     {copy.signOut}
                 </MenuItem>
             </Menu>
-        </div>
-    )
-}
-
-function Overview({
-    org,
-    branch,
-    prompt,
-    branchPending,
-}: {
-    org: Access
-    branch?: Access
-    prompt?: string
-    branchPending: boolean
-}) {
-    const { language } = useLanguage()
-    const copy = workspaceMessages[language]
-    const groups = Object.entries(available(org, branch))
-    return (
-        <Stack spacing={2}>
-            <header className="app-shell__page-heading">
-                <Typography className="app-shell__title" component="h1">
-                    {copy.overview}
-                </Typography>
-            </header>
-            {prompt && <Typography color="text.secondary">{prompt}</Typography>}
-            {branchPending ? (
-                <Typography role="status">{copy.loading}</Typography>
-            ) : groups.length ? (
-                <section aria-label={copy.actions}>
-                    <Typography className="app-shell__subtitle" component="h2">
-                        {copy.actions}
-                    </Typography>
-                    <div className="app-shell__overview">
-                        {groups.map(([feature, permissions]) => (
-                            <Paper
-                                component="section"
-                                className="app-shell__capability"
-                                variant="outlined"
-                                key={feature}
-                            >
-                                <Typography component="h3" fontWeight={650}>
-                                    {labels[feature]?.[language]}
-                                </Typography>
-                                <ul className="app-shell__actions">
-                                    {permissions.map(code => (
-                                        <li key={code}>
-                                            <Chip label={labels[code][language]} size="small" />
-                                        </li>
-                                    ))}
-                                </ul>
-                            </Paper>
-                        ))}
-                    </div>
-                </section>
-            ) : (
-                <Typography>{copy.noActions}</Typography>
+            {org && (
+                <Dialog open={showAccess} onClose={() => setShowAccess(false)} fullWidth>
+                    <DialogTitle>{copy.actions}</DialogTitle>
+                    <DialogContent dividers>
+                        {groups.length
+                            ? groups.map(([feature, permissions]) => (
+                                  <section key={feature}>
+                                      <Typography component="h3" fontWeight={650}>
+                                          {labels[feature]?.[language]}
+                                      </Typography>
+                                      <ul>
+                                          {permissions.map(code => (
+                                              <li key={code}>{labels[code][language]}</li>
+                                          ))}
+                                      </ul>
+                                  </section>
+                              ))
+                            : copy.noActions}
+                    </DialogContent>
+                    <DialogActions>
+                        <Button onClick={() => setShowAccess(false)}>{copy.close}</Button>
+                    </DialogActions>
+                </Dialog>
             )}
-        </Stack>
+        </div>
     )
 }

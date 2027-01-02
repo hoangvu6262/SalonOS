@@ -5,15 +5,7 @@
 .appointment-editor__section {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
-}
-
-.appointment-editor__header-summary {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 0.75rem;
+    gap: vars.$space-lg;
 }
 
 .appointment-editor__grid {
@@ -59,41 +51,36 @@
     border: 1px solid vars.$color-border;
     border-radius: vars.$radius-control;
     background: vars.$color-surface-subtle;
-    transition: opacity vars.$transition-ui;
 }
 
-.appointment-editor__availability--refreshing {
-    opacity: 0.72;
+.appointment-editor__availability .MuiFormControlLabel-root {
+    overflow-wrap: anywhere;
+    min-height: 2.5rem;
+    .MuiFormControlLabel-label {
+        font-size: vars.$font-body;
+    }
+}
+@media (min-width: 360px) and (max-width: vars.$breakpoint-compact) {
+    .appointment-editor__grid:has(.date-field) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        .date-field {
+            grid-column: 1/-1;
+        }
+        .time-field {
+            min-width: 0;
+        }
+    }
 }
 
-.appointment-editor__group-title {
-    margin-top: 0.25rem;
+.appointment-editor__form .MuiOutlinedInput-root.Mui-readOnly {
+    background: vars.$color-surface-subtle;
+    .MuiOutlinedInput-notchedOutline {
+        border-color: vars.$color-border;
+    }
 }
 
-.appointment-editor__unavailable-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
-
-.appointment-editor__unavailable-item {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.4rem 0.5rem;
-    border-radius: vars.$radius-control;
-    background: vars.$color-surface;
-    border: 1px solid vars.$color-border;
-}
-
-.appointment-editor__unavailable-name {
-    font-size: 0.875rem;
-    color: vars.$color-muted;
+.appointment-editor__view .MuiTab-root {
+    flex-shrink: 1;
 }
 
 .appointment-editor__history {
@@ -115,7 +102,8 @@
 .appointment-editor__history-head {
     display: flex;
     justify-content: space-between;
-    gap: 0.5rem;
+    flex-wrap: wrap;
+    gap: vars.$space-sm;
     margin-bottom: 0.25rem;
 }
 

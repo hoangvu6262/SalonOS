@@ -1,11 +1,13 @@
 import { z } from 'zod'
 import type { NewEmployee } from '@/api/employees'
 
+export const employeeDate = z.string().min(1, 'required').pipe(z.iso.date('invalidDate'))
+
 export const employeeFormSchema = z.object({
     email: z.email('emailInvalid'),
     fullName: z.string().trim().min(1, 'required').max(160, 'tooLong'),
     phone: z.string().trim().min(1, 'required').max(40, 'tooLong'),
-    startDate: z.string().min(1, 'required'),
+    startDate: employeeDate,
     branchId: z.string().min(1, 'required'),
     payrollCodeId: z.string().min(1, 'required'),
     travelAllowance: z

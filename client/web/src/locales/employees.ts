@@ -1,3 +1,5 @@
+import { dateMessages } from '@/locales/date'
+
 export const employeeMessages = {
     en: {
         title: 'Employees',
@@ -36,6 +38,7 @@ export const employeeMessages = {
         required: 'This field is required.',
         emailInvalid: 'Enter a valid email.',
         tooLong: 'The value is too long.',
+        invalidDate: dateMessages.en.invalidDate,
         amountInvalid: 'Enter a valid non-negative amount.',
         createFailed: 'Could not create the employee.',
         actions: 'Actions',
@@ -118,6 +121,7 @@ export const employeeMessages = {
         required: 'Trường này là bắt buộc.',
         emailInvalid: 'Email không hợp lệ.',
         tooLong: 'Giá trị quá dài.',
+        invalidDate: dateMessages.vi.invalidDate,
         amountInvalid: 'Nhập số tiền không âm hợp lệ.',
         createFailed: 'Không thể tạo nhân viên.',
         actions: 'Thao tác',

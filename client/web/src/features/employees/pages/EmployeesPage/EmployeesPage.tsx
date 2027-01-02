@@ -10,7 +10,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { branches, type Branch } from '@/api/access'
 import { createEmployee, listEmployees, type CreatedEmployee } from '@/api/employees'
-import { listPayrollCodes, type PayrollCode } from '@/api/payrollCodes'
+import { useActivePayrollCodes } from '@/hooks/useActivePayrollCodes'
 import { AdminTable } from '@/components/AdminTable/AdminTable'
 import { RowAction } from '@/components/RowAction/RowAction'
 import { DateField } from '@/components/DateField/DateField'
@@ -23,6 +23,7 @@ import { employeeFormSchema, toNewEmployee, type EmployeeForm } from '@/features
 import { can, grants } from '@/features/access/utils/capabilities'
 import { useEmployeeCopy } from '@/hooks/useEmployeeCopy'
 import { useScopedRead } from '@/hooks/useScopedRead'
+import { feedback as employeeFeedback } from '@/features/employees/components/EmployeeDetails/employeeFields'
 import { EmployeeDetails } from '@/features/employees/components/EmployeeDetails/EmployeeDetails'
 import '@/assets/scss/Administration.scss'
 import '@/assets/scss/Directory.scss'
@@ -39,11 +40,7 @@ export function EmployeesPage(props: AdminProps) {
     const { ref, ...searchInput } = search.register('query')
     const load = useCallback(
         (signal: AbortSignal) =>
-            Promise.all([
-                listEmployees(props.organizationId, query, signal),
-                branches(props.organizationId, signal),
-                listPayrollCodes(props.organizationId, '', signal),
-            ]),
+            Promise.all([listEmployees(props.organizationId, query, signal), branches(props.organizationId, signal)]),
         [props.organizationId, query]
     )
     const { state, retry } = useScopedRead(JSON.stringify([props.organizationId, query]), load)
@@ -53,7 +50,7 @@ export function EmployeesPage(props: AdminProps) {
     const mayCreate =
         can(props.organizationAccess, grants.employeeAdd) &&
         can(props.organizationAccess, grants.employeeCompensationEdit) &&
-        props.organizationAccess.enabledFeatures.includes('payroll')
+        can(props.organizationAccess, grants.payrollCodes)
 
     return (
         <Stack spacing={2}>
@@ -134,11 +131,10 @@ export function EmployeesPage(props: AdminProps) {
                         <Typography>{t(query ? 'noMatches' : 'empty')}</Typography>
                     </Paper>
                 ))}
-            {creating && data && (
+            {creating && mayCreate && data && (
                 <EmployeeEditor
-                    organizationId={props.organizationId}
+                    {...props}
                     branchOptions={data[1]}
-                    payrollCodes={data[2].filter(code => code.isActive)}
                     onClose={() => setCreating(false)}
                     onSaved={() => {
                         setCreating(false)
@@ -151,7 +147,6 @@ export function EmployeesPage(props: AdminProps) {
                     {...props}
                     employee={selected}
                     branchOptions={data[1]}
-                    payrollCodes={data[2].filter(code => code.isActive)}
                     onClose={() => setSelectedId(undefined)}
                     reload={retry}
                 />
@@ -163,17 +158,13 @@ export function EmployeesPage(props: AdminProps) {
 function EmployeeEditor({
     organizationId,
     branchOptions,
-    payrollCodes,
+    refresh,
+    recheck,
     onClose,
     onSaved,
-}: {
-    organizationId: string
-    branchOptions: Branch[]
-    payrollCodes: PayrollCode[]
-    onClose: () => void
-    onSaved: () => void
-}) {
+}: AdminProps & { branchOptions: Branch[]; onClose: () => void; onSaved: () => void }) {
     const { t } = useEmployeeCopy()
+    const { codes: payrollCodes, state, retry } = useActivePayrollCodes(organizationId, true)
     const formId = useId()
     const [pending, setPending] = useState(false)
     const [failed, setFailed] = useState(false)
@@ -192,12 +183,7 @@ function EmployeeEditor({
     })
     const selectedCode = useWatch({ control: form.control, name: 'payrollCodeId' })
     const allowanceCurrency = payrollCodes.find(item => item.id === selectedCode)?.latestRate.currency
-    const feedback = (name: keyof EmployeeForm) => {
-        const message = form.formState.errors[name]?.message
-        return message && Object.hasOwn({ required: 1, emailInvalid: 1, tooLong: 1, amountInvalid: 1 }, message)
-            ? t(message as 'required' | 'emailInvalid' | 'tooLong' | 'amountInvalid')
-            : undefined
-    }
+    const feedback = (name: keyof EmployeeForm) => employeeFeedback(t, form, name)
     const input = (name: keyof EmployeeForm, label: Parameters<typeof t>[0], type = 'text') => {
         const { ref, ...field } = form.register(name)
         const message = feedback(name)
@@ -256,12 +242,16 @@ function EmployeeEditor({
             actions={
                 <>
                     <Button onClick={onClose}>{t('cancel')}</Button>
-                    <Button type="submit" form={formId} variant="contained" disabled={pending}>
+                    <Button type="submit" form={formId} variant="contained" disabled={pending || !payrollCodes.length}>
                         {t('save')}
                     </Button>
                 </>
             }
         >
+            {state.status === 'loading' && <AdminLoading />}
+            {state.status === 'failed' && (
+                <AdminReadFailure refresh={refresh} recheck={recheck} error={state.error} retry={retry} />
+            )}
             <Stack id={formId} component="form" onSubmit={submit} noValidate spacing={2}>
                 <div className="employee-form-grid">
                     {input('fullName', 'fullName')}
@@ -307,6 +297,7 @@ function EmployeeEditor({
                         render={({ field }) => (
                             <SelectField
                                 label={t('payrollCode')}
+                                disabled={!payrollCodes.length}
                                 options={payrollCodes.map(item => ({ id: item.id, name: item.code }))}
                                 placeholder={t('payrollCode')}
                                 value={field.value}

@@ -31,15 +31,21 @@ $sidebar-width: 15rem;
     width: $sidebar-width;
     padding: 0 0.875rem 1.25rem;
 
+    h2 {
+        color: vars.$color-muted;
+        font-size: vars.$font-small;
+        margin: vars.$space-lg vars.$space-md vars.$space-sm;
+        font-weight: 600;
+    }
     a {
-        border-radius: vars.$radius-pill;
+        border-radius: vars.$radius-control;
         gap: 0.625rem;
-        min-height: 2.875rem;
+        min-height: 2.625rem;
         padding: 0.5rem 0.75rem;
         color: vars.$color-text;
         font-weight: 500;
-        font-size: 0.9rem;
-        margin-block-end: 0.375rem;
+        font-size: 0.9375rem;
+        margin-block-end: 0.125rem;
         transition:
             background-color vars.$transition-ui,
             color vars.$transition-ui;
@@ -88,8 +94,8 @@ $sidebar-width: 15rem;
     letter-spacing: -0.055em;
 
     img {
-        width: 1.75rem;
-        height: 1.75rem;
+        width: 2.125rem;
+        height: 2.125rem;
         object-fit: contain;
     }
 }
@@ -133,10 +139,96 @@ $sidebar-width: 15rem;
     font-weight: 700;
 }
 
-.app-shell__email {
-    padding: 0.375rem 1rem;
-    max-width: 17rem;
-    overflow-wrap: anywhere;
+.account-menu.MuiPaper-root {
+    width: min(21rem, calc(100vw - 2rem));
+    margin-top: vars.$space-sm;
+    border: 1px solid vars.$color-border;
+    border-radius: vars.$space-lg;
+    box-shadow:
+        0 8px 32px rgba(vars.$color-ink, 0.12),
+        0 2px 6px rgba(vars.$color-ink, 0.05);
+    .MuiMenu-list {
+        padding: vars.$space-sm;
+    }
+    .MuiDivider-root {
+        margin: vars.$space-sm vars.$space-xs;
+    }
+    .account-menu__identity {
+        display: flex;
+        align-items: center;
+        gap: vars.$space-md;
+        padding: vars.$space-sm vars.$space-sm vars.$space-md;
+        line-height: 1.45;
+        color: vars.$color-text;
+        overflow-wrap: anywhere;
+        .MuiAvatar-root {
+            background: vars.$color-selected;
+            color: vars.$color-primary-dark;
+            font-size: vars.$font-body;
+            font-weight: 700;
+        }
+        strong {
+            font-size: 0.9375rem;
+        }
+        span {
+            display: block;
+            font-weight: 400;
+            font-size: vars.$font-small;
+            color: vars.$color-muted;
+        }
+    }
+    .account-menu__section {
+        color: vars.$color-muted;
+        padding: vars.$space-md vars.$space-md vars.$space-xs;
+        font-size: vars.$font-small;
+        line-height: 1.5;
+        font-weight: 600;
+    }
+    .MuiMenuItem-root {
+        gap: vars.$space-md;
+        border-radius: vars.$radius-control;
+        padding: vars.$space-sm vars.$space-md;
+        min-height: 2.625rem;
+        font-size: vars.$font-body;
+        font-weight: 500;
+        white-space: normal;
+        .MuiListItemIcon-root {
+            min-width: 0;
+            color: vars.$color-muted;
+        }
+        .MuiSvgIcon-root {
+            font-size: 1.25rem;
+        }
+        &:hover,
+        &.Mui-focusVisible {
+            background: vars.$color-hover;
+        }
+        &.Mui-focusVisible {
+            outline: 2px solid vars.$color-primary;
+            outline-offset: -2px;
+        }
+        &.Mui-selected {
+            background: vars.$color-selected;
+            color: vars.$color-primary-dark;
+            font-weight: 650;
+            .MuiListItemIcon-root {
+                color: inherit;
+            }
+        }
+        &.account-menu__logout {
+            color: vars.$color-danger;
+            .MuiListItemIcon-root {
+                color: inherit;
+            }
+            &:hover {
+                background: rgba(vars.$color-danger, 0.06);
+            }
+        }
+        .account-menu__check {
+            margin-inline-start: auto;
+            font-size: 1.125rem;
+        }
+    }
 }
 .app-shell__body {
     --page-gutter: clamp(1rem, 2vw, 1.75rem);
@@ -168,7 +260,7 @@ $sidebar-width: 15rem;
     }
 
     .unassigned-queue__list {
-        max-height: 20dvh;
+        max-height: max(9rem, 20dvh);
         overflow: auto;
     }
 }
@@ -177,69 +269,312 @@ $sidebar-width: 15rem;
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
-    padding: 1.25rem 0 0.75rem;
+    padding: vars.$space-lg 0 vars.$space-md;
+    &:has(+ .MuiTabs-root) {
+        padding-bottom: vars.$space-xs;
+    }
+    .MuiTypography-body2 {
+        margin-top: vars.$space-xs;
+    }
     background: vars.$color-background;
 }
+// The heading owns the gap to the first control, including when it sticks during scrolling.
+.app-shell__page > .MuiStack-root > .app-shell__page-heading + * {
+    margin-top: 0;
+}
 .app-shell__main .app-shell__title {
-    font-size: 1.625rem;
+    line-height: 1.25;
+    font-size: vars.$font-heading;
     font-weight: 700;
     letter-spacing: -0.025em;
 }
-.app-shell__main .app-shell__subtitle {
-    margin-block-end: 0.75rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-}
-
 .app-shell__overview {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-    gap: 0.875rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: vars.$space-lg;
+
+    &:has(.daily-agenda):has(.daily-shifts) {
+        @media (min-width: 1024px) {
+            grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+        }
+    }
+    > section {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        background: vars.$color-surface;
+        border: 1px solid vars.$color-border;
+        border-radius: vars.$radius-card;
+        overflow: hidden;
+    }
+    header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: vars.$space-sm;
+        padding: vars.$space-lg var(--page-gutter);
+        min-height: 4.25rem;
+    }
+    h2 {
+        margin: 0;
+        font-size: 1.125rem;
+        letter-spacing: -0.015em;
+        line-height: 1.4;
+    }
+    ul {
+        padding: 0;
+        margin: 0;
+        list-style: none;
+    }
+    li + li {
+        border-top: 1px solid vars.$color-border;
+    }
+    p {
+        margin-inline: var(--page-gutter);
+        color: vars.$color-muted;
+        font-size: vars.$font-body;
+    }
+    .overview-link {
+        margin-top: auto;
+        padding: vars.$space-md var(--page-gutter);
+        border-top: 1px solid vars.$color-border;
+        border-radius: 0;
+        justify-content: space-between;
+        color: vars.$color-primary-dark;
+        &:hover {
+            background: vars.$color-hover;
+        }
+    }
+    .overview-empty {
+        flex: 1;
+        min-height: 10rem;
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        padding: vars.$space-xl;
+        gap: vars.$space-md;
+        color: vars.$color-muted;
+        font-size: vars.$font-body;
+        text-align: center;
+        svg {
+            color: vars.$color-primary;
+            background: vars.$color-hover;
+            padding: vars.$space-md;
+            font-size: 3.25rem;
+            border-radius: 50%;
+        }
+    }
 }
-
-.app-shell__overview .app-shell__capability {
-    border-color: vars.$color-border;
-    border-radius: vars.$radius-card;
-    background: vars.$color-surface-subtle;
-    box-shadow: none;
-    padding: 1rem;
-    min-width: 0;
+.daily-shifts header strong,
+.daily-agenda__filters strong {
+    background: vars.$color-support;
+    color: vars.$color-muted;
+    font-size: vars.$font-small;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    border-radius: vars.$radius-pill;
+    min-width: 1.5rem;
+    padding: 0 vars.$space-xs;
+    text-align: center;
+    line-height: 1.5rem;
 }
-
-.app-shell__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-    margin: 0.625rem 0 0;
-    padding: 0;
-    list-style: none;
-
+.daily-shifts {
+    ul {
+        border-top: 1px solid vars.$color-border;
+    }
     li {
-        max-width: 100%;
-    }
-    .MuiChip-root {
-        max-width: 100%;
-        min-height: 1.5rem;
-        height: auto;
-        background: vars.$color-support;
-        color: vars.$color-text;
-    }
-    .MuiChip-label {
-        white-space: normal;
-        overflow-wrap: anywhere;
+        display: flex;
+        align-items: center;
+        padding: vars.$space-lg var(--page-gutter);
+        gap: vars.$space-md;
+        font-size: vars.$font-body;
+        .MuiAvatar-root {
+            width: 2.25rem;
+            height: 2.25rem;
+            font-size: vars.$font-small;
+            font-weight: 600;
+            color: vars.$color-primary-dark;
+            background: vars.$color-hover;
+        }
+        span {
+            display: block;
+            margin-top: vars.$space-xs;
+            color: vars.$color-muted;
+            font-size: vars.$font-small;
+            font-variant-numeric: tabular-nums;
+        }
     }
 }
-
+.daily-agenda {
+    container-type: inline-size;
+}
+.daily-agenda__entry,
+.daily-agenda__filters button {
+    font-family: inherit;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    transition:
+        background-color vars.$transition-ui,
+        color vars.$transition-ui;
+    &:hover {
+        background: vars.$color-hover;
+    }
+    &:focus-visible {
+        outline: 2px solid vars.$color-interactive;
+        outline-offset: -2px;
+    }
+}
+.daily-agenda__filters {
+    display: flex;
+    gap: vars.$space-xs;
+    padding-inline: calc(var(--page-gutter) - vars.$space-md);
+    border-bottom: 1px solid vars.$color-border;
+    button {
+        display: flex;
+        align-items: center;
+        gap: vars.$space-sm;
+        padding: vars.$space-sm vars.$space-md;
+        font-size: vars.$font-body;
+        font-weight: 550;
+        color: vars.$color-muted;
+        min-height: 2.75rem;
+        &[aria-pressed='true'] {
+            box-shadow: inset 0 -3px vars.$color-primary;
+            color: vars.$color-primary-dark;
+            strong {
+                background: vars.$color-selected;
+                color: inherit;
+            }
+        }
+    }
+}
+.daily-agenda__entry {
+    display: grid;
+    grid-template-columns: minmax(6rem, 1fr) minmax(0, 2fr) minmax(0, 1.2fr) auto 1.25rem;
+    width: 100%;
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+    text-align: start;
+    gap: vars.$space-md;
+    font-size: vars.$font-body;
+    padding: vars.$space-lg var(--page-gutter);
+    > svg {
+        color: vars.$color-muted;
+    }
+    small {
+        display: block;
+        color: vars.$color-muted;
+        font-size: vars.$font-small;
+        margin-top: vars.$space-xs;
+    }
+}
+@container (max-width: 45rem) {
+    .daily-agenda__filters {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 0 var(--page-gutter) vars.$space-md;
+        gap: vars.$space-sm;
+        button {
+            justify-content: space-between;
+            text-align: start;
+            background: vars.$color-surface-subtle;
+            border-radius: vars.$radius-control;
+            padding: vars.$space-xs vars.$space-sm;
+            font-size: vars.$font-small;
+            &[aria-pressed='true'] {
+                background: vars.$color-selected;
+                box-shadow: inset 0 0 0 1px vars.$color-primary;
+            }
+        }
+    }
+    .daily-agenda__entry {
+        grid-template-columns: 1fr auto;
+        gap: vars.$space-xs;
+        > .MuiChip-root {
+            grid-area: 1/2;
+            justify-self: end;
+        }
+        > span:not(.MuiChip-root) {
+            grid-column: 1/-1;
+        }
+        > svg {
+            display: none;
+        }
+    }
+}
+.app-shell__shortcuts {
+    margin-top: vars.$space-xl;
+    h2 {
+        margin: 0;
+        font-size: 1rem;
+    }
+    div {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+        gap: vars.$space-lg;
+        margin-top: vars.$space-md;
+    }
+    button.MuiButton-root {
+        justify-content: start;
+        text-align: start;
+        padding: vars.$space-lg;
+        background: vars.$color-surface;
+        .MuiButton-startIcon {
+            color: vars.$color-primary;
+            margin-right: vars.$space-md;
+        }
+        .MuiButton-endIcon {
+            margin-left: auto;
+            color: vars.$color-muted;
+        }
+        &:hover {
+            background: vars.$color-hover;
+        }
+    }
+}
 @media (max-width: vars.$breakpoint-compact) {
     .app-shell__header {
-        min-height: vars.$header-height;
-        height: auto;
+        flex-wrap: nowrap;
+        gap: vars.$space-xs;
+        padding: vars.$space-xs vars.$space-sm;
+        min-height: 56px;
     }
-
     .app-shell__scope {
-        flex: 1 1 100%;
+        flex: 1;
+        flex-wrap: nowrap;
+        gap: 0;
     }
     .app-shell__scope .shared-field--compact {
         flex: 1 1 0;
+        &:last-child {
+            flex-grow: 1.4;
+        }
+        .MuiSelect-select {
+            padding-left: vars.$space-xs;
+        }
+    }
+    .app-shell__account {
+        flex-wrap: nowrap;
+        gap: 0;
+    }
+    .app-shell__page-heading {
+        padding-top: vars.$space-md;
+    }
+    .app-shell__overview {
+        gap: vars.$space-md;
+        header {
+            padding-block: vars.$space-md;
+            min-height: 3.5rem;
+        }
+        h2 {
+            font-size: 1rem;
+        }
+    }
+    .app-shell__shortcuts div {
+        grid-template-columns: minmax(0, 1fr);
+        gap: vars.$space-sm;
     }
 }

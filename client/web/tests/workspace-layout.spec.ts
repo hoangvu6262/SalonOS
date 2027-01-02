@@ -36,18 +36,32 @@ test('workspace tables use available width and headers remain visible during scr
     const toolbar = page.getByRole('heading', { name: 'Roles & permissions', exact: true })
     const initial = await header.boundingBox()
     const viewport = page.locator('.app-shell__body')
-    await viewport.evaluate(element => {
+    const surface = page.locator('.admin-table-surface')
+    const column = table.getByRole('columnheader').first()
+    const columnY = await column.evaluate(el => el.getBoundingClientRect().top)
+    await surface.evaluate(element => {
         element.scrollTop = 550
     })
-    await expect.poll(() => viewport.evaluate(element => element.scrollTop)).toBeGreaterThan(300)
+    await expect.poll(() => surface.evaluate(element => element.scrollTop)).toBeGreaterThan(300)
+    await expect(viewport).toHaveJSProperty('scrollTop', 0)
+    await expect(firstRow).not.toBeInViewport()
+    expect(await column.evaluate(el => el.getBoundingClientRect().top)).toBeCloseTo(columnY, 0)
     expect((await header.boundingBox())?.y).toBe(initial?.y)
     expect((await toolbar.boundingBox())?.y).toBeLessThan(150)
-    await expect(page.getByRole('link', { name: 'Roles & permissions' })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('link', { name: 'Roles & permissions' })).toHaveCount(0)
+    const account = page.getByRole('button', { name: 'Account', exact: true })
+    await account.focus()
+    await page.keyboard.press('Enter')
+    const current = page.getByRole('menuitem', { name: 'Roles & permissions' })
+    await expect(current).toHaveAttribute('aria-current', 'page')
+    await expect(current).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(account).toBeFocused()
 
     await page.setViewportSize({ width: 360, height: 720 })
     await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeVisible()
     expect(await viewport.evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(360)
-    await viewport.evaluate(element => {
+    await surface.evaluate(element => {
         element.scrollTop = 0
     })
     await firstRow.getByRole('button', { name: 'Edit role', exact: true }).click()

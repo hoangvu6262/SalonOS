@@ -1,3 +1,4 @@
+@use '@/assets/scss/variables' as vars;
 .directory-search {
     display: flex;
     gap: 12px;
@@ -15,5 +16,33 @@
     .directory-search {
         align-items: stretch;
         flex-direction: column;
+    }
+}
+
+.admin-table .customer-name {
+    padding: vars.$space-xs 0;
+    min-width: 0;
+    text-align: start;
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+@media (max-width: vars.$breakpoint-compact) {
+    .customer-heading {
+        gap: vars.$space-sm;
+        .MuiTypography-body2 {
+            display: none;
+        }
+        .MuiButton-root {
+            padding-inline: vars.$space-sm;
+        }
+    }
+    .customer-heading ~ .directory-search {
+        flex-direction: row;
+        align-items: end;
+        gap: vars.$space-sm;
+        .MuiButton-root {
+            min-height: 40px;
+        }
     }
 }

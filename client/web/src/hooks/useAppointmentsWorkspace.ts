@@ -1,9 +1,10 @@
+import { useMediaQuery } from '@mui/material'
 import { useCallback, useMemo, useReducer, useState } from 'react'
 import { appointmentsApi, type AppointmentFilterQuery } from '@/api/appointments'
 import { customerApi, type EmployeeOption } from '@/api/customers'
 import { readServices } from '@/api/services'
 import { useScopedRead } from '@/hooks/useScopedRead'
-import { branchWeekRange } from '@/utils/branchDate'
+import { branchDate, branchWeekRange } from '@/utils/branchDate'
 
 export type AppointmentsViewMode = 'calendar' | 'list'
 
@@ -16,7 +17,15 @@ export type AppointmentsFilterState = {
     includeCancelled: boolean
 }
 
+const narrowCalendar = '(width < 1024px)'
+function defaultRange(timeZone: string, day: boolean) {
+    const { today, fromDate, toDate } = branchWeekRange(timeZone)
+    return day ? { fromDate: today, toDate: today } : { fromDate, toDate }
+}
+
 type Params = {
+    refreshToken?: unknown
+    overview: boolean
     organizationId: string
     branchId: string
     branchTimeZone: string
@@ -26,6 +35,8 @@ type Params = {
 }
 
 export function useAppointmentsWorkspace({
+    refreshToken,
+    overview,
     organizationId,
     branchId,
     branchTimeZone,
@@ -33,11 +44,10 @@ export function useAppointmentsWorkspace({
     canViewCustomers,
     canViewServices,
 }: Params) {
-    const initialRange = useMemo(() => branchWeekRange(branchTimeZone), [branchTimeZone])
+    const compact = useMediaQuery(narrowCalendar)
     const [viewMode, setViewMode] = useState<AppointmentsViewMode>('calendar')
     const [filters, setFilters] = useState<AppointmentsFilterState>(() => ({
-        fromDate: initialRange.fromDate,
-        toDate: initialRange.toDate,
+        ...defaultRange(branchTimeZone, overview || compact),
         employeeFilter: '',
         includeCancelled: false,
     }))
@@ -47,10 +57,11 @@ export function useAppointmentsWorkspace({
 
     const api = useMemo(() => appointmentsApi(organizationId, branchId), [organizationId, branchId])
 
+    const today = overview ? branchDate(branchTimeZone) : undefined
     const queryFilter = useMemo<AppointmentFilterQuery>(
         () => ({
-            fromDate: filters.fromDate,
-            toDate: filters.toDate,
+            fromDate: today ?? filters.fromDate,
+            toDate: today ?? filters.toDate,
             employeeId:
                 canViewBranch && filters.employeeFilter && filters.employeeFilter !== UNASSIGNED_FILTER_VALUE
                     ? filters.employeeFilter
@@ -58,63 +69,64 @@ export function useAppointmentsWorkspace({
             unassignedOnly: canViewBranch && filters.employeeFilter === UNASSIGNED_FILTER_VALUE,
             includeCancelled: filters.includeCancelled,
         }),
-        [filters, canViewBranch]
+        [filters, canViewBranch, today]
     )
 
-    const calendarKey = JSON.stringify(['appointments-calendar', organizationId, branchId, queryFilter])
+    const calendarKey = JSON.stringify(['appointments-calendar', organizationId, branchId, queryFilter, revision])
     const loadCalendar = useCallback((signal: AbortSignal) => api.calendar(queryFilter, signal), [api, queryFilter])
-    const calendarRead = useScopedRead(calendarKey, loadCalendar, undefined, revision)
+    const calendarRead = useScopedRead(calendarKey, viewMode === 'calendar' ? loadCalendar : null, refreshToken)
 
-    const listKey = JSON.stringify(['appointments-list', organizationId, branchId, queryFilter, page, pageSize])
+    const listKey = JSON.stringify([
+        'appointments-list',
+        organizationId,
+        branchId,
+        queryFilter,
+        page,
+        pageSize,
+        revision,
+    ])
     const loadList = useCallback(
         (signal: AbortSignal) => api.list(queryFilter, page, pageSize, signal),
         [api, queryFilter, page, pageSize]
     )
-    const listRead = useScopedRead(listKey, loadList, undefined, revision)
+    const listRead = useScopedRead(listKey, viewMode === 'list' ? loadList : null)
 
     const unassignedKey = JSON.stringify([
         'appointments-unassigned',
         organizationId,
         branchId,
         canViewBranch,
+        revision,
         filters.fromDate,
         filters.toDate,
     ])
     const loadUnassigned = useCallback(
         (signal: AbortSignal) =>
-            canViewBranch ? api.unassigned(signal, filters.fromDate, filters.toDate) : Promise.resolve([]),
-        [api, canViewBranch, filters.fromDate, filters.toDate]
+            canViewBranch && !overview ? api.unassigned(signal, filters.fromDate, filters.toDate) : Promise.resolve([]),
+        [api, canViewBranch, filters.fromDate, filters.toDate, overview]
     )
-    const unassignedRead = useScopedRead(unassignedKey, loadUnassigned, undefined, revision)
+    const unassignedRead = useScopedRead(unassignedKey, loadUnassigned)
 
     const employeesKey = JSON.stringify(['appointments-employees', organizationId, branchId, canViewCustomers])
     const loadEmployees = useCallback(
         async (signal: AbortSignal): Promise<EmployeeOption[]> => {
-            if (!canViewBranch || !canViewCustomers) return []
-            try {
-                return await customerApi(organizationId, branchId).employees(signal)
-            } catch {
-                return []
-            }
+            if (overview || !canViewBranch || !canViewCustomers) return []
+            return customerApi(organizationId, branchId).employees(signal)
         },
-        [organizationId, branchId, canViewBranch, canViewCustomers]
+        [organizationId, branchId, canViewBranch, canViewCustomers, overview]
     )
-    const employeesRead = useScopedRead(employeesKey, loadEmployees, undefined, revision)
+    const employeesRead = useScopedRead(employeesKey, loadEmployees)
 
     const servicesKey = JSON.stringify(['appointments-services', organizationId, branchId, canViewServices])
     const loadServices = useCallback(
         async (signal: AbortSignal) => {
             if (!canViewServices) return []
-            try {
-                const res = await readServices(organizationId, branchId, signal)
-                return res.items.filter(item => item.isActive && item.offering?.enabled)
-            } catch {
-                return []
-            }
+            const res = await readServices(organizationId, branchId, signal)
+            return res.items.filter(item => item.isActive && item.offering?.enabled)
         },
         [organizationId, branchId, canViewServices]
     )
-    const servicesRead = useScopedRead(servicesKey, loadServices, undefined, revision)
+    const servicesRead = useScopedRead(servicesKey, loadServices)
 
     const updateFilters = useCallback((next: Partial<AppointmentsFilterState>) => {
         setFilters(prev => {
@@ -133,10 +145,9 @@ export function useAppointmentsWorkspace({
     }, [])
 
     const resetFilters = useCallback(() => {
-        const week = branchWeekRange(branchTimeZone)
-        setFilters({ fromDate: week.fromDate, toDate: week.toDate, employeeFilter: '', includeCancelled: false })
+        setFilters({ ...defaultRange(branchTimeZone, compact), employeeFilter: '', includeCancelled: false })
         setPage(1)
-    }, [branchTimeZone])
+    }, [branchTimeZone, compact])
 
     const employeeOptions = useMemo(() => {
         const map = new Map<string, EmployeeOption>()
@@ -146,7 +157,8 @@ export function useAppointmentsWorkspace({
             }
         }
         const calItems = calendarRead.state.status === 'ready' ? calendarRead.state.data.items : []
-        for (const item of calItems) {
+        const listItems = listRead.state.status === 'ready' ? listRead.state.data.items : []
+        for (const item of [...calItems, ...listItems]) {
             if (item.employeeId && item.employeeName && !map.has(item.employeeId)) {
                 map.set(item.employeeId, {
                     id: item.employeeId,
@@ -156,7 +168,7 @@ export function useAppointmentsWorkspace({
             }
         }
         return Array.from(map.values()).sort((a, b) => a.fullName.localeCompare(b.fullName))
-    }, [employeesRead.state, calendarRead.state])
+    }, [employeesRead.state, calendarRead.state, listRead.state])
 
     return {
         api,
@@ -176,7 +188,8 @@ export function useAppointmentsWorkspace({
         calendarRead,
         listRead,
         unassignedRead,
+        employeesRead,
         employeeOptions,
-        services: servicesRead.state.status === 'ready' ? servicesRead.state.data : [],
+        servicesRead,
     }
 }

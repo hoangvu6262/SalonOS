@@ -27,6 +27,7 @@ type ViewMonth = { year: number; month: number }
 
 type Props = {
     label: ReactNode
+    buttonLabel?: string
     value: string
     onChange: (value: string) => void
     onBlur?: () => void
@@ -78,6 +79,7 @@ export function DateField(props: Props) {
     const { error, helperText, placeholder, clearable, className } = props
     const { language } = useLanguage()
     const copy = dateMessages[language]
+    const triggerRef = useRef<HTMLButtonElement>(null)
     const anchorRef = useRef<HTMLDivElement>(null)
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
     const open = Boolean(anchorEl)
@@ -149,65 +151,94 @@ export function DateField(props: Props) {
         if (isOutOfRange(iso, min, max)) return
         onChange(iso)
         closePicker()
+        triggerRef.current?.focus()
     }
 
     return (
         <ClickAwayListener onClickAway={closePicker}>
             <div ref={anchorRef} className={className ? `date-field ${className}` : 'date-field'}>
-                <InputField
-                    label={label}
-                    name={name}
-                    value={value}
-                    inputRef={inputRef}
-                    onBlur={onBlur}
-                    disabled={disabled}
-                    required={required}
-                    error={error}
-                    helperText={helperText}
-                    placeholder={placeholder ?? copy.placeholder}
-                    onKeyDown={event => {
-                        if (event.key === 'Escape' && open) {
-                            event.stopPropagation()
-                            closePicker()
-                        } else if (event.key === 'ArrowDown' && !open && interactive) {
-                            event.preventDefault()
-                            openPicker()
-                        }
-                    }}
-                    onChange={event => {
-                        const next = event.target.value
-                        onChange(next)
-                        const parsed = parseIsoDate(next)
-                        if (parsed) setView({ year: parsed.year, month: parsed.month })
-                    }}
-                    slotProps={{
-                        htmlInput: { min, max, readOnly, inputMode: 'numeric' },
-                        input: {
-                            endAdornment: (
-                                <InputAdornment position="end">
-                                    <Tooltip title={copy.openCalendar}>
-                                        <span>
-                                            <IconButton
-                                                size="small"
-                                                edge="end"
-                                                aria-label={copy.openCalendar}
-                                                disabled={!interactive}
-                                                onClick={event => {
-                                                    event.stopPropagation()
-                                                    togglePicker()
-                                                }}
-                                            >
-                                                <CalendarMonthRounded fontSize="small" />
-                                            </IconButton>
-                                        </span>
-                                    </Tooltip>
-                                </InputAdornment>
-                            ),
-                        },
-                    }}
-                />
+                {props.buttonLabel ? (
+                    <Button
+                        ref={triggerRef}
+                        className="date-field__trigger"
+                        aria-expanded={open}
+                        aria-label={typeof label === 'string' ? label + ' ' + props.buttonLabel : undefined}
+                        disabled={!interactive}
+                        startIcon={<CalendarMonthRounded />}
+                        endIcon={<ExpandMoreRounded />}
+                        onClick={togglePicker}
+                        onKeyDown={event => {
+                            if (event.key === 'Escape') closePicker()
+                        }}
+                    >
+                        {props.buttonLabel}
+                    </Button>
+                ) : (
+                    <InputField
+                        label={label}
+                        name={name}
+                        value={value}
+                        inputRef={inputRef}
+                        onBlur={onBlur}
+                        disabled={disabled}
+                        required={required}
+                        error={error}
+                        helperText={helperText}
+                        placeholder={placeholder ?? copy.placeholder}
+                        onKeyDown={event => {
+                            if (event.key === 'Escape' && open) {
+                                event.stopPropagation()
+                                closePicker()
+                            } else if (event.key === 'ArrowDown' && !open && interactive) {
+                                event.preventDefault()
+                                openPicker()
+                            }
+                        }}
+                        onChange={event => {
+                            const next = event.target.value
+                            onChange(next)
+                            const parsed = parseIsoDate(next)
+                            if (parsed) setView({ year: parsed.year, month: parsed.month })
+                        }}
+                        slotProps={{
+                            htmlInput: { min, max, readOnly, inputMode: 'numeric' },
+                            input: {
+                                endAdornment: (
+                                    <InputAdornment position="end">
+                                        <Tooltip title={copy.openCalendar}>
+                                            <span>
+                                                <IconButton
+                                                    size="small"
+                                                    edge="end"
+                                                    aria-label={copy.openCalendar}
+                                                    disabled={!interactive}
+                                                    onClick={event => {
+                                                        event.stopPropagation()
+                                                        togglePicker()
+                                                    }}
+                                                >
+                                                    <CalendarMonthRounded fontSize="small" />
+                                                </IconButton>
+                                            </span>
+                                        </Tooltip>
+                                    </InputAdornment>
+                                ),
+                            },
+                        }}
+                    />
+                )}
                 <Popper open={open} anchorEl={anchorEl} placement="bottom-start" className="date-field__popper">
-                    <Paper className="date-field__calendar" elevation={0}>
+                    <Paper
+                        className="date-field__calendar"
+                        elevation={0}
+                        onKeyDown={event => {
+                            if (event.key === 'Escape') {
+                                event.stopPropagation()
+                                closePicker()
+                                triggerRef.current?.focus()
+                            }
+                        }}
+                    >
                         <div className="date-field__header">
                             <Button
                                 size="small"
@@ -269,6 +300,7 @@ export function DateField(props: Props) {
                                             type="button"
                                             disabled={cell.disabled}
                                             aria-label={cell.iso}
+                                            autoFocus={!!props.buttonLabel && cell.isSelected}
                                             aria-pressed={cell.isSelected}
                                             className={[
                                                 'date-field__day',

@@ -10,7 +10,7 @@ import { SelectField } from '@/components/SelectField/SelectField'
 import { WriteError } from '@/features/administration/components/AdminState/AdminState'
 import type { AdminProps } from '@/features/administration/types/AdminProps'
 import { PeriodEditor } from '@/features/availability/components/PeriodEditor/PeriodEditor'
-import { scheduleForm, clock, toMinutes, weekdays, dayAt } from '@/features/availability/schemas/schedule'
+import { scheduleFormForWeek, clock, toMinutes, weekdays, dayAt } from '@/features/availability/schemas/schedule'
 import { useAdminWrite } from '@/hooks/useAdminWrite'
 import { useLanguage } from '@/hooks/useLanguage'
 import { availabilityMessages } from '@/locales/availability'
@@ -35,8 +35,9 @@ export function ScheduleEditor(props: Props) {
     const write = useAdminWrite(props)
     const formId = useId()
     const initial = weekly ? row.week.find(w => w.weekday === weekday)?.periods : exception?.periods
+    const weekEnd = dayAt(props.week, 6)
     const form = useForm({
-        resolver: zodResolver(scheduleForm),
+        resolver: zodResolver(scheduleFormForWeek(props.week, weekEnd)),
         defaultValues: {
             employee: row.employeeId,
             days: weekly ? [weekday] : [],
@@ -155,7 +156,11 @@ export function ScheduleEditor(props: Props) {
                                     <DateField
                                         label={t.date}
                                         min={props.week}
-                                        max={dayAt(props.week, 6)}
+                                        max={weekEnd}
+                                        error={!!errors.date}
+                                        helperText={errors.date && t.dateInWeek(props.week, weekEnd)}
+                                        inputRef={field.ref}
+                                        onBlur={field.onBlur}
                                         readOnly={!!exception}
                                         value={field.value ?? ''}
                                         onChange={field.onChange}
@@ -183,7 +188,7 @@ export function ScheduleEditor(props: Props) {
                         </>
                     )}
                     {!off && <PeriodEditor />}
-                    {Object.keys(errors).length > 0 && <Alert severity="error">{t.invalid}</Alert>}
+                    {Object.keys(errors).some(key => key !== 'date') && <Alert severity="error">{t.invalid}</Alert>}
                 </Stack>
             </FormProvider>
         </Modal>

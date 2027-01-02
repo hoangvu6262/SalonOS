@@ -1,5 +1,6 @@
+import { statusColor } from '@/features/appointments/utils/statusColor'
 import { Button, Chip, Paper, TablePagination, Typography } from '@mui/material'
-import type { AppointmentStatus, AppointmentSummary } from '@/api/appointments'
+import type { AppointmentSummary } from '@/api/appointments'
 import { AdminTable } from '@/components/AdminTable/AdminTable'
 import { useLanguage } from '@/hooks/useLanguage'
 import { appointmentMessages } from '@/locales/appointments'
@@ -13,19 +14,6 @@ type Props = {
     onPageChange: (page: number) => void
     onPageSizeChange: (pageSize: number) => void
     onOpenAppointment: (appointmentId: string) => void
-}
-
-function statusColor(status: AppointmentStatus): 'default' | 'warning' | 'info' | 'success' {
-    switch (status) {
-        case 'pending_assignment':
-            return 'warning'
-        case 'pending_confirmation':
-            return 'info'
-        case 'confirmed':
-            return 'success'
-        case 'cancelled':
-            return 'default'
-    }
 }
 
 export function AppointmentsList({
@@ -93,6 +81,7 @@ export function AppointmentsList({
         <div className="appointments-list">
             <AdminTable label={copy.table.label} columns={columns} rows={items} rowKey={row => row.id} />
             <TablePagination
+                className="appointments-list__pagination"
                 component="div"
                 count={totalCount}
                 page={Math.max(0, page - 1)}

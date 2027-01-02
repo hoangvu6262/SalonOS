@@ -1,4 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import HistoryRounded from '@mui/icons-material/HistoryRounded'
+import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined'
+import InfoOutlined from '@mui/icons-material/InfoOutlined'
+import { isTransientRequestError } from '@/api/client'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
@@ -7,10 +11,7 @@ import {
     Checkbox,
     Chip,
     CircularProgress,
-    Divider,
     FormControlLabel,
-    Radio,
-    RadioGroup,
     Stack,
     Tab,
     Tabs,
@@ -18,14 +19,8 @@ import {
     ToggleButtonGroup,
     Typography,
 } from '@mui/material'
-import type {
-    AppointmentsApi,
-    AppointmentStatus,
-    AppointmentView,
-    CheckAppointmentResult,
-    UnavailableReason,
-} from '@/api/appointments'
-import { customerApi, type Customer } from '@/api/customers'
+import type { AppointmentsApi, AppointmentView, CreateAppointmentRequest } from '@/api/appointments'
+import { customerApi } from '@/api/customers'
 import type { ServiceRow } from '@/api/services'
 import { DateField } from '@/components/DateField/DateField'
 import { InputField } from '@/components/InputField/InputField'
@@ -34,26 +29,29 @@ import { SelectField } from '@/components/SelectField/SelectField'
 import { TimeField } from '@/components/TimeField/TimeField'
 import { Toast } from '@/components/Toast/Toast'
 import {
-    assignAppointmentSchema,
     cancelAppointmentSchema,
-    createAppointmentSchema,
-    rescheduleAppointmentSchema,
-    type AssignAppointmentFormValues,
+    appointmentFormSchema,
     type CancelAppointmentFormValues,
-    type CreateAppointmentFormValues,
-    type RescheduleAppointmentFormValues,
+    type AppointmentFormValues,
 } from '@/features/appointments/schemas/appointment'
 import { appointmentErrorMessage, extractErrorCode, validationText } from '@/features/appointments/utils/errorMessage'
+import { statusColor } from '@/features/appointments/utils/statusColor'
+import { AppointmentReadStatus } from '@/features/appointments/components/AppointmentReadStatus/AppointmentReadStatus'
+import { useAppointmentAvailability } from '@/hooks/useAppointmentAvailability'
+import { useScopedRead } from '@/hooks/useScopedRead'
 import { useLanguage } from '@/hooks/useLanguage'
 import { appointmentMessages } from '@/locales/appointments'
-import { branchDate, formatBranchInstant, formatLocalRange, splitLocalDateTime } from '@/utils/branchDate'
+import { branchDate, formatLocalRange, splitLocalDateTime } from '@/utils/branchDate'
+import { EmployeeOptions } from './EmployeeOptions'
+import { AppointmentHistory } from './AppointmentHistory'
+import { AppointmentCancellation } from './AppointmentCancellation'
 import './AppointmentEditorModal.scss'
 
-export type EditorSection = 'details' | 'reschedule' | 'assign' | 'cancel' | 'history'
+type EditorSection = 'details' | 'cancel' | 'history'
 
 export type EditorTarget =
     | { mode: 'create'; initialDate?: string; initialStartTime?: string; initialEndTime?: string }
-    | { mode: 'view'; appointmentId: string; initialSection?: EditorSection }
+    | { mode: 'view'; appointmentId: string }
 
 type Capabilities = {
     canCreate: boolean
@@ -72,217 +70,66 @@ type Props = {
     branchId: string
     branchTimeZone: string
     api: AppointmentsApi
-    services: readonly ServiceRow[]
+    servicesRead: ReturnType<typeof useScopedRead<ServiceRow[]>>
     capabilities: Capabilities
     onClose: () => void
+    onReconciled: (appointmentId: string) => void
     onMutated: (feedbackMessage: string) => void
 }
 
-function statusChipColor(status: AppointmentStatus): 'default' | 'warning' | 'info' | 'success' | 'error' {
-    switch (status) {
-        case 'pending_assignment':
-            return 'warning'
-        case 'pending_confirmation':
-            return 'info'
-        case 'confirmed':
-            return 'success'
-        case 'cancelled':
-            return 'default'
+function appointmentValues(appointment: AppointmentView): AppointmentFormValues {
+    const start = splitLocalDateTime(appointment.localStart)
+    const end = splitLocalDateTime(appointment.localServiceEnd)
+    return {
+        customerMode: 'existing',
+        customerId: appointment.customerId,
+        customerFullName: '',
+        customerPhone: '',
+        customerEmail: '',
+        serviceIds: appointment.serviceIds,
+        date: start.date,
+        startTime: start.time,
+        endTime: start.date === end.date ? end.time : '',
+        employeeId: appointment.employeeId ?? '',
+        confirm: false,
+        notes: appointment.notes ?? '',
     }
 }
 
-function reasonLabel(reason: string, copy: (typeof appointmentMessages)['en']) {
-    if (Object.hasOwn(copy.reasons, reason)) {
-        return copy.reasons[reason as UnavailableReason]
-    }
-    return copy.reasons.fallback
-}
-
-function AvailabilityDiagnostics({
-    loading,
-    result,
-    error,
-    selectedEmployeeId,
-    onSelectEmployee,
-    allowUnassigned,
-    requireExplicitSingle,
-}: {
-    loading: boolean
-    result: CheckAppointmentResult | null
-    error: string | null
-    selectedEmployeeId: string
-    onSelectEmployee: (id: string) => void
-    allowUnassigned: boolean
-    requireExplicitSingle?: boolean
-}) {
-    const { language } = useLanguage()
-    const copy = appointmentMessages[language]
-
-    if (loading && !result) {
-        return (
-            <div className="appointment-editor__availability">
-                <Stack direction="row" spacing={1} alignItems="center" className="appointment-editor__check-status">
-                    <CircularProgress size={16} />
-                    <Typography variant="body2" color="text.secondary">
-                        {copy.editor.checkingAvailability}
-                    </Typography>
-                </Stack>
-            </div>
-        )
-    }
-
-    if (error && !result) {
-        return (
-            <Alert severity="warning" variant="outlined">
-                {error}
-            </Alert>
-        )
-    }
-
-    if (!result) return null
-
-    const durationMins = Math.round(
-        (Date.parse(result.window.serviceEndUtc) - Date.parse(result.window.startUtc)) / 60000
-    )
-    const cleanupMins = Math.round(
-        (Date.parse(result.window.cleanupEndUtc) - Date.parse(result.window.serviceEndUtc)) / 60000
-    )
-    const unavailable = result.unavailableEmployees ?? []
-
-    return (
-        <div
-            className={
-                loading
-                    ? 'appointment-editor__availability appointment-editor__availability--refreshing'
-                    : 'appointment-editor__availability'
-            }
-        >
-            <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
-                <Typography variant="caption" color="text.secondary" className="appointment-editor__duration">
-                    {copy.editor.durationSummary(durationMins, cleanupMins)}
-                </Typography>
-                {loading && <CircularProgress size={14} />}
-            </Stack>
-
-            {error && (
-                <Alert severity="warning" variant="outlined">
-                    {error}
-                </Alert>
-            )}
-
-            {requireExplicitSingle && result.eligibleEmployees.length === 1 && !selectedEmployeeId && (
-                <Alert severity="info" variant="outlined" className="appointment-editor__single-hint">
-                    {copy.editor.singleEligibleHint}
-                </Alert>
-            )}
-
-            <Typography variant="subtitle2" className="appointment-editor__group-title">
-                {copy.editor.eligibleHeading}
-            </Typography>
-
-            <RadioGroup value={selectedEmployeeId} onChange={event => onSelectEmployee(event.target.value)}>
-                {allowUnassigned && (
-                    <FormControlLabel
-                        value=""
-                        control={<Radio size="small" />}
-                        disabled={!result.hasUnassignedPlace}
-                        label={
-                            <span className="appointment-editor__option-label">
-                                {copy.editor.leaveUnassigned}
-                                {!result.hasUnassignedPlace && (
-                                    <Typography component="span" variant="caption" color="error">
-                                        {' '}
-                                        — {copy.editor.noUnassignedPlace}
-                                    </Typography>
-                                )}
-                            </span>
-                        }
-                    />
-                )}
-                {result.eligibleEmployees.length === 0 ? (
-                    <Typography variant="body2" color="text.secondary" className="appointment-editor__empty-note">
-                        {copy.editor.noEligibleEmployees}
-                    </Typography>
-                ) : (
-                    result.eligibleEmployees.map(emp => (
-                        <FormControlLabel
-                            key={emp.id}
-                            value={emp.id}
-                            control={<Radio size="small" />}
-                            label={`${emp.fullName} (${emp.code})`}
-                        />
-                    ))
-                )}
-            </RadioGroup>
-
-            {unavailable.length > 0 && (
-                <div className="appointment-editor__unavailable">
-                    <Typography variant="subtitle2" className="appointment-editor__group-title">
-                        {copy.editor.unavailableHeading}
-                    </Typography>
-                    <ul className="appointment-editor__unavailable-list">
-                        {unavailable.map(emp => (
-                            <li key={emp.id} className="appointment-editor__unavailable-item">
-                                <span className="appointment-editor__unavailable-name">
-                                    {emp.fullName} ({emp.code})
-                                </span>
-                                <Chip size="small" variant="outlined" label={reasonLabel(emp.reason, copy)} />
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            )}
-        </div>
-    )
-}
-
-function CreateAppointmentContent({
+function AppointmentForm({
+    target,
     organizationId,
     branchId,
     branchTimeZone,
     api,
-    services,
+    servicesRead,
     capabilities,
-    initialDate,
-    initialStartTime,
-    initialEndTime,
     onClose,
     onMutated,
-}: {
-    organizationId: string
-    branchId: string
-    branchTimeZone: string
-    api: AppointmentsApi
-    services: readonly ServiceRow[]
-    capabilities: Capabilities
-    initialDate?: string
-    initialStartTime?: string
-    initialEndTime?: string
-    onClose: () => void
-    onMutated: (message: string) => void
-}) {
+    onReconciled,
+}: Omit<Props, 'open' | 'target'> & { target: EditorTarget }) {
     const { language } = useLanguage()
     const copy = appointmentMessages[language]
-    const defaultDate = initialDate || branchDate(branchTimeZone)
-    const [requestId, setRequestId] = useState(() => crypto.randomUUID())
-
-    const [customers, setCustomers] = useState<Customer[]>([])
-    const [checkState, setCheckState] = useState<{
-        key: string
-        status: 'ready' | 'error'
-        result: CheckAppointmentResult | null
-        error: string | null
-    } | null>(null)
-    const [submitError, setSubmitError] = useState<unknown>(null)
+    const creating = target.mode === 'create'
+    const appointmentId = creating ? undefined : target.appointmentId
+    const [appointment, setAppointment] = useState<AppointmentView | null>(null)
+    const [section, setSection] = useState<EditorSection>('details')
+    const [loadError, setLoadError] = useState<unknown>(null)
+    const [reloadTick, setReloadTick] = useState(0)
+    const [actionError, setActionError] = useState<unknown>(null)
     const [busy, setBusy] = useState(false)
-
+    const [requestId, setRequestId] = useState(() => crypto.randomUUID())
+    const [uncertainBooking, setUncertainBooking] = useState<CreateAppointmentRequest>()
+    const services = servicesRead.state.status === 'ready' ? servicesRead.state.data : []
     const {
         control,
         handleSubmit,
         setValue,
-        formState: { errors },
-    } = useForm<CreateAppointmentFormValues>({
-        resolver: zodResolver(createAppointmentSchema),
+        reset,
+        formState: { errors, dirtyFields },
+    } = useForm<AppointmentFormValues>({
+        resolver: zodResolver(appointmentFormSchema),
+        mode: 'onTouched',
         defaultValues: {
             customerMode: capabilities.canViewCustomers ? 'existing' : 'new',
             customerId: '',
@@ -290,15 +137,41 @@ function CreateAppointmentContent({
             customerPhone: '',
             customerEmail: '',
             serviceIds: services.length === 1 ? [services[0].id] : [],
-            date: defaultDate,
-            startTime: initialStartTime || '10:00',
-            endTime: initialEndTime || '',
+            date: (creating && target.initialDate) || branchDate(branchTimeZone),
+            startTime: (creating && target.initialStartTime) || '10:00',
+            endTime: (creating && target.initialEndTime) || '',
             employeeId: '',
             confirm: false,
             notes: '',
         },
     })
+    const cancelForm = useForm<CancelAppointmentFormValues>({
+        resolver: zodResolver(cancelAppointmentSchema),
+        defaultValues: { reason: '' },
+    })
+    useEffect(() => {
+        if (!appointmentId) return
+        const controller = new AbortController()
+        void api
+            .get(appointmentId, controller.signal)
+            .then(data => {
+                if (controller.signal.aborted) return
+                reset(appointmentValues(data))
+                setAppointment(data)
+            })
+            .catch(error => {
+                if (!controller.signal.aborted) setLoadError(error)
+            })
+        return () => controller.abort()
+    }, [api, appointmentId, reloadTick, reset])
 
+    const active = !!appointment && appointment.status !== 'cancelled'
+    const canAssign = active && capabilities.canAssign
+    const canMove = active && capabilities.canEdit
+    const canCancel = active && capabilities.canCancel
+    const canConfirm = appointment?.status === 'pending_confirmation' && capabilities.canConfirm
+    const readOnly = !!appointment && !canMove && !canAssign && !canCancel && !canConfirm
+    const staleVersion = !creating && extractErrorCode(actionError) === 'appointments.stale_version'
     const customerMode = useWatch({ control, name: 'customerMode' })
     const watchedServices = useWatch({ control, name: 'serviceIds' })
     const watchedDate = useWatch({ control, name: 'date' })
@@ -306,84 +179,126 @@ function CreateAppointmentContent({
     const watchedEnd = useWatch({ control, name: 'endTime' })
     const watchedEmployee = useWatch({ control, name: 'employeeId' })
 
-    useEffect(() => {
-        if (!capabilities.canViewCustomers) return
-        const controller = new AbortController()
-        void customerApi(organizationId, branchId)
-            .list('', controller.signal)
-            .then(data => {
-                if (!controller.signal.aborted) setCustomers(data)
-            })
-            .catch(() => {})
-        return () => controller.abort()
-    }, [organizationId, branchId, capabilities.canViewCustomers])
+    const loadCustomers = useCallback(
+        (signal: AbortSignal) => customerApi(organizationId, branchId).list('', signal),
+        [organizationId, branchId]
+    )
+    const customers = useScopedRead(
+        JSON.stringify([organizationId, branchId, capabilities.canViewCustomers]),
+        creating && capabilities.canViewCustomers ? loadCustomers : null
+    )
 
-    const canRunCheck =
-        !!watchedDate &&
-        /^([01]\d|2[0-3]):[0-5]\d$/.test(watchedStart) &&
-        watchedServices.length > 0 &&
-        (!watchedEnd || (/^([01]\d|2[0-3]):[0-5]\d$/.test(watchedEnd) && watchedEnd > watchedStart))
-    const checkKey = canRunCheck
-        ? JSON.stringify([watchedDate, watchedStart, watchedEnd, watchedServices, language])
-        : ''
-
-    useEffect(() => {
-        if (!canRunCheck) return
-        const controller = new AbortController()
-        const timer = window.setTimeout(() => {
-            void api
-                .check(
-                    {
-                        localStart: `${watchedDate}T${watchedStart}:00`,
-                        localEnd: watchedEnd ? `${watchedDate}T${watchedEnd}:00` : null,
-                        serviceIds: watchedServices,
-                    },
-                    controller.signal
-                )
-                .then(res => {
-                    if (!controller.signal.aborted) {
-                        setCheckState({ key: checkKey, status: 'ready', result: res, error: null })
-                    }
-                })
-                .catch(err => {
-                    if (!controller.signal.aborted) {
-                        setCheckState({
-                            key: checkKey,
-                            status: 'error',
-                            result: null,
-                            error: appointmentErrorMessage(err, language),
-                        })
-                    }
-                })
-        }, 180)
-
-        return () => {
-            window.clearTimeout(timer)
-            controller.abort()
-        }
-    }, [api, canRunCheck, checkKey, watchedDate, watchedStart, watchedEnd, watchedServices, language])
-
-    const checkLoading = canRunCheck && checkState?.key !== checkKey
-    const checkResult = canRunCheck ? (checkState?.result ?? null) : null
-    const checkError = canRunCheck && checkState?.key === checkKey ? checkState.error : null
+    // Moving and assigning are separate, versioned operations. Only submit the change shown on the action button.
+    const scheduleChanged =
+        canMove && !!(dirtyFields.date || dirtyFields.startTime || dirtyFields.endTime || dirtyFields.serviceIds)
+    const employeeChanged = canAssign && watchedEmployee !== (appointment?.employeeId ?? '')
+    const editableSchedule = !busy && (creating || (canMove && !employeeChanged))
+    const choosingEmployee = creating || (canAssign && !scheduleChanged)
+    const showConfirmOption = capabilities.canConfirm && (creating || employeeChanged)
+    const originalEnd = appointment && !scheduleChanged ? splitLocalDateTime(appointment.localServiceEnd) : undefined
+    const localEnd = originalEnd
+        ? `${originalEnd.date}T${originalEnd.time}:00`
+        : watchedEnd
+          ? `${watchedDate}T${watchedEnd}:00`
+          : null
+    const { canRunCheck, checkLoading, checkResult, checkError, retryCheck } = useAppointmentAvailability({
+        api,
+        enabled: !uncertainBooking && (choosingEmployee || scheduleChanged),
+        appointmentId,
+        version: appointment?.version,
+        date: watchedDate,
+        startTime: watchedStart,
+        endTime: watchedEnd,
+        serviceIds: watchedServices,
+        localEnd,
+    })
 
     const customerOptions = useMemo(
-        () => customers.map(c => ({ id: c.id, name: `${c.fullName} (#${c.code})` })),
-        [customers]
+        () =>
+            customers.state.status === 'ready'
+                ? customers.state.data.map(c => ({ id: c.id, name: `${c.fullName} (#${c.code})` }))
+                : [],
+        [customers.state]
     )
 
     function toggleService(id: string) {
         const next = watchedServices.includes(id)
             ? watchedServices.filter(item => item !== id)
             : [...watchedServices, id]
-        setValue('serviceIds', next, { shouldValidate: true })
+        setValue('serviceIds', next, { shouldValidate: true, shouldDirty: true })
     }
 
-    const onSubmit = handleSubmit(async values => {
+    const eligible = !!checkResult?.eligibleEmployees.some(employee => employee.id === watchedEmployee)
+    const hasPlace = watchedEmployee ? eligible : !!checkResult?.hasUnassignedPlace
+    const canSave = creating
+        ? capabilities.canCreate &&
+          hasPlace &&
+          servicesRead.state.status === 'ready' &&
+          (customerMode === 'existing' ? customers.state.status === 'ready' : capabilities.canAddCustomer)
+        : scheduleChanged
+          ? hasPlace
+          : employeeChanged && eligible
+    const showSave = creating || scheduleChanged || employeeChanged || (!canConfirm && (canMove || canAssign))
+    const saveLabel = creating
+        ? copy.actions.create
+        : scheduleChanged
+          ? copy.actions.reschedule
+          : employeeChanged || !appointment?.employeeId
+            ? copy.actions.assign
+            : copy.actions.save
+    const serviceOptions = editableSchedule
+        ? [...services, ...(appointment?.services ?? []).filter(s => !services.some(option => option.id === s.id))]
+        : (appointment?.services ?? services.filter(s => watchedServices.includes(s.id)))
+
+    async function createBooking(body: CreateAppointmentRequest) {
+        if (busy || !capabilities.canCreate) return
         setBusy(true)
-        setSubmitError(null)
+        setActionError(null)
         try {
-            await api.create({
+            const saved = await api.create(body)
+            if (uncertainBooking) onReconciled(saved.id)
+            else onClose()
+            onMutated(uncertainBooking ? copy.feedback.reconciled : copy.feedback.created)
+        } catch (error) {
+            // A rejected retry cannot disprove an earlier commit. Keep the original request locked.
+            if (isTransientRequestError(error)) {
+                setUncertainBooking(body)
+            } else {
+                if (!uncertainBooking) setRequestId(crypto.randomUUID())
+                setActionError(error)
+            }
+        } finally {
+            setBusy(false)
+        }
+    }
+
+    async function mutate(request: () => Promise<AppointmentView>, feedback: string) {
+        if (busy || staleVersion) return
+        setBusy(true)
+        setActionError(null)
+        try {
+            const updated = await request()
+            reset(appointmentValues(updated))
+            setAppointment(updated)
+            cancelForm.reset()
+            setSection('details')
+            onMutated(feedback)
+        } catch (err) {
+            setActionError(err)
+        } finally {
+            setBusy(false)
+        }
+    }
+    const onSubmit = handleSubmit(async values => {
+        if (uncertainBooking || !canSave || section !== 'details') return
+        const schedule = {
+            localStart: `${values.date}T${values.startTime}:00`,
+            localEnd,
+            serviceIds: values.serviceIds,
+        }
+        if (creating) {
+            await createBooking({
+                ...schedule,
                 requestId,
                 customerId: values.customerMode === 'existing' ? values.customerId : null,
                 customer:
@@ -395,667 +310,352 @@ function CreateAppointmentContent({
                           }
                         : null,
                 employeeId: values.employeeId || null,
-                localStart: `${values.date}T${values.startTime}:00`,
-                localEnd: values.endTime ? `${values.date}T${values.endTime}:00` : null,
-                serviceIds: values.serviceIds,
                 confirm: !!values.employeeId && capabilities.canConfirm && values.confirm,
                 notes: values.notes.trim() || null,
             })
-            setRequestId(crypto.randomUUID())
-            onMutated(copy.feedback.created)
-            onClose()
-        } catch (err) {
-            setSubmitError(err)
-        } finally {
-            setBusy(false)
-        }
-    })
-
-    return (
-        <Modal
-            open
-            size="wide"
-            title={copy.editor.createTitle}
-            closeLabel={copy.actions.close}
-            onClose={onClose}
-            busy={busy}
-            actions={
-                <>
-                    <Button onClick={onClose} disabled={busy}>
-                        {copy.actions.close}
-                    </Button>
-                    <Button variant="contained" onClick={() => void onSubmit()} disabled={busy}>
-                        {copy.actions.create}
-                    </Button>
-                </>
-            }
-        >
-            <form
-                className="appointment-editor__form"
-                onSubmit={e => {
-                    e.preventDefault()
-                    void onSubmit()
-                }}
-                noValidate
-            >
-                {!!submitError && (
-                    <Toast keepMessage severity="error">
-                        {appointmentErrorMessage(submitError, language)}
-                    </Toast>
-                )}
-
-                {capabilities.canViewCustomers && capabilities.canAddCustomer && (
-                    <Controller
-                        control={control}
-                        name="customerMode"
-                        render={({ field }) => (
-                            <ToggleButtonGroup
-                                exclusive
-                                size="small"
-                                value={field.value}
-                                onChange={(_, value) => {
-                                    if (value) field.onChange(value)
-                                }}
-                            >
-                                <ToggleButton value="existing">{copy.editor.customerModeExisting}</ToggleButton>
-                                <ToggleButton value="new">{copy.editor.customerModeNew}</ToggleButton>
-                            </ToggleButtonGroup>
-                        )}
-                    />
-                )}
-
-                {customerMode === 'existing' ? (
-                    <Controller
-                        control={control}
-                        name="customerId"
-                        render={({ field }) => (
-                            <SelectField
-                                label={copy.editor.customer}
-                                options={customerOptions}
-                                value={field.value}
-                                onChange={field.onChange}
-                                onBlur={field.onBlur}
-                                inputRef={field.ref}
-                                name={field.name}
-                                error={!!errors.customerId}
-                                helperText={validationText(errors.customerId?.message, language)}
-                            />
-                        )}
-                    />
-                ) : (
-                    <div className="appointment-editor__grid">
-                        <Controller
-                            control={control}
-                            name="customerFullName"
-                            render={({ field }) => (
-                                <InputField
-                                    {...field}
-                                    label={copy.editor.customerFullName}
-                                    error={!!errors.customerFullName}
-                                    helperText={validationText(errors.customerFullName?.message, language)}
-                                    required
-                                />
-                            )}
-                        />
-                        <Controller
-                            control={control}
-                            name="customerPhone"
-                            render={({ field }) => (
-                                <InputField
-                                    {...field}
-                                    label={copy.editor.customerPhone}
-                                    error={!!errors.customerPhone}
-                                    helperText={validationText(errors.customerPhone?.message, language)}
-                                />
-                            )}
-                        />
-                        <Controller
-                            control={control}
-                            name="customerEmail"
-                            render={({ field }) => (
-                                <InputField {...field} label={copy.editor.customerEmail} type="email" />
-                            )}
-                        />
-                    </div>
-                )}
-
-                <div className="appointment-editor__services">
-                    <Typography variant="subtitle2">{copy.editor.services}</Typography>
-                    <div className="appointment-editor__service-chips">
-                        {services.map(svc => {
-                            const selected = watchedServices.includes(svc.id)
-                            return (
-                                <Chip
-                                    key={svc.id}
-                                    label={svc.name}
-                                    color={selected ? 'primary' : 'default'}
-                                    variant={selected ? 'filled' : 'outlined'}
-                                    onClick={() => toggleService(svc.id)}
-                                />
-                            )
-                        })}
-                    </div>
-                    {errors.serviceIds && (
-                        <Typography variant="caption" color="error">
-                            {validationText(errors.serviceIds.message, language)}
-                        </Typography>
-                    )}
-                </div>
-
-                <div className="appointment-editor__grid">
-                    <Controller
-                        control={control}
-                        name="date"
-                        render={({ field }) => (
-                            <DateField
-                                label={copy.editor.date}
-                                value={field.value}
-                                onChange={field.onChange}
-                                onBlur={field.onBlur}
-                                inputRef={field.ref}
-                                name={field.name}
-                                error={!!errors.date}
-                                helperText={validationText(errors.date?.message, language)}
-                                required
-                            />
-                        )}
-                    />
-                    <Controller
-                        control={control}
-                        name="startTime"
-                        render={({ field }) => (
-                            <TimeField
-                                label={copy.editor.startTime}
-                                value={field.value}
-                                onChange={field.onChange}
-                                onBlur={field.onBlur}
-                                inputRef={field.ref}
-                                name={field.name}
-                                error={!!errors.startTime}
-                                helperText={validationText(errors.startTime?.message, language)}
-                                required
-                            />
-                        )}
-                    />
-                    <Controller
-                        control={control}
-                        name="endTime"
-                        render={({ field }) => (
-                            <TimeField
-                                label={copy.editor.endTime}
-                                value={field.value}
-                                onChange={field.onChange}
-                                onBlur={field.onBlur}
-                                inputRef={field.ref}
-                                name={field.name}
-                                clearable
-                                error={!!errors.endTime}
-                                helperText={
-                                    validationText(errors.endTime?.message, language) ?? copy.editor.endTimeHint
-                                }
-                            />
-                        )}
-                    />
-                </div>
-
-                <AvailabilityDiagnostics
-                    loading={checkLoading}
-                    result={checkResult}
-                    error={checkError}
-                    selectedEmployeeId={watchedEmployee}
-                    onSelectEmployee={id => setValue('employeeId', id, { shouldValidate: true })}
-                    allowUnassigned
-                />
-
-                {capabilities.canConfirm && watchedEmployee && (
-                    <Controller
-                        control={control}
-                        name="confirm"
-                        render={({ field }) => (
-                            <FormControlLabel
-                                control={<Checkbox checked={field.value} onChange={(_, v) => field.onChange(v)} />}
-                                label={copy.editor.confirmNow}
-                            />
-                        )}
-                    />
-                )}
-
-                <Controller
-                    control={control}
-                    name="notes"
-                    render={({ field }) => (
-                        <InputField
-                            {...field}
-                            label={copy.editor.notes}
-                            multiline
-                            minRows={2}
-                            error={!!errors.notes}
-                            helperText={validationText(errors.notes?.message, language)}
-                        />
-                    )}
-                />
-            </form>
-        </Modal>
-    )
-}
-
-function ViewAppointmentContent({
-    appointmentId,
-    initialSection,
-    branchTimeZone,
-    api,
-    services,
-    capabilities,
-    onClose,
-    onMutated,
-}: {
-    appointmentId: string
-    initialSection?: EditorSection
-    branchTimeZone: string
-    api: AppointmentsApi
-    services: readonly ServiceRow[]
-    capabilities: Capabilities
-    onClose: () => void
-    onMutated: (message: string) => void
-}) {
-    const { language } = useLanguage()
-    const copy = appointmentMessages[language]
-    const [loadState, setLoadState] = useState<{
-        key: string
-        appointment: AppointmentView | null
-        error: unknown
-    } | null>(null)
-    const [reloadTick, setReloadTick] = useState(0)
-    const [section, setSection] = useState<EditorSection>(initialSection ?? 'details')
-    const [actionError, setActionError] = useState<unknown>(null)
-    const [busy, setBusy] = useState(false)
-
-    const [assignCheckState, setAssignCheckState] = useState<{
-        key: string
-        result: CheckAppointmentResult | null
-        error: string | null
-    } | null>(null)
-
-    const rescheduleForm = useForm<RescheduleAppointmentFormValues>({
-        resolver: zodResolver(rescheduleAppointmentSchema),
-        defaultValues: { date: '', startTime: '', endTime: '', serviceIds: [] },
-    })
-    const resetReschedule = rescheduleForm.reset
-
-    const assignForm = useForm<AssignAppointmentFormValues>({
-        resolver: zodResolver(assignAppointmentSchema),
-        defaultValues: { employeeId: '', confirm: false },
-    })
-    const resetAssign = assignForm.reset
-
-    const cancelForm = useForm<CancelAppointmentFormValues>({
-        resolver: zodResolver(cancelAppointmentSchema),
-        defaultValues: { reason: '' },
-    })
-    const resetCancel = cancelForm.reset
-
-    const loadKey = `${appointmentId}|${reloadTick}`
-
-    useEffect(() => {
-        const controller = new AbortController()
-        void api
-            .get(appointmentId, controller.signal)
-            .then(data => {
-                if (controller.signal.aborted) return
-                setLoadState({ key: loadKey, appointment: data, error: null })
-                const start = splitLocalDateTime(data.localStart)
-                const end = splitLocalDateTime(data.localServiceEnd)
-                resetReschedule({
-                    date: start.date,
-                    startTime: start.time,
-                    endTime: start.date === end.date ? end.time : '',
-                    serviceIds: data.serviceIds,
-                })
-                // Never auto-select silently when pending_assignment so manager must choose explicitly.
-                resetAssign({ employeeId: data.employeeId ?? '', confirm: false })
-                resetCancel({ reason: '' })
-            })
-            .catch(err => {
-                if (controller.signal.aborted) return
-                setLoadState({ key: loadKey, appointment: null, error: err })
-            })
-        return () => controller.abort()
-    }, [api, appointmentId, loadKey, resetReschedule, resetAssign, resetCancel])
-
-    const loading = loadState?.key !== loadKey
-    const appointment = loadState?.key === loadKey ? loadState.appointment : null
-    const loadError = loadState?.key === loadKey ? loadState.error : null
-
-    const shouldRunAssignCheck =
-        section === 'assign' && !!appointment && appointment.status !== 'cancelled' && capabilities.canAssign
-    const assignCheckKey = shouldRunAssignCheck ? `${appointment.id}|${appointment.version}|${language}` : ''
-
-    useEffect(() => {
-        if (!shouldRunAssignCheck || !appointment) return
-        const controller = new AbortController()
-        void api
-            .check(
-                {
-                    localStart: `${appointment.localStart}:00`,
-                    localEnd: `${appointment.localServiceEnd}:00`,
-                    serviceIds: appointment.serviceIds,
-                    excludeAppointmentId: appointment.id,
-                },
-                controller.signal
+        } else if (appointment && scheduleChanged) {
+            await mutate(
+                () => api.move(appointment.id, { expectedVersion: appointment.version, ...schedule }),
+                copy.feedback.moved
             )
-            .then(res => {
-                if (!controller.signal.aborted) {
-                    setAssignCheckState({ key: assignCheckKey, result: res, error: null })
-                }
-            })
-            .catch(err => {
-                if (!controller.signal.aborted) {
-                    setAssignCheckState({
-                        key: assignCheckKey,
-                        result: null,
-                        error: appointmentErrorMessage(err, language),
-                    })
-                }
-            })
-        return () => controller.abort()
-    }, [shouldRunAssignCheck, assignCheckKey, appointment, api, language])
-
-    const assignCheckLoading = shouldRunAssignCheck && assignCheckState?.key !== assignCheckKey
-    const assignCheck = shouldRunAssignCheck ? (assignCheckState?.result ?? null) : null
-    const assignCheckError =
-        shouldRunAssignCheck && assignCheckState?.key === assignCheckKey ? assignCheckState.error : null
-
-    function setAppointment(updated: AppointmentView) {
-        setLoadState({ key: loadKey, appointment: updated, error: null })
-    }
-
-    const isActive = !!appointment && appointment.status !== 'cancelled'
-    const isReadOnly =
-        !capabilities.canEdit && !capabilities.canAssign && !capabilities.canConfirm && !capabilities.canCancel
-    const staleVersion = extractErrorCode(actionError) === 'appointments.stale_version'
-
-    const watchedRescheduleServices = useWatch({ control: rescheduleForm.control, name: 'serviceIds' })
-    const watchedAssignEmployee = useWatch({ control: assignForm.control, name: 'employeeId' })
-
-    async function handleConfirmNow() {
-        if (!appointment) return
-        setBusy(true)
-        setActionError(null)
-        try {
-            const updated = await api.confirm(appointment.id, appointment.version)
-            setAppointment(updated)
-            onMutated(copy.feedback.confirmed)
-        } catch (err) {
-            setActionError(err)
-        } finally {
-            setBusy(false)
-        }
-    }
-
-    const handleReschedule = rescheduleForm.handleSubmit(async values => {
-        if (!appointment) return
-        setBusy(true)
-        setActionError(null)
-        try {
-            const updated = await api.move(appointment.id, {
-                expectedVersion: appointment.version,
-                localStart: `${values.date}T${values.startTime}:00`,
-                localEnd: values.endTime ? `${values.date}T${values.endTime}:00` : null,
-                serviceIds: values.serviceIds,
-            })
-            setAppointment(updated)
-            onMutated(copy.feedback.moved)
-            setSection('details')
-        } catch (err) {
-            setActionError(err)
-        } finally {
-            setBusy(false)
+        } else if (appointment && employeeChanged && eligible) {
+            await mutate(
+                () =>
+                    api.assign(appointment.id, {
+                        expectedVersion: appointment.version,
+                        employeeId: values.employeeId,
+                        confirm: capabilities.canConfirm && values.confirm,
+                    }),
+                copy.feedback.assigned
+            )
         }
     })
-
-    const handleAssign = assignForm.handleSubmit(async values => {
-        if (!appointment) return
-        setBusy(true)
-        setActionError(null)
-        try {
-            const updated = await api.assign(appointment.id, {
-                expectedVersion: appointment.version,
-                employeeId: values.employeeId,
-                confirm: capabilities.canConfirm && values.confirm,
-            })
-            setAppointment(updated)
-            onMutated(copy.feedback.assigned)
-            setSection('details')
-        } catch (err) {
-            setActionError(err)
-        } finally {
-            setBusy(false)
-        }
-    })
-
     const handleCancel = cancelForm.handleSubmit(async values => {
-        if (!appointment) return
-        setBusy(true)
-        setActionError(null)
-        try {
-            const updated = await api.cancel(appointment.id, appointment.version, values.reason.trim() || null)
-            setAppointment(updated)
-            onMutated(copy.feedback.cancelled)
-            setSection('details')
-        } catch (err) {
-            setActionError(err)
-        } finally {
-            setBusy(false)
-        }
+        if (appointment && canCancel)
+            await mutate(
+                () => api.cancel(appointment.id, appointment.version, values.reason.trim() || null),
+                copy.feedback.cancelled
+            )
     })
 
-    const tz = appointment?.branchTimeZone || branchTimeZone
-
+    const originalStart = uncertainBooking && splitLocalDateTime(uncertainBooking.localStart)
     return (
         <Modal
             open
             size="wide"
-            title={copy.editor.editTitle}
+            title={creating ? copy.editor.createTitle : copy.editor.editTitle}
+            headerActions={
+                appointment && (
+                    <Chip
+                        size="small"
+                        color={statusColor(appointment.status)}
+                        label={copy.statuses[appointment.status]}
+                    />
+                )
+            }
             closeLabel={copy.actions.close}
             onClose={onClose}
             busy={busy}
             actions={
                 <>
-                    {staleVersion && (
+                    {(staleVersion || !!loadError) && (
                         <Button
                             variant="outlined"
                             onClick={() => {
                                 setActionError(null)
+                                setLoadError(null)
+                                setAppointment(null)
+                                cancelForm.reset()
+                                setSection('details')
                                 setReloadTick(t => t + 1)
                             }}
-                            disabled={busy}
                         >
                             {copy.actions.reloadLatest}
+                        </Button>
+                    )}
+                    {section === 'details' && appointment && (scheduleChanged || employeeChanged) && (
+                        <Button
+                            disabled={busy}
+                            onClick={() => {
+                                reset(appointmentValues(appointment))
+                                if (!staleVersion) setActionError(null)
+                            }}
+                        >
+                            {copy.editor.discardChanges}
                         </Button>
                     )}
                     <Button onClick={onClose} disabled={busy}>
                         {copy.actions.close}
                     </Button>
+                    {uncertainBooking && (
+                        <Button
+                            variant="contained"
+                            disabled={busy || !capabilities.canCreate}
+                            onClick={() => void createBooking(uncertainBooking)}
+                        >
+                            {copy.actions.retryBooking}
+                        </Button>
+                    )}
+                    {!uncertainBooking && section === 'details' && showSave && (
+                        <Button
+                            variant="contained"
+                            disabled={busy || !canSave || staleVersion}
+                            onClick={() => void onSubmit()}
+                        >
+                            {saveLabel}
+                        </Button>
+                    )}
+                    {section === 'details' && appointment && canConfirm && !showSave && (
+                        <Button
+                            variant="contained"
+                            disabled={busy || staleVersion}
+                            onClick={() =>
+                                void mutate(
+                                    () => api.confirm(appointment.id, appointment.version),
+                                    copy.feedback.confirmed
+                                )
+                            }
+                        >
+                            {copy.actions.confirm}
+                        </Button>
+                    )}
+                    {section === 'cancel' && canCancel && (
+                        <Button
+                            color="error"
+                            variant="contained"
+                            disabled={busy || staleVersion}
+                            onClick={() => void handleCancel()}
+                        >
+                            {copy.actions.cancelAppointment}
+                        </Button>
+                    )}
                 </>
             }
         >
-            {loading ? (
+            {originalStart ? (
+                <Alert severity="warning">
+                    {copy.editor.uncertainBooking(originalStart.date + ' · ' + originalStart.time)}
+                    {!!actionError && <Typography>{appointmentErrorMessage(actionError, language)}</Typography>}
+                </Alert>
+            ) : loadError ? (
+                <Alert severity="error">{appointmentErrorMessage(loadError, language)}</Alert>
+            ) : !creating && !appointment ? (
                 <Stack alignItems="center" py={4}>
                     <CircularProgress size={28} />
                 </Stack>
-            ) : loadError || !appointment ? (
-                <Toast keepMessage severity="error">
-                    {appointmentErrorMessage(loadError, language)}
-                </Toast>
             ) : (
                 <div className="appointment-editor__view">
-                    {isReadOnly && (
-                        <Alert severity="info" variant="outlined">
-                            {copy.editor.readOnlyNotice}
-                        </Alert>
+                    {appointment && (
+                        <Tabs
+                            value={section}
+                            aria-label={copy.editor.editTitle}
+                            onChange={(_, value: EditorSection) => {
+                                if (!busy) setSection(value)
+                            }}
+                        >
+                            <Tab value="details" icon={<InfoOutlined />} label={copy.editor.sections.details} />
+                            {canCancel && (
+                                <Tab value="cancel" icon={<EventBusyOutlined />} label={copy.editor.sections.cancel} />
+                            )}
+                            <Tab value="history" icon={<HistoryRounded />} label={copy.editor.sections.history} />
+                        </Tabs>
                     )}
-
                     {!!actionError && (
                         <Toast keepMessage severity="error">
                             {appointmentErrorMessage(actionError, language)}
                         </Toast>
                     )}
-
-                    <div className="appointment-editor__header-summary">
-                        <div>
-                            <Typography variant="h6">
-                                {appointment.customerName} (#{appointment.customerCode})
-                            </Typography>
-                            <Typography variant="body2" color="text.secondary">
-                                {formatLocalRange(appointment.localStart, appointment.localServiceEnd, language)} ·{' '}
-                                {copy.editor.durationSummary(appointment.durationMinutes, appointment.cleanupMinutes)}
-                            </Typography>
-                        </div>
-                        <Stack direction="row" spacing={1} alignItems="center">
-                            <Chip
-                                size="small"
-                                color={statusChipColor(appointment.status)}
-                                label={copy.statuses[appointment.status]}
-                            />
-                            {appointment.status === 'pending_confirmation' && capabilities.canConfirm && (
-                                <Button
-                                    size="small"
-                                    variant="contained"
-                                    onClick={() => void handleConfirmNow()}
-                                    disabled={busy}
-                                >
-                                    {copy.actions.confirm}
-                                </Button>
-                            )}
-                        </Stack>
-                    </div>
-
-                    <Tabs
-                        value={section}
-                        onChange={(_, value: EditorSection) => {
-                            setActionError(null)
-                            setSection(value)
-                        }}
-                        variant="scrollable"
-                        scrollButtons="auto"
-                    >
-                        <Tab value="details" label={copy.editor.sections.details} />
-                        {isActive && capabilities.canEdit && (
-                            <Tab value="reschedule" label={copy.editor.sections.reschedule} />
-                        )}
-                        {isActive && capabilities.canAssign && (
-                            <Tab value="assign" label={copy.editor.sections.assign} />
-                        )}
-                        {isActive && capabilities.canCancel && (
-                            <Tab value="cancel" label={copy.editor.sections.cancel} />
-                        )}
-                        <Tab value="history" label={copy.editor.sections.history} />
-                    </Tabs>
-
-                    <Divider />
-
                     {section === 'details' && (
-                        <Stack spacing={1.5} className="appointment-editor__section">
-                            <Typography variant="body2">
-                                <strong>{copy.table.employee}:</strong>{' '}
-                                {appointment.employeeName
-                                    ? `${appointment.employeeName} (${appointment.employeeCode})`
-                                    : copy.table.unassigned}
-                            </Typography>
-                            <Typography variant="body2">
-                                <strong>{copy.table.services}:</strong>{' '}
-                                {(appointment.services ?? []).map(s => s.name).join(', ')}
-                            </Typography>
-                            {appointment.notes && (
-                                <Typography variant="body2">
-                                    <strong>{copy.editor.notes}:</strong> {appointment.notes}
-                                </Typography>
+                        <form className="appointment-editor__form" onSubmit={onSubmit} noValidate>
+                            {readOnly && (
+                                <Alert severity="info" variant="outlined">
+                                    {copy.editor.readOnlyNotice}
+                                </Alert>
                             )}
-                            <Typography variant="caption" color="text.secondary">
-                                {copy.editor.customerLockedNotice}
-                            </Typography>
-                        </Stack>
-                    )}
+                            {appointment ? (
+                                <InputField
+                                    label={copy.editor.customer}
+                                    value={`${appointment.customerName} (#${appointment.customerCode})`}
+                                    slotProps={{ input: { readOnly: true } }}
+                                />
+                            ) : (
+                                <>
+                                    {capabilities.canViewCustomers && capabilities.canAddCustomer && (
+                                        <Controller
+                                            control={control}
+                                            name="customerMode"
+                                            render={({ field }) => (
+                                                <ToggleButtonGroup
+                                                    exclusive
+                                                    size="small"
+                                                    value={field.value}
+                                                    onChange={(_, value) => {
+                                                        if (value) field.onChange(value)
+                                                    }}
+                                                >
+                                                    <ToggleButton value="existing">
+                                                        {copy.editor.customerModeExisting}
+                                                    </ToggleButton>
+                                                    <ToggleButton value="new">
+                                                        {copy.editor.customerModeNew}
+                                                    </ToggleButton>
+                                                </ToggleButtonGroup>
+                                            )}
+                                        />
+                                    )}
 
-                    {section === 'reschedule' && isActive && capabilities.canEdit && (
-                        <form
-                            className="appointment-editor__section"
-                            onSubmit={e => {
-                                e.preventDefault()
-                                void handleReschedule()
-                            }}
-                            noValidate
-                        >
+                                    {customerMode === 'existing' ? (
+                                        <>
+                                            <AppointmentReadStatus
+                                                read={customers}
+                                                label={copy.editor.customer}
+                                                failure={copy.reads.customersFailed}
+                                                empty={copy.reads.noCustomers}
+                                            />
+                                            <Controller
+                                                control={control}
+                                                name="customerId"
+                                                render={({ field }) => (
+                                                    <SelectField
+                                                        label={copy.editor.customer}
+                                                        disabled={!customerOptions.length}
+                                                        options={customerOptions}
+                                                        value={field.value}
+                                                        onChange={field.onChange}
+                                                        onBlur={field.onBlur}
+                                                        inputRef={field.ref}
+                                                        name={field.name}
+                                                        error={!!errors.customerId}
+                                                        helperText={validationText(
+                                                            errors.customerId?.message,
+                                                            language
+                                                        )}
+                                                    />
+                                                )}
+                                            />
+                                        </>
+                                    ) : (
+                                        <div className="appointment-editor__grid">
+                                            <Controller
+                                                control={control}
+                                                name="customerFullName"
+                                                render={({ field }) => (
+                                                    <InputField
+                                                        {...field}
+                                                        label={copy.editor.customerFullName}
+                                                        error={!!errors.customerFullName}
+                                                        helperText={validationText(
+                                                            errors.customerFullName?.message,
+                                                            language
+                                                        )}
+                                                        required
+                                                    />
+                                                )}
+                                            />
+                                            <Controller
+                                                control={control}
+                                                name="customerPhone"
+                                                render={({ field }) => (
+                                                    <InputField
+                                                        {...field}
+                                                        label={copy.editor.customerPhone}
+                                                        error={!!errors.customerPhone}
+                                                        helperText={validationText(
+                                                            errors.customerPhone?.message,
+                                                            language
+                                                        )}
+                                                    />
+                                                )}
+                                            />
+                                            <Controller
+                                                control={control}
+                                                name="customerEmail"
+                                                render={({ field }) => (
+                                                    <InputField
+                                                        {...field}
+                                                        label={copy.editor.customerEmail}
+                                                        type="email"
+                                                    />
+                                                )}
+                                            />
+                                        </div>
+                                    )}
+                                </>
+                            )}
                             <div className="appointment-editor__services">
                                 <Typography variant="subtitle2">{copy.editor.services}</Typography>
+                                {editableSchedule && (
+                                    <AppointmentReadStatus
+                                        read={servicesRead}
+                                        label={copy.editor.services}
+                                        failure={copy.reads.servicesFailed}
+                                        empty={creating ? copy.reads.noServices : undefined}
+                                    />
+                                )}
                                 <div className="appointment-editor__service-chips">
-                                    {services.map(svc => {
-                                        const selected = watchedRescheduleServices.includes(svc.id)
+                                    {serviceOptions.map(svc => {
+                                        const selected = watchedServices.includes(svc.id)
                                         return (
                                             <Chip
                                                 key={svc.id}
                                                 label={svc.name}
                                                 color={selected ? 'primary' : 'default'}
                                                 variant={selected ? 'filled' : 'outlined'}
-                                                onClick={() => {
-                                                    const next = selected
-                                                        ? watchedRescheduleServices.filter(i => i !== svc.id)
-                                                        : [...watchedRescheduleServices, svc.id]
-                                                    rescheduleForm.setValue('serviceIds', next, {
-                                                        shouldValidate: true,
-                                                    })
-                                                }}
+                                                onClick={editableSchedule ? () => toggleService(svc.id) : undefined}
                                             />
                                         )
                                     })}
                                 </div>
+                                {errors.serviceIds && (
+                                    <Typography variant="caption" color="error">
+                                        {validationText(errors.serviceIds.message, language)}
+                                    </Typography>
+                                )}
                             </div>
+
                             <div className="appointment-editor__grid">
                                 <Controller
-                                    control={rescheduleForm.control}
+                                    control={control}
                                     name="date"
                                     render={({ field }) => (
                                         <DateField
+                                            disabled={!editableSchedule}
                                             label={copy.editor.date}
                                             value={field.value}
                                             onChange={field.onChange}
                                             onBlur={field.onBlur}
                                             inputRef={field.ref}
                                             name={field.name}
-                                            error={!!rescheduleForm.formState.errors.date}
-                                            helperText={validationText(
-                                                rescheduleForm.formState.errors.date?.message,
-                                                language
-                                            )}
+                                            error={!!errors.date}
+                                            helperText={validationText(errors.date?.message, language)}
                                             required
                                         />
                                     )}
                                 />
                                 <Controller
-                                    control={rescheduleForm.control}
+                                    control={control}
                                     name="startTime"
                                     render={({ field }) => (
                                         <TimeField
+                                            disabled={!editableSchedule}
                                             label={copy.editor.startTime}
                                             value={field.value}
                                             onChange={field.onChange}
                                             onBlur={field.onBlur}
                                             inputRef={field.ref}
                                             name={field.name}
-                                            error={!!rescheduleForm.formState.errors.startTime}
-                                            helperText={validationText(
-                                                rescheduleForm.formState.errors.startTime?.message,
-                                                language
-                                            )}
+                                            error={!!errors.startTime}
+                                            helperText={validationText(errors.startTime?.message, language)}
                                             required
                                         />
                                     )}
                                 />
                                 <Controller
-                                    control={rescheduleForm.control}
+                                    control={control}
                                     name="endTime"
                                     render={({ field }) => (
                                         <TimeField
+                                            disabled={!editableSchedule}
                                             label={copy.editor.endTime}
                                             value={field.value}
                                             onChange={field.onChange}
@@ -1063,51 +663,91 @@ function ViewAppointmentContent({
                                             inputRef={field.ref}
                                             name={field.name}
                                             clearable
-                                            error={!!rescheduleForm.formState.errors.endTime}
+                                            error={!!errors.endTime}
                                             helperText={
-                                                validationText(
-                                                    rescheduleForm.formState.errors.endTime?.message,
-                                                    language
-                                                ) ?? copy.editor.endTimeHint
+                                                validationText(errors.endTime?.message, language) ??
+                                                (editableSchedule ? copy.editor.endTimeHint : undefined)
                                             }
                                         />
                                     )}
                                 />
                             </div>
-                            <Stack direction="row" justifyContent="flex-end">
-                                <Button type="submit" variant="contained" disabled={busy}>
-                                    {copy.actions.reschedule}
-                                </Button>
-                            </Stack>
-                        </form>
-                    )}
 
-                    {section === 'assign' && isActive && capabilities.canAssign && (
-                        <form
-                            className="appointment-editor__section"
-                            onSubmit={e => {
-                                e.preventDefault()
-                                void handleAssign()
-                            }}
-                            noValidate
-                        >
-                            <AvailabilityDiagnostics
-                                loading={assignCheckLoading}
-                                result={assignCheck}
-                                error={assignCheckError}
-                                selectedEmployeeId={watchedAssignEmployee}
-                                onSelectEmployee={id => assignForm.setValue('employeeId', id, { shouldValidate: true })}
-                                allowUnassigned={false}
-                                requireExplicitSingle
-                            />
-                            {assignForm.formState.errors.employeeId && (
-                                <Typography variant="caption" color="error">
-                                    {validationText(assignForm.formState.errors.employeeId.message, language)}
+                            {appointment && originalEnd && originalEnd.date !== watchedDate && (
+                                <Typography variant="body2">
+                                    {formatLocalRange(appointment.localStart, appointment.localServiceEnd, language)}
                                 </Typography>
                             )}
-                            {capabilities.canConfirm && (
+                            {choosingEmployee ? (
+                                <>
+                                    <EmployeeOptions
+                                        loading={checkLoading}
+                                        result={checkResult}
+                                        error={checkError}
+                                        selectedEmployeeId={watchedEmployee}
+                                        onSelectEmployee={id => {
+                                            setValue('employeeId', id)
+                                            setValue('confirm', false)
+                                        }}
+                                        allowUnassigned={creating}
+                                        retry={retryCheck}
+                                        busy={busy}
+                                    />
+                                    {!!checkResult?.eligibleEmployees.length && watchedEmployee && !eligible && (
+                                        <Alert severity="warning">{copy.editor.chooseEmployee}</Alert>
+                                    )}
+                                </>
+                            ) : scheduleChanged ? (
+                                canRunCheck && (
+                                    <div className="appointment-editor__availability">
+                                        {checkLoading && (
+                                            <Typography role="status">{copy.editor.checkingAvailability}</Typography>
+                                        )}
+                                        {checkError && (
+                                            <Alert
+                                                severity="warning"
+                                                action={<Button onClick={retryCheck}>{copy.actions.refresh}</Button>}
+                                            >
+                                                {checkError}
+                                            </Alert>
+                                        )}
+                                        {checkResult &&
+                                            (!hasPlace ? (
+                                                <Alert severity="warning">
+                                                    {appointment?.employeeId
+                                                        ? copy.editor.assignedUnavailable
+                                                        : copy.editor.noUnassignedPlace}
+                                                </Alert>
+                                            ) : (
+                                                <>
+                                                    <Typography variant="body2">
+                                                        {appointment?.employeeName ?? copy.table.unassigned}
+                                                    </Typography>
+                                                    {canAssign && (
+                                                        <Typography variant="caption" color="text.secondary">
+                                                            {copy.editor.saveScheduleFirst}
+                                                        </Typography>
+                                                    )}
+                                                </>
+                                            ))}
+                                    </div>
+                                )
+                            ) : (
+                                appointment && (
+                                    <InputField
+                                        label={copy.editor.employee}
+                                        value={
+                                            appointment.employeeName
+                                                ? `${appointment.employeeName} (${appointment.employeeCode})`
+                                                : copy.table.unassigned
+                                        }
+                                        slotProps={{ input: { readOnly: true } }}
+                                    />
+                                )
+                            )}
+                            {showConfirmOption && eligible && (
                                 <Controller
-                                    control={assignForm.control}
+                                    control={control}
                                     name="confirm"
                                     render={({ field }) => (
                                         <FormControlLabel
@@ -1122,87 +762,42 @@ function ViewAppointmentContent({
                                     )}
                                 />
                             )}
-                            <Stack direction="row" justifyContent="flex-end">
-                                <Button type="submit" variant="contained" disabled={busy || !watchedAssignEmployee}>
-                                    {copy.actions.assign}
-                                </Button>
-                            </Stack>
-                        </form>
-                    )}
 
-                    {section === 'cancel' && isActive && capabilities.canCancel && (
-                        <form
-                            className="appointment-editor__section"
-                            onSubmit={e => {
-                                e.preventDefault()
-                                void handleCancel()
-                            }}
-                            noValidate
-                        >
-                            <Typography variant="body2" color="text.secondary">
-                                {copy.editor.cancelHint}
-                            </Typography>
                             <Controller
-                                control={cancelForm.control}
-                                name="reason"
+                                control={control}
+                                name="notes"
                                 render={({ field }) => (
                                     <InputField
                                         {...field}
-                                        label={copy.editor.cancelReason}
+                                        label={copy.editor.notes}
+                                        slotProps={{ input: { readOnly: !creating } }}
                                         multiline
                                         minRows={2}
-                                        error={!!cancelForm.formState.errors.reason}
-                                        helperText={validationText(
-                                            cancelForm.formState.errors.reason?.message,
-                                            language
-                                        )}
+                                        error={!!errors.notes}
+                                        helperText={validationText(errors.notes?.message, language)}
                                     />
                                 )}
                             />
-                            <Stack direction="row" justifyContent="flex-end">
-                                <Button type="submit" color="error" variant="contained" disabled={busy}>
-                                    {copy.actions.cancelAppointment}
-                                </Button>
-                            </Stack>
                         </form>
                     )}
-
-                    {section === 'history' && (
-                        <div className="appointment-editor__section">
-                            {appointment.history.length === 0 ? (
-                                <Typography variant="body2" color="text.secondary">
-                                    {copy.editor.noHistory}
-                                </Typography>
-                            ) : (
-                                <ul className="appointment-editor__history">
-                                    {appointment.history.map(entry => (
-                                        <li key={entry.id} className="appointment-editor__history-item">
-                                            <div className="appointment-editor__history-head">
-                                                <strong>
-                                                    {copy.historyEvents[entry.eventType] ?? entry.eventType}
-                                                </strong>
-                                                <Typography variant="caption" color="text.secondary">
-                                                    {formatBranchInstant(entry.occurredAt, tz, language)}
-                                                </Typography>
-                                            </div>
-                                            <Typography variant="body2" color="text.secondary">
-                                                {entry.previousStatus
-                                                    ? `${copy.statuses[entry.previousStatus]} → ${copy.statuses[entry.newStatus]}`
-                                                    : copy.statuses[entry.newStatus]}
-                                            </Typography>
-                                            {entry.reason && (
-                                                <Typography
-                                                    variant="body2"
-                                                    className="appointment-editor__history-reason"
-                                                >
-                                                    {entry.reason}
-                                                </Typography>
-                                            )}
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
+                    {appointment && section !== 'details' && (
+                        <div>
+                            <Typography variant="subtitle2">
+                                {appointment.customerName} (#{appointment.customerCode})
+                            </Typography>
+                            <Typography variant="body2" color="text.secondary">
+                                {formatLocalRange(appointment.localStart, appointment.localServiceEnd, language)}
+                            </Typography>
                         </div>
+                    )}
+                    {section === 'cancel' && canCancel && (
+                        <AppointmentCancellation form={cancelForm} onSubmit={handleCancel} />
+                    )}
+                    {appointment && section === 'history' && (
+                        <AppointmentHistory
+                            history={appointment.history}
+                            timeZone={appointment.branchTimeZone || branchTimeZone}
+                        />
                     )}
                 </div>
             )}
@@ -1211,36 +806,11 @@ function ViewAppointmentContent({
 }
 
 export function AppointmentEditorModal(props: Props) {
-    if (!props.open || !props.target) return null
-    if (props.target.mode === 'create') {
-        return (
-            <CreateAppointmentContent
-                key={`create-${props.target.initialDate ?? ''}-${props.target.initialStartTime ?? ''}`}
-                organizationId={props.organizationId}
-                branchId={props.branchId}
-                branchTimeZone={props.branchTimeZone}
-                api={props.api}
-                services={props.services}
-                capabilities={props.capabilities}
-                initialDate={props.target.initialDate}
-                initialStartTime={props.target.initialStartTime}
-                initialEndTime={props.target.initialEndTime}
-                onClose={props.onClose}
-                onMutated={props.onMutated}
-            />
-        )
-    }
-    return (
-        <ViewAppointmentContent
-            key={`view-${props.target.appointmentId}-${props.target.initialSection ?? 'details'}`}
-            appointmentId={props.target.appointmentId}
-            initialSection={props.target.initialSection}
-            branchTimeZone={props.branchTimeZone}
-            api={props.api}
-            services={props.services}
-            capabilities={props.capabilities}
-            onClose={props.onClose}
-            onMutated={props.onMutated}
-        />
-    )
+    const { open, target } = props
+    if (!open || !target) return null
+    const key =
+        target.mode === 'view'
+            ? target.appointmentId
+            : `create-${target.initialDate ?? ''}-${target.initialStartTime ?? ''}`
+    return <AppointmentForm key={key} {...props} target={target} />
 }

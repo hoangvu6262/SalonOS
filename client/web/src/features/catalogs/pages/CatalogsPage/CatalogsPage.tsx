@@ -42,22 +42,15 @@ export function CatalogsPage(props: Props) {
             <Typography className="app-shell__title app-shell__page-heading" component="h1">
                 {title}
             </Typography>
-            <Tabs
-                value={kind}
-                onChange={(_, next: CatalogKind) => setKind(next)}
-                aria-label={title}
-                className="catalog-tabs"
-            >
+            <Tabs value={kind} onChange={(_, next: CatalogKind) => setKind(next)} aria-label={title}>
                 <Tab
                     value="paymentMethods"
                     icon={<CreditCardOutlined fontSize="small" />}
-                    iconPosition="start"
                     label={t('paymentMethods')}
                 />
                 <Tab
                     value="customerSources"
                     icon={<PeopleOutlineRounded fontSize="small" />}
-                    iconPosition="start"
                     label={t('customerSources')}
                 />
             </Tabs>
