@@ -10,6 +10,7 @@ public sealed class AppointmentEntity
     [Column("organization_id")] public Guid OrganizationId { get; set; }
     [Column("branch_id")] public Guid BranchId { get; set; }
     [Column("id")] public Guid Id { get; set; }
+    [Column("booking_source_id")] public Guid? BookingSourceId { get; set; }
     [Column("customer_id")] public Guid CustomerId { get; set; }
     [Column("employee_id")] public Guid? EmployeeId { get; set; }
     [Column("status")] public string Status { get; set; } = string.Empty;

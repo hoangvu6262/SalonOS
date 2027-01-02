@@ -58,7 +58,7 @@ public sealed class AppointmentHandlersTests
         var handler = new CreateAppointmentHandler(
             new AppointmentAccess(evaluator),
             new StubCustomerStore(CustomerId),
-            BuildScheduler(new StubStore(Tokyo)));
+            BuildScheduler(new StubStore(Tokyo)), null!);
 
         var denied = await handler.HandleAsync(
             AccountId,
@@ -127,7 +127,7 @@ public sealed class AppointmentHandlersTests
         var handler = new CreateAppointmentHandler(
             new AppointmentAccess(evaluator),
             customerStore,
-            BuildScheduler(new StubStore(Tokyo)));
+            BuildScheduler(new StubStore(Tokyo)), null!);
 
         var result = await handler.HandleAsync(
             AccountId,

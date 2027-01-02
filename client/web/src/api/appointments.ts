@@ -48,7 +48,40 @@ export type AppointmentHistoryEntry = {
     newStartAt: string
 }
 
+export type WorkLine = { methodId: string; amount: string }
+export type WorkInput = {
+    requestId: string
+    expectedVersion: number
+    expectedRevision: number | null
+    bookingSourceId: string
+    currency: string
+    points: string
+    discount: string
+    notes: string
+    payments: WorkLine[]
+}
+export type WorkReceipt = { revision: number }
+export type WorkRevision = WorkReceipt & {
+    appointmentVersion: number
+    employeeId: string
+    actorMemberId: string
+    submittedAt: string
+    startAt: string
+    serviceEndAt: string
+    currency: string
+    points: string
+    discount: string
+    notes: string | null
+    source: { id: string; name: string; currency: string | null; fixedFee: string; percentage: string }
+    payments: (WorkLine & { methodName: string; methodPercentage: string })[]
+    paid: string
+    sampleGross: string
+}
+export type WorkResult = { canManage: boolean; revisions: WorkRevision[] }
+type WorkChange = { requestId?: string; expectedRevision?: number }
+
 export type AppointmentView = {
+    bookingSourceId?: string | null
     id: string
     organizationId: string
     branchId: string
@@ -105,6 +138,7 @@ export type CheckAppointmentResult = {
 }
 
 export type CreateAppointmentRequest = {
+    bookingSourceId?: string | null
     requestId: string
     customerId?: string | null
     customer?: { fullName: string; phone: string | null; email: string | null } | null
@@ -116,14 +150,14 @@ export type CreateAppointmentRequest = {
     notes?: string | null
 }
 
-export type MoveAppointmentRequest = {
+export type MoveAppointmentRequest = WorkChange & {
     expectedVersion: number
     localStart: string
     localEnd?: string | null
     serviceIds?: string[] | null
 }
 
-export type AssignAppointmentRequest = { expectedVersion: number; employeeId: string; confirm: boolean }
+export type AssignAppointmentRequest = WorkChange & { expectedVersion: number; employeeId: string; confirm: boolean }
 
 export type AppointmentFilterQuery = {
     fromDate: string
@@ -146,7 +180,22 @@ export function appointmentsApi(organizationId: string, branchId: string) {
         }
     }
 
+    const workPath = (id: string) => base + '/' + encodeURIComponent(id) + '/work'
+    const workCalls = {
+        readWork: async (id: string, history: boolean, signal: AbortSignal) =>
+            (await apiClient.get<ApiResponse<WorkResult>>(workPath(id) + (history ? '/history' : ''), { signal })).data
+                .data,
+        saveWork: async (id: string, body: WorkInput) =>
+            (
+                await apiClient.post<ApiResponse<WorkReceipt>>(
+                    workPath(id) + (body.expectedRevision === null ? '' : '/revisions'),
+                    body
+                )
+            ).data.data,
+    }
+
     return {
+        ...workCalls,
         list: async (filter: AppointmentFilterQuery, page: number, pageSize: number, signal: AbortSignal) =>
             (
                 await apiClient.get<ApiResponse<PagedAppointmentsResult>>(base, {

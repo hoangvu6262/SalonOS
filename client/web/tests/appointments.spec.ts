@@ -30,8 +30,8 @@ function nextIsoDay(iso: string) {
     return next.toISOString().slice(0, 10)
 }
 
-async function setupTokyoBranch(page: Page, permissions: string[]) {
-    await workspace(page, permissions, allAppointmentFeatures)
+async function setupTokyoBranch(page: Page, permissions: string[], features = allAppointmentFeatures) {
+    await workspace(page, permissions, features)
     await page.route('**/api/v1/organizations/*/my-branches', r =>
         ok(r, [
             { id: 'A', name: 'Tokyo Flagship', timeZone: 'Asia/Tokyo' },
@@ -291,7 +291,7 @@ test('queue opens the shared form and requires an explicit choice from eligible 
     await expect.poll(() => assignPayload).toEqual({ expectedVersion: 2, employeeId: 'emp-1', confirm: false })
 })
 
-test('read-only user cannot move events or mutate appointments', async ({ page }) => {
+async function openConfirmed(page: Page, withWork = false) {
     const today = todayTokyo()
     const booking = {
         id: 'apt-ro',
@@ -315,7 +315,20 @@ test('read-only user cannot move events or mutate appointments', async ({ page }
         version: 1,
     }
 
-    await setupTokyoBranch(page, ['appointments_tasks.view_branch'])
+    if (withWork) {
+        await setupTokyoBranch(
+            page,
+            ['appointments_tasks.view_branch', 'appointments_tasks.update_assigned_task', 'catalogs.view'],
+            [...allAppointmentFeatures, 'catalogs']
+        )
+        await page.route('**/customer-sources?*', r => ok(r, [{ id: 'src', name: 'Referral', isActive: true }]))
+        await page.route('**/payment-methods?*', r =>
+            ok(r, [
+                { id: 'card', name: 'Card', isActive: true },
+                { id: 'cash', name: 'Cash', isActive: true },
+            ])
+        )
+    } else await setupTokyoBranch(page, ['appointments_tasks.view_branch'])
     await page.route('**/appointments/calendar?*', r => ok(r, { items: [booking], branchTimeZone: 'Asia/Tokyo' }))
     await page.route('**/appointments/unassigned*', r => ok(r, []))
     await page.route('**/appointments?*', r =>
@@ -339,7 +352,124 @@ test('read-only user cannot move events or mutate appointments', async ({ page }
     await page.goto('/#overview')
     await chooseOption(page, 'Branch', 'Tokyo Flagship')
     await page.getByRole('link', { name: 'Appointments' }).click()
+}
 
+test('work split payment and work retry', async ({ page }) => {
+    const sent: { requestId: string; payments: unknown[] }[] = []
+    await page.route('**/appointments/apt-ro/work', async r => {
+        if (r.request().method() === 'POST') {
+            sent.push(r.request().postDataJSON())
+            if (sent.length === 1) return r.abort()
+            return ok(r, { revision: 1 })
+        }
+        return ok(r, {
+            canManage: false,
+            revisions:
+                sent.length < 2
+                    ? []
+                    : [
+                          {
+                              revision: 1,
+                              employeeId: 'emp-1',
+                              actorMemberId: 'member',
+                              startAt: '2027-01-01T01:00:00Z',
+                              serviceEndAt: '2027-01-01T02:00:00Z',
+                              submittedAt: '2027-01-01T02:00:00Z',
+                              currency: 'JPY',
+                              points: '1000',
+                              discount: '500',
+                              source: { id: 'src', name: 'Referral', fixedFee: '0', percentage: '3', currency: null },
+                              payments: [],
+                              paid: '0',
+                              sampleGross: '1000',
+                          },
+                      ],
+        })
+    })
+    await openConfirmed(page, true)
+    await page.locator('.fc-event', { hasText: 'Aiko Tanaka' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: 'Complete service' }).click()
+    await dialog.getByRole('button', { name: 'Add payment' }).click()
+    await dialog.getByLabel('Amount', { exact: true }).first().fill('3000')
+    await dialog.getByLabel('Amount', { exact: true }).last().fill('4000')
+    await dialog.getByLabel('App points').fill('1000')
+    await dialog.getByLabel('Discount').fill('500')
+    await expect(dialog.getByLabel('Sample gross')).toHaveText(/8,?000/)
+
+    await chooseOption(page, 'Booking source', 'Referral')
+    await page.getByRole('combobox', { name: 'Currency' }).click()
+    await page.getByRole('option', { name: /JPY/ }).click()
+    await dialog.getByRole('button', { name: 'Remove payment' }).first().click()
+    await dialog.getByRole('button', { name: 'Remove payment' }).click()
+    await dialog.getByLabel('App points').fill('0')
+    await dialog.getByRole('button', { name: 'Submit for review' }).click()
+    await expect(dialog.getByText('Enter a payment or positive points.')).toBeVisible()
+    await dialog.getByLabel('App points').fill('1000')
+    await page.getByRole('button', { name: 'Submit for review' }).click()
+    await page.getByRole('button', { name: 'Retry' }).click()
+    await expect(page.getByText('Pending review', { exact: true })).toBeVisible()
+    expect(sent).toHaveLength(2)
+    expect(sent[1].requestId).toBe(sent[0].requestId)
+    expect(sent[1].payments).toEqual([])
+})
+
+test('manager reviews work history and corrects split payments from the list in Vietnamese', async ({ page }) => {
+    const current = {
+        revision: 2,
+        appointmentVersion: 1,
+        employeeId: 'emp-1',
+        actorMemberId: 'member',
+        startAt: '2027-01-01T01:00:00Z',
+        serviceEndAt: '2027-01-01T02:00:00Z',
+        submittedAt: '2027-01-01T03:00:00Z',
+        currency: 'JPY',
+        points: '0',
+        discount: '0',
+        notes: 'Checked',
+        source: { id: 'old', name: 'Original source', currency: 'JPY', percentage: '5', fixedFee: '10' },
+        payments: [{ methodId: 'old-method', methodName: 'Original cash', methodPercentage: '1', amount: '7000' }],
+        paid: '7000',
+        sampleGross: '7000',
+    }
+    await page.route('**/appointments/apt-ro/work', r => ok(r, { canManage: true, revisions: [current] }))
+    await page.route('**/appointments/apt-ro/work/history', r =>
+        ok(r, { canManage: true, revisions: [current, { ...current, revision: 1, notes: 'First submission' }] })
+    )
+    await page.route('**/appointments/apt-ro/work/revisions', r => ok(r, { revision: 3 }))
+    await openConfirmed(page, true)
+    await page.getByRole('tab', { name: 'List', exact: true }).click()
+    await page.getByRole('button', { name: 'Tiếng Việt' }).click()
+    await page
+        .getByRole('row', { name: /Aiko Tanaka/ })
+        .getByRole('button')
+        .click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('button', { name: 'Chờ duyệt' }).click()
+    await dialog.getByRole('button', { name: 'Lịch sử chỉnh sửa' }).click()
+    await expect(dialog.getByText('First submission')).toBeVisible()
+    await dialog.getByRole('button', { name: 'Sửa thanh toán' }).click()
+    await expect(dialog.getByRole('combobox', { name: 'Loại tiền' })).toBeDisabled()
+    await dialog.getByRole('button', { name: 'Thêm khoản thanh toán' }).click()
+    await dialog.getByRole('combobox', { name: 'Phương thức thanh toán' }).last().click()
+    await page.getByRole('option', { name: 'Card' }).click()
+    await dialog.getByLabel('Số tiền', { exact: true }).last().fill('500.125')
+    await expect(dialog.getByLabel('Doanh thu mẫu')).toHaveText('7500.125')
+    const saving = page.waitForRequest(r => r.url().endsWith('/work/revisions'))
+    await dialog.getByRole('button', { name: 'Lưu phiên bản' }).click()
+    expect((await saving).postDataJSON()).toMatchObject({
+        expectedRevision: 2,
+        expectedVersion: 1,
+        bookingSourceId: 'old',
+        payments: [
+            { methodId: 'old-method', amount: '7000' },
+            { methodId: 'card', amount: '500.125' },
+        ],
+    })
+})
+
+test('read-only user cannot move events or mutate appointments', async ({ page }) => {
+    await openConfirmed(page)
     await expect(page.locator('.appointments-calendar')).toHaveAttribute('data-readonly', 'true')
     await expect(page.getByRole('button', { name: 'New appointment' })).toHaveCount(0)
 

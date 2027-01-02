@@ -9,6 +9,7 @@ export const grants = {
     appointmentsEdit: 'appointments_tasks.edit',
     appointmentsAssign: 'appointments_tasks.assign',
     appointmentsConfirm: 'appointments_tasks.confirm',
+    appointmentsUpdateAssigned: 'appointments_tasks.update_assigned_task',
     appointmentsCancel: 'appointments_tasks.cancel',
     servicesView: 'services.view',
     servicesManage: 'services.manage',

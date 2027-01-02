@@ -14,9 +14,9 @@ namespace SalonOS.Infrastructure.Tests.Appointments;
 
 public sealed class AppointmentViewsApiTests
 {
-    private static async Task<(Guid Emp1, Guid Emp2, Guid ServiceId, Guid CustomerId, string BasePath, HttpClient StaffClient)> SetupScenarioAsync(
+    internal static async Task<(Guid Emp1, Guid Emp2, Guid ServiceId, Guid CustomerId, string BasePath, HttpClient StaffClient)> SetupScenarioAsync(
         AuthorizationScenario s,
-        string timeZone = "Asia/Tokyo")
+        string timeZone = "Asia/Tokyo", string[]? permissions = null)
     {
         await using var scope = s.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SalonOSDbContext>();
@@ -46,18 +46,16 @@ public sealed class AppointmentViewsApiTests
         var roleResp = await client.PostAsJsonAsync($"{root}/roles", new
         {
             name = "ViewOwnStaff-" + Guid.NewGuid().ToString("N")[..6],
-            description = "View own appointments only",
-            permissionCodes = new[] { PermissionCodes.AppointmentsTasksViewOwn }
+            permissions = permissions ?? [PermissionCodes.AppointmentsTasksViewOwn]
         });
         roleResp.EnsureSuccessStatusCode();
         var roleId = (await roleResp.Content.ReadFromJsonAsync<JsonElement>())
             .GetProperty("data").GetProperty("id").GetGuid();
 
-        (await client.PostAsJsonAsync($"{root}/role-assignments", new
+        (await client.PutAsJsonAsync($"{root}/members/{staffMemberId}/role-assignment", new
         {
-            memberId = staffMemberId,
             roleId,
-            scopeType = "branch",
+            expectedVersion = 1,
             branchId = branch
         })).EnsureSuccessStatusCode();
 

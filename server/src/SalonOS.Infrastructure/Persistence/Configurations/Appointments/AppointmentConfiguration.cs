@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using SalonOS.Infrastructure.Persistence.Entities.Catalogs;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SalonOS.Infrastructure.Persistence.Entities.Appointments;
 using SalonOS.Infrastructure.Persistence.Entities.Customers;
@@ -15,6 +16,9 @@ internal sealed class AppointmentEntityConfiguration : IEntityTypeConfiguration<
         builder.HasIndex(x => new { x.OrganizationId, x.BranchId, x.RequestId }).IsUnique();
         builder.HasOne<BranchEntity>().WithMany()
             .HasForeignKey(x => new { x.OrganizationId, x.BranchId })
+            .OnDelete(DeleteBehavior.NoAction);
+        builder.HasOne<CustomerSourceEntity>().WithMany()
+            .HasForeignKey(x => new { x.OrganizationId, x.BookingSourceId })
             .OnDelete(DeleteBehavior.NoAction);
         builder.HasOne<CustomerEntity>().WithMany()
             .HasForeignKey(x => new { x.OrganizationId, x.BranchId, x.CustomerId })

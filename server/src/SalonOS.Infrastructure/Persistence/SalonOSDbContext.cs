@@ -1,4 +1,5 @@
 using SalonOS.Infrastructure.Persistence.Entities.Appointments;
+using SalonOS.Infrastructure.Persistence.Entities.CompletedWork;
 using SalonOS.Infrastructure.Persistence.Entities.Gmail;
 using SalonOS.Infrastructure.Persistence.Entities.Customers;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,8 @@ namespace SalonOS.Infrastructure.Persistence;
 
 public sealed class SalonOSDbContext(DbContextOptions<SalonOSDbContext> options) : DbContext(options)
 {
+    public DbSet<WorkSubmissionEntity> WorkSubmissions => Set<WorkSubmissionEntity>();
+    public DbSet<WorkPaymentEntity> WorkPayments => Set<WorkPaymentEntity>();
     public DbSet<OrganizationEntity> Organizations => Set<OrganizationEntity>();
     public DbSet<AccountEntity> Accounts => Set<AccountEntity>();
     public DbSet<AccountCredentialEntity> AccountCredentials => Set<AccountCredentialEntity>();

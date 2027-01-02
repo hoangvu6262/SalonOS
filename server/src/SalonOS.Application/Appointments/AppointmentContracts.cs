@@ -69,7 +69,8 @@ public sealed record CreateAppointmentInput(
     DateTime? LocalEnd,
     Guid[] ServiceIds,
     bool Confirm,
-    string? Notes);
+    string? Notes,
+    Guid? BookingSourceId = null);
 
 public sealed record ScheduleCreateCommand(
     Guid OrganizationId,
@@ -82,7 +83,18 @@ public sealed record ScheduleCreateCommand(
     DateTime? LocalEnd,
     Guid[] ServiceIds,
     bool Confirm,
-    string? Notes);
+    string? Notes,
+    Guid? BookingSourceId = null);
+
+public interface IScheduleChange
+{
+    Guid OrganizationId { get; }
+    Guid BranchId { get; }
+    Guid AppointmentId { get; }
+    long ExpectedVersion { get; }
+    Guid? RequestId { get; }
+    long? ExpectedRevision { get; }
+}
 
 public sealed record MoveAppointmentInput(
     Guid OrganizationId,
@@ -91,7 +103,9 @@ public sealed record MoveAppointmentInput(
     long ExpectedVersion,
     DateTime LocalStart,
     DateTime? LocalEnd,
-    Guid[]? ServiceIds);
+    Guid[]? ServiceIds,
+    Guid? RequestId = null,
+    long? ExpectedRevision = null) : IScheduleChange;
 
 public sealed record AssignAppointmentInput(
     Guid OrganizationId,
@@ -99,7 +113,9 @@ public sealed record AssignAppointmentInput(
     Guid AppointmentId,
     long ExpectedVersion,
     Guid EmployeeId,
-    bool Confirm);
+    bool Confirm,
+    Guid? RequestId = null,
+    long? ExpectedRevision = null) : IScheduleChange;
 
 public sealed record ConfirmAppointmentInput(
     Guid OrganizationId,

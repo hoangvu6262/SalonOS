@@ -226,6 +226,8 @@ export function AppointmentsPage({ organizationId, branch, access, overview = fa
                     canCancel,
                     canViewCustomers,
                     canAddCustomer,
+                    canReadCatalogs: can(access, grants.catalogsView),
+                    canSubmitWork: can(access, grants.catalogsView) && can(access, grants.appointmentsUpdateAssigned),
                 }}
                 onClose={() => setEditor(null)}
                 onReconciled={openAppointment}

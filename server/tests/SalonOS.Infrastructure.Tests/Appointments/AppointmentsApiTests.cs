@@ -10,7 +10,7 @@ using Xunit;
 
 namespace SalonOS.Infrastructure.Tests.Appointments;
 
-public sealed class AppointmentsApiTests
+public sealed partial class AppointmentsApiTests
 {
     private static async Task<(Guid EmployeeId, Guid ServiceId, Guid CustomerId, string BasePath)> SetupBranchAsync(
         AuthorizationScenario s,

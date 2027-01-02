@@ -148,7 +148,9 @@ public sealed class AppointmentsController(
                 request.ExpectedVersion,
                 request.LocalStart,
                 request.LocalEnd,
-                request.ServiceIds),
+                request.ServiceIds,
+                request.RequestId,
+                request.ExpectedRevision),
             ct));
 
     [HttpPost("{appointmentId:guid}/assign")]
@@ -166,7 +168,9 @@ public sealed class AppointmentsController(
                 appointmentId,
                 request.ExpectedVersion,
                 request.EmployeeId,
-                request.Confirm),
+                request.Confirm,
+                request.RequestId,
+                request.ExpectedRevision),
             ct));
 
     [HttpPost("{appointmentId:guid}/confirm")]

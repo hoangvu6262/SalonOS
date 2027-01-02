@@ -20,6 +20,6 @@ public sealed class MoveAppointmentHandler(AppointmentAccess access, Appointment
         if (!grant.IsSuccess)
             return OperationResult<AppointmentView>.Failure(grant.Error!);
 
-        return await scheduler.MoveAsync(grant.Value!.MemberId, input, ct);
+        return await scheduler.MoveAsync(grant.Value!.MemberId, input, ct, accountId);
     }
 }

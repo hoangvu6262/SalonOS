@@ -24,6 +24,6 @@ public sealed class AssignAppointmentHandler(AppointmentAccess access, Appointme
         if (input.Confirm && !grant.Value!.Permissions.Contains(PermissionCodes.AppointmentsTasksConfirm))
             return OperationResult<AppointmentView>.Failure(AuthorizationErrors.PermissionDenied);
 
-        return await scheduler.AssignAsync(grant.Value!.MemberId, input, ct);
+        return await scheduler.AssignAsync(grant.Value!.MemberId, input, ct, accountId);
     }
 }

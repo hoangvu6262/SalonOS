@@ -87,7 +87,7 @@ public sealed class AppointmentStore(SalonOSDbContext db) : IAppointmentStore
         }
 
         var entity = await query.SingleOrDefaultAsync(ct);
-        return entity is null ? null : await BuildViewAsync(entity, ct);
+        return entity is null ? null : (await BuildViewAsync(entity, ct)) with { BookingSourceId = entity.BookingSourceId };
     }
 
     public async Task<PagedAppointmentsResult> ListAsync(
@@ -489,11 +489,11 @@ public sealed class AppointmentStore(SalonOSDbContext db) : IAppointmentStore
 
         public async Task<AppointmentRecord?> GetForUpdateAsync(Guid organizationId, Guid branchId, Guid appointmentId, CancellationToken ct)
         {
-            var entity = await db.Appointments.AsNoTracking()
-                .SingleOrDefaultAsync(a =>
-                    a.OrganizationId == organizationId &&
-                    a.BranchId == branchId &&
-                    a.Id == appointmentId, ct);
+            var entity = await db.Appointments.FromSqlInterpolated($"""
+                SELECT * FROM public.appointments
+                WHERE organization_id = {organizationId} AND branch_id = {branchId} AND id = {appointmentId}
+                FOR UPDATE
+                """).AsNoTracking().SingleOrDefaultAsync(ct);
             if (entity is null)
                 return null;
 
@@ -521,7 +521,10 @@ public sealed class AppointmentStore(SalonOSDbContext db) : IAppointmentStore
                 entity.CreatedAt,
                 entity.UpdatedAt,
                 entity.Version,
-                serviceIds);
+                serviceIds,
+                await db.WorkSubmissions.Where(w => w.OrganizationId == organizationId
+                    && w.BranchId == branchId && w.AppointmentId == appointmentId)
+                    .MaxAsync(w => (long?)w.Revision, ct));
         }
 
         public Task<IReadOnlyList<AppointmentClusterItem>> LoadOverlapClusterAsync(
@@ -537,12 +540,23 @@ public sealed class AppointmentStore(SalonOSDbContext db) : IAppointmentStore
             AppointmentHistoryInsert h,
             CancellationToken ct)
         {
+            if (a.BookingSourceId is Guid sourceId)
+            {
+                var active = await db.Database.SqlQuery<Guid>($"""
+                    SELECT id AS "Value" FROM public.customer_sources
+                    WHERE organization_id = {a.OrganizationId} AND id = {sourceId} AND is_active FOR SHARE
+                    """).ToListAsync(ct);
+                if (active.Count == 0)
+                    return OperationResult<AppointmentView>.Failure(AppointmentErrors.SourceUnavailable);
+            }
+
             var entity = new AppointmentEntity
             {
                 OrganizationId = a.OrganizationId,
                 BranchId = a.BranchId,
                 Id = a.Id,
                 CustomerId = a.CustomerId,
+                BookingSourceId = a.BookingSourceId,
                 EmployeeId = a.EmployeeId,
                 Status = a.Status,
                 StartAt = a.StartAt,

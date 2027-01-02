@@ -25,6 +25,7 @@ export const appointmentScheduleSchema = z
 
 export const appointmentFormSchema = appointmentScheduleSchema
     .safeExtend({
+        bookingSourceId: z.string(),
         customerMode: z.enum(['existing', 'new']),
         customerId: z.string(),
         customerFullName: z.string(),

@@ -20,7 +20,8 @@ public sealed record CreateAppointmentDto(
     DateTime? LocalEnd,
     Guid[] ServiceIds,
     bool Confirm,
-    string? Notes)
+    string? Notes,
+    Guid? BookingSourceId = null)
 {
     public CreateAppointmentInput ToInput(Guid organizationId, Guid branchId) => new(
         organizationId,
@@ -33,19 +34,24 @@ public sealed record CreateAppointmentDto(
         LocalEnd,
         ServiceIds,
         Confirm,
-        Notes);
+        Notes,
+        BookingSourceId);
 }
 
 public sealed record MoveAppointmentDto(
     long ExpectedVersion,
     DateTime LocalStart,
     DateTime? LocalEnd,
-    Guid[]? ServiceIds);
+    Guid[]? ServiceIds,
+    Guid? RequestId = null,
+    long? ExpectedRevision = null);
 
 public sealed record AssignAppointmentDto(
     long ExpectedVersion,
     Guid EmployeeId,
-    bool Confirm);
+    bool Confirm,
+    Guid? RequestId = null,
+    long? ExpectedRevision = null);
 
 public sealed record ConfirmAppointmentDto(long ExpectedVersion);
 

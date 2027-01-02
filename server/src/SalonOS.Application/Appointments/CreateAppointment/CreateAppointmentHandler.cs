@@ -1,4 +1,5 @@
 using SalonOS.Application.Abstractions.Appointments;
+using SalonOS.Application.Abstractions.Catalogs;
 using SalonOS.Application.Abstractions.Customers;
 using SalonOS.Application.Authorization;
 using SalonOS.Application.Common;
@@ -11,7 +12,8 @@ namespace SalonOS.Application.Appointments.CreateAppointment;
 public sealed class CreateAppointmentHandler(
     AppointmentAccess access,
     ICustomerStore customers,
-    AppointmentScheduler scheduler)
+    AppointmentScheduler scheduler,
+    ICustomerSourceStore sources)
 {
     public async Task<OperationResult<AppointmentView>> HandleAsync(
         Guid accountId,
@@ -31,6 +33,17 @@ public sealed class CreateAppointmentHandler(
         if (input.Confirm && !snapshot.Permissions.Contains(PermissionCodes.AppointmentsTasksConfirm))
             return OperationResult<AppointmentView>.Failure(AuthorizationErrors.PermissionDenied);
 
+        if (input.BookingSourceId is Guid sourceId)
+        {
+            if (!snapshot.EnabledFeatures.Contains(FeatureCodes.Catalogs))
+                return OperationResult<AppointmentView>.Failure(AuthorizationErrors.FeatureDisabled);
+            if (!snapshot.Permissions.Contains(PermissionCodes.CatalogsView))
+                return OperationResult<AppointmentView>.Failure(AuthorizationErrors.PermissionDenied);
+            var source = await sources.GetAsync(input.OrganizationId, sourceId, ct);
+            if (!source.IsSuccess || !source.Value!.IsActive)
+                return OperationResult<AppointmentView>.Failure(AppointmentErrors.SourceUnavailable);
+        }
+
         var customerIdResult = await ResolveCustomerAsync(snapshot, input, ct);
         if (!customerIdResult.IsSuccess)
             return OperationResult<AppointmentView>.Failure(customerIdResult.Error!);
@@ -47,7 +60,8 @@ public sealed class CreateAppointmentHandler(
                 input.LocalEnd,
                 input.ServiceIds,
                 input.Confirm,
-                input.Notes),
+                input.Notes,
+                input.BookingSourceId),
             ct);
     }
 

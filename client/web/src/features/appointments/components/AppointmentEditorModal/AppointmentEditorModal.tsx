@@ -37,6 +37,9 @@ import {
 import { appointmentErrorMessage, extractErrorCode, validationText } from '@/features/appointments/utils/errorMessage'
 import { statusColor } from '@/features/appointments/utils/statusColor'
 import { AppointmentReadStatus } from '@/features/appointments/components/AppointmentReadStatus/AppointmentReadStatus'
+import { CompletedWorkForm } from '@/features/appointments/components/CompletedWorkForm/CompletedWorkForm'
+import { useAppointmentWork, useBookingCatalog } from '@/hooks/useAppointmentWork'
+import { workMessages } from '@/locales/completedWork'
 import { useAppointmentAvailability } from '@/hooks/useAppointmentAvailability'
 import { useScopedRead } from '@/hooks/useScopedRead'
 import { useLanguage } from '@/hooks/useLanguage'
@@ -47,13 +50,15 @@ import { AppointmentHistory } from './AppointmentHistory'
 import { AppointmentCancellation } from './AppointmentCancellation'
 import './AppointmentEditorModal.scss'
 
-type EditorSection = 'details' | 'cancel' | 'history'
+type EditorSection = 'work' | 'details' | 'cancel' | 'history'
 
 export type EditorTarget =
     | { mode: 'create'; initialDate?: string; initialStartTime?: string; initialEndTime?: string }
     | { mode: 'view'; appointmentId: string }
 
 type Capabilities = {
+    canReadCatalogs: boolean
+    canSubmitWork: boolean
     canCreate: boolean
     canEdit: boolean
     canAssign: boolean
@@ -81,6 +86,7 @@ function appointmentValues(appointment: AppointmentView): AppointmentFormValues 
     const start = splitLocalDateTime(appointment.localStart)
     const end = splitLocalDateTime(appointment.localServiceEnd)
     return {
+        bookingSourceId: appointment.bookingSourceId ?? '',
         customerMode: 'existing',
         customerId: appointment.customerId,
         customerFullName: '',
@@ -131,6 +137,7 @@ function AppointmentForm({
         resolver: zodResolver(appointmentFormSchema),
         mode: 'onTouched',
         defaultValues: {
+            bookingSourceId: '',
             customerMode: capabilities.canViewCustomers ? 'existing' : 'new',
             customerId: '',
             customerFullName: '',
@@ -165,13 +172,24 @@ function AppointmentForm({
         return () => controller.abort()
     }, [api, appointmentId, reloadTick, reset])
 
+    const labels = workMessages[language]
+    const canUseWork = capabilities.canSubmitWork && appointment?.status === 'confirmed' && !!appointment.employeeId
+    const work = useAppointmentWork(api, appointment, canUseWork)
+    const sources = useBookingCatalog(
+        organizationId,
+        branchId,
+        'customerSources',
+        creating && capabilities.canReadCatalogs
+    )
     const active = !!appointment && appointment.status !== 'cancelled'
     const canAssign = active && capabilities.canAssign
     const canMove = active && capabilities.canEdit
-    const canCancel = active && capabilities.canCancel
+    const canCancel =
+        active && capabilities.canCancel && !work.current && !(canUseWork && work.state.status === 'loading')
     const canConfirm = appointment?.status === 'pending_confirmation' && capabilities.canConfirm
     const readOnly = !!appointment && !canMove && !canAssign && !canCancel && !canConfirm
-    const staleVersion = !creating && extractErrorCode(actionError) === 'appointments.stale_version'
+    const staleVersion =
+        !creating && ['appointments.stale_version', 'work.conflict'].includes(extractErrorCode(actionError) ?? '')
     const customerMode = useWatch({ control, name: 'customerMode' })
     const watchedServices = useWatch({ control, name: 'serviceIds' })
     const watchedDate = useWatch({ control, name: 'date' })
@@ -300,6 +318,7 @@ function AppointmentForm({
             await createBooking({
                 ...schedule,
                 requestId,
+                ...(values.bookingSourceId ? { bookingSourceId: values.bookingSourceId } : {}),
                 customerId: values.customerMode === 'existing' ? values.customerId : null,
                 customer:
                     values.customerMode === 'new'
@@ -315,7 +334,12 @@ function AppointmentForm({
             })
         } else if (appointment && scheduleChanged) {
             await mutate(
-                () => api.move(appointment.id, { expectedVersion: appointment.version, ...schedule }),
+                () =>
+                    api.move(appointment.id, {
+                        expectedVersion: appointment.version,
+                        ...schedule,
+                        ...work.changeRequest(schedule),
+                    }),
                 copy.feedback.moved
             )
         } else if (appointment && employeeChanged && eligible) {
@@ -323,6 +347,7 @@ function AppointmentForm({
                 () =>
                     api.assign(appointment.id, {
                         expectedVersion: appointment.version,
+                        ...work.changeRequest({ employeeId: values.employeeId }),
                         employeeId: values.employeeId,
                         confirm: capabilities.canConfirm && values.confirm,
                     }),
@@ -338,6 +363,52 @@ function AppointmentForm({
             )
     })
 
+    const reloadWork = () => {
+        setSection('details')
+        setAppointment(null)
+        setActionError(null)
+        setReloadTick(t => t + 1)
+        work.retry()
+    }
+    if (section === 'work' && appointment && work.data)
+        return (
+            <Modal
+                open
+                size="wide"
+                title={work.current ? labels.pending : labels.complete}
+                closeLabel={copy.actions.close}
+                busy={busy}
+                onClose={onClose}
+                actions={
+                    <Button disabled={busy} onClick={() => setSection('details')}>
+                        {labels.back}
+                    </Button>
+                }
+            >
+                <Stack spacing={2}>
+                    <Stack>
+                        <Typography variant="subtitle1">
+                            {appointment.customerName} · {appointment.employeeName}
+                        </Typography>
+                        <Typography variant="body2">{appointment.services?.map(s => s.name).join(', ')}</Typography>
+                        <Typography variant="body2">
+                            {formatLocalRange(appointment.localStart, appointment.localServiceEnd, language)}
+                        </Typography>
+                    </Stack>
+                    <CompletedWorkForm
+                        appointment={appointment}
+                        api={api}
+                        work={work.data}
+                        onBusy={setBusy}
+                        onReload={reloadWork}
+                        onSaved={() => {
+                            onMutated(labels.pending)
+                            reloadWork()
+                        }}
+                    />
+                </Stack>
+            </Modal>
+        )
     const originalStart = uncertainBooking && splitLocalDateTime(uncertainBooking.localStart)
     return (
         <Modal
@@ -467,7 +538,26 @@ function AppointmentForm({
                     )}
                     {section === 'details' && (
                         <form className="appointment-editor__form" onSubmit={onSubmit} noValidate>
-                            {readOnly && (
+                            {canUseWork && work.data && (
+                                <Button
+                                    variant={work.current ? 'outlined' : 'contained'}
+                                    disabled={busy || staleVersion || scheduleChanged || employeeChanged}
+                                    onClick={() => setSection('work')}
+                                >
+                                    {work.current ? labels.pending : labels.complete}
+                                </Button>
+                            )}
+                            {canUseWork &&
+                                work.state.status === 'failed' &&
+                                isTransientRequestError(work.state.error) && (
+                                    <Alert
+                                        severity="warning"
+                                        action={<Button onClick={work.retry}>{labels.retry}</Button>}
+                                    >
+                                        {labels.unavailable}
+                                    </Alert>
+                                )}
+                            {readOnly && !work.data && (
                                 <Alert severity="info" variant="outlined">
                                     {copy.editor.readOnlyNotice}
                                 </Alert>
@@ -480,6 +570,36 @@ function AppointmentForm({
                                 />
                             ) : (
                                 <>
+                                    {capabilities.canReadCatalogs && (
+                                        <>
+                                            <AppointmentReadStatus
+                                                read={sources}
+                                                label={labels.source}
+                                                failure={labels.unavailable}
+                                            />
+                                            {sources.state.status === 'ready' && (
+                                                <Controller
+                                                    control={control}
+                                                    name="bookingSourceId"
+                                                    render={({ field: { ref, ...field } }) => (
+                                                        <SelectField
+                                                            {...field}
+                                                            inputRef={ref}
+                                                            allowEmpty
+                                                            label={labels.source}
+                                                            options={
+                                                                sources.state.status === 'ready'
+                                                                    ? sources.state.data
+                                                                    : []
+                                                            }
+                                                            placeholder={labels.optional}
+                                                            disabled={busy}
+                                                        />
+                                                    )}
+                                                />
+                                            )}
+                                        </>
+                                    )}
                                     {capabilities.canViewCustomers && capabilities.canAddCustomer && (
                                         <Controller
                                             control={control}
@@ -812,5 +932,17 @@ export function AppointmentEditorModal(props: Props) {
         target.mode === 'view'
             ? target.appointmentId
             : `create-${target.initialDate ?? ''}-${target.initialStartTime ?? ''}`
-    return <AppointmentForm key={key} {...props} target={target} />
+    return (
+        <AppointmentForm
+            key={[
+                props.organizationId,
+                props.branchId,
+                key,
+                props.capabilities.canSubmitWork,
+                props.capabilities.canReadCatalogs,
+            ].join('/')}
+            {...props}
+            target={target}
+        />
+    )
 }
