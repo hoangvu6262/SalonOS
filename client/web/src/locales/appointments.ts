@@ -1,4 +1,5 @@
 import type { AppointmentStatus } from '@/api/appointments'
+import { dateMessages } from '@/locales/date'
 import type { Language } from '@/locales/languages'
 
 type AppointmentLocale = {
@@ -96,6 +97,7 @@ type AppointmentLocale = {
         contactRequired: string
         servicesRequired: string
         dateRequired: string
+        invalidDate: string
         timeRequired: string
         endAfterStart: string
         notesTooLong: string
@@ -229,6 +231,7 @@ export const appointmentMessages: Record<Language, AppointmentLocale> = {
             contactRequired: 'Provide a phone number or email.',
             servicesRequired: 'Select at least one service.',
             dateRequired: 'Choose a date.',
+            invalidDate: dateMessages.en.invalidDate,
             timeRequired: 'Enter a valid time (HH:MM).',
             endAfterStart: 'End time must be after start time.',
             notesTooLong: 'Notes cannot exceed 2000 characters.',
@@ -377,6 +380,7 @@ export const appointmentMessages: Record<Language, AppointmentLocale> = {
             contactRequired: 'Vui lòng nhập số điện thoại hoặc email.',
             servicesRequired: 'Vui lòng chọn ít nhất một dịch vụ.',
             dateRequired: 'Vui lòng chọn ngày.',
+            invalidDate: dateMessages.vi.invalidDate,
             timeRequired: 'Vui lòng nhập giờ hợp lệ (HH:MM).',
             endAfterStart: 'Giờ kết thúc phải sau giờ bắt đầu.',
             notesTooLong: 'Ghi chú không được vượt quá 2000 ký tự.',

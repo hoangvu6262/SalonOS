@@ -720,6 +720,48 @@ async function allowBooking(page: Page, day: string) {
     )
 }
 
+test('manual booking dates skip availability for impossible dates and accept leap day', async ({ page }) => {
+    await page.clock.install()
+    await allowBooking(page, todayTokyo())
+    const dialog = await openDraft(page)
+    const employee = dialog.getByLabel('Linh (E01)')
+    await expect(employee).toBeVisible()
+    const checks: string[] = []
+    page.on('request', request => {
+        if (request.url().endsWith('/appointments/check')) checks.push(request.postDataJSON().localStart.slice(0, 10))
+    })
+    const date = dialog.getByRole('textbox', { name: /^Date/ })
+    await date.fill('2026-02-31')
+    await date.blur()
+    await page.clock.fastForward(1000)
+    await expect(date).toHaveAccessibleDescription('Enter a valid date (YYYY-MM-DD).')
+    await expect(employee).toHaveCount(0)
+    await date.fill('2028-02-29')
+    await expect(employee).toBeVisible()
+    await expect(date).toHaveAttribute('aria-invalid', 'false')
+    expect(checks).toEqual(['2028-02-29'])
+})
+
+test('manual date filters reject nonexistent days and still enforce the date range', async ({ page }) => {
+    await setupTokyoBranch(page, managerPermissions)
+    await page.route('**/appointments/calendar?*', r => ok(r, { items: [], branchTimeZone: 'Asia/Tokyo' }))
+    await page.goto('/#overview')
+    await chooseOption(page, 'Branch', 'Tokyo Flagship')
+    await page.getByRole('link', { name: 'Appointments' }).click()
+    await page.getByRole('button', { name: 'Filters', exact: true }).click()
+    const from = page.getByLabel('From date', { exact: true })
+    const to = page.getByLabel('To date', { exact: true })
+    await from.fill('2026-02-31')
+    await expect(from).toHaveAccessibleDescription('Enter a valid date (YYYY-MM-DD).')
+    await to.fill('2027-02-29')
+    await expect(to).toHaveAccessibleDescription('Enter a valid date (YYYY-MM-DD).')
+    await from.fill('2028-02-29')
+    await to.fill('2028-02-28')
+    await expect(to).toHaveAccessibleDescription('Start date must be on or before end date.')
+    await to.fill('2028-02-29')
+    await expect(to).toHaveAttribute('aria-invalid', 'false')
+})
+
 test('a rejected booking keeps the editable form and allows a corrected request', async ({ page }) => {
     await allowBooking(page, todayTokyo())
     const submitted: { requestId: string; localStart: string }[] = []

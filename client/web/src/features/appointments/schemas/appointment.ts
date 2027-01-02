@@ -1,12 +1,12 @@
 import { z } from 'zod'
 
-const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/
+const appointmentDate = z.string().min(1, 'dateRequired').pipe(z.iso.date('invalidDate'))
 const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/
 
 export const appointmentFilterSchema = z
     .object({
-        fromDate: z.string().regex(isoDatePattern, 'dateRequired'),
-        toDate: z.string().regex(isoDatePattern, 'dateRequired'),
+        fromDate: appointmentDate,
+        toDate: appointmentDate,
         employeeFilter: z.string(),
         includeCancelled: z.boolean(),
     })
@@ -17,7 +17,7 @@ export type AppointmentFilterFormValues = z.infer<typeof appointmentFilterSchema
 export const appointmentScheduleSchema = z
     .object({
         serviceIds: z.array(z.string()).min(1, 'servicesRequired'),
-        date: z.string().regex(isoDatePattern, 'dateRequired'),
+        date: appointmentDate,
         startTime: z.string().regex(timePattern, 'timeRequired'),
         endTime: z.string().refine(v => v === '' || timePattern.test(v), 'timeRequired'),
     })

@@ -23,6 +23,7 @@ import { SelectField } from '@/components/SelectField/SelectField'
 import { ConfirmationDialog } from '@/features/administration/components/ConfirmationDialog/ConfirmationDialog'
 import type { AdminProps } from '@/features/administration/types/AdminProps'
 import { can, grants } from '@/features/access/utils/capabilities'
+import { employeeDate } from '@/features/employees/schemas/employeeForm'
 import { useAdminWrite } from '@/hooks/useAdminWrite'
 import { useEmployeeCopy } from '@/hooks/useEmployeeCopy'
 import { feedback, field } from './employeeFields'
@@ -37,13 +38,13 @@ function todayAt(branch?: Branch) {
 }
 const branchSchema = (branches: Branch[]) =>
     z
-        .object({ branchId: z.string().min(1, 'required'), effectiveFrom: z.iso.date('required') })
+        .object({ branchId: z.string().min(1, 'required'), effectiveFrom: employeeDate })
         .refine(value => value.effectiveFrom >= todayAt(branches.find(branch => branch.id === value.branchId)), {
             path: ['effectiveFrom'],
             message: 'beforeToday',
         })
 type BranchChange = z.infer<ReturnType<typeof branchSchema>>
-const terminationSchema = z.object({ terminationDate: z.string().min(1, 'required') })
+const terminationSchema = z.object({ terminationDate: employeeDate })
 
 type Props = AdminProps & { employee: Employee; branchOptions: Branch[]; onClose: () => void; reload: () => void }
 

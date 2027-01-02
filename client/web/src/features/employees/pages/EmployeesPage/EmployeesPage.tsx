@@ -23,6 +23,7 @@ import { employeeFormSchema, toNewEmployee, type EmployeeForm } from '@/features
 import { can, grants } from '@/features/access/utils/capabilities'
 import { useEmployeeCopy } from '@/hooks/useEmployeeCopy'
 import { useScopedRead } from '@/hooks/useScopedRead'
+import { feedback as employeeFeedback } from '@/features/employees/components/EmployeeDetails/employeeFields'
 import { EmployeeDetails } from '@/features/employees/components/EmployeeDetails/EmployeeDetails'
 import '@/assets/scss/Administration.scss'
 import '@/assets/scss/Directory.scss'
@@ -182,12 +183,7 @@ function EmployeeEditor({
     })
     const selectedCode = useWatch({ control: form.control, name: 'payrollCodeId' })
     const allowanceCurrency = payrollCodes.find(item => item.id === selectedCode)?.latestRate.currency
-    const feedback = (name: keyof EmployeeForm) => {
-        const message = form.formState.errors[name]?.message
-        return message && Object.hasOwn({ required: 1, emailInvalid: 1, tooLong: 1, amountInvalid: 1 }, message)
-            ? t(message as 'required' | 'emailInvalid' | 'tooLong' | 'amountInvalid')
-            : undefined
-    }
+    const feedback = (name: keyof EmployeeForm) => employeeFeedback(t, form, name)
     const input = (name: keyof EmployeeForm, label: Parameters<typeof t>[0], type = 'text') => {
         const { ref, ...field } = form.register(name)
         const message = feedback(name)

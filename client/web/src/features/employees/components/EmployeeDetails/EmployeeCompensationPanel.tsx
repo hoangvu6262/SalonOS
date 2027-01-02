@@ -10,6 +10,7 @@ import { Toast } from '@/components/Toast/Toast'
 import { can, grants } from '@/features/access/utils/capabilities'
 import { AdminLoading, AdminReadFailure } from '@/features/administration/components/AdminState/AdminState'
 import type { AdminProps } from '@/features/administration/types/AdminProps'
+import { employeeDate } from '@/features/employees/schemas/employeeForm'
 import { useActivePayrollCodes } from '@/hooks/useActivePayrollCodes'
 import type { useAdminWrite } from '@/hooks/useAdminWrite'
 import { useEmployeeCopy } from '@/hooks/useEmployeeCopy'
@@ -20,7 +21,7 @@ import { feedback, field } from './employeeFields'
 const compensationSchema = z.object({
     payrollCodeId: z.string().min(1, 'required'),
     revisionId: z.string().min(1, 'required'),
-    effectiveFrom: z.string().min(1, 'required'),
+    effectiveFrom: employeeDate,
     travelAllowance: z
         .string()
         .trim()

@@ -9,7 +9,14 @@ export function feedback<T extends FieldValues>(
     name: Path<T>
 ) {
     const message = form.getFieldState(name, form.formState).error?.message
-    if (message === 'required' || message === 'tooLong' || message === 'amountInvalid') return t(message)
+    if (
+        message === 'required' ||
+        message === 'invalidDate' ||
+        message === 'emailInvalid' ||
+        message === 'tooLong' ||
+        message === 'amountInvalid'
+    )
+        return t(message)
 }
 
 export function field<T extends FieldValues>(

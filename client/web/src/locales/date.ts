@@ -1,6 +1,7 @@
 export const dateMessages = {
     en: {
         placeholder: 'YYYY-MM-DD',
+        invalidDate: 'Enter a valid date (YYYY-MM-DD).',
         openCalendar: 'Choose date',
         previousMonth: 'Previous month',
         nextMonth: 'Next month',
@@ -13,6 +14,7 @@ export const dateMessages = {
     },
     vi: {
         placeholder: 'YYYY-MM-DD',
+        invalidDate: 'Nhập ngày hợp lệ theo định dạng YYYY-MM-DD.',
         openCalendar: 'Chọn ngày',
         previousMonth: 'Tháng trước',
         nextMonth: 'Tháng sau',
