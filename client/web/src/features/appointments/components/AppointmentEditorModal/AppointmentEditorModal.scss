@@ -8,6 +8,11 @@
     gap: vars.$space-lg;
 }
 
+.appointment-editor__payment {
+    flex: 1;
+    min-width: 0;
+}
+
 .appointment-editor__grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));

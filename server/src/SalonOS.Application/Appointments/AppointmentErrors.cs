@@ -4,6 +4,9 @@ namespace SalonOS.Application.Appointments;
 
 public static class AppointmentErrors
 {
+    public static readonly ApplicationError SourceUnavailable = new(
+        "appointments.source_unavailable", "Choose an active booking source.", ErrorKind.Validation);
+
     public static readonly ApplicationError SlotUnavailable = new(
         "appointments.slot_unavailable",
         "The selected employee already has an overlapping appointment.",

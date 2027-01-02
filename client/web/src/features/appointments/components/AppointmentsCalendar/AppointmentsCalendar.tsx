@@ -9,7 +9,7 @@ import type { EventResizeDoneArg } from '@fullcalendar/interaction'
 import MoreHorizRounded from '@mui/icons-material/MoreHorizRounded'
 import { useMediaQuery } from '@mui/material'
 import type { AppointmentsApi, AppointmentSummary } from '@/api/appointments'
-import { appointmentErrorMessage } from '@/features/appointments/utils/errorMessage'
+import { appointmentErrorMessage, extractErrorCode } from '@/features/appointments/utils/errorMessage'
 import { useLanguage } from '@/hooks/useLanguage'
 import { appointmentMessages } from '@/locales/appointments'
 import {
@@ -192,6 +192,7 @@ export default function AppointmentsCalendar({
         } catch (err) {
             revert()
             onMoveError(appointmentErrorMessage(err, language))
+            if (extractErrorCode(err) === 'work.conflict') onSelectEvent(eventId)
         }
     }
 

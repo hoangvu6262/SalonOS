@@ -87,7 +87,8 @@ public sealed record AppointmentView(
     string LocalStart = "",
     string LocalServiceEnd = "",
     string LocalCleanupEnd = "",
-    string BranchTimeZone = "");
+    string BranchTimeZone = "",
+    Guid? BookingSourceId = null);
 
 public sealed record AppointmentRecord(
     Guid Id,
@@ -107,7 +108,8 @@ public sealed record AppointmentRecord(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     long Version,
-    Guid[] ServiceIds);
+    Guid[] ServiceIds,
+    long? WorkRevision = null);
 
 public sealed record AppointmentClusterItem(
     Guid AppointmentId,
@@ -133,7 +135,8 @@ public sealed record AppointmentInsert(
     Guid RequestId,
     Guid CreatedByMemberId,
     DateTimeOffset Now,
-    Guid[] ServiceIds);
+    Guid[] ServiceIds,
+    Guid? BookingSourceId = null);
 
 public sealed record AppointmentUpdate(
     Guid OrganizationId,

@@ -1,6 +1,7 @@
 using SalonOS.Application.Abstractions.Appointments;
 using SalonOS.Application.Availability.CheckVisit;
 using SalonOS.Application.Common;
+using SalonOS.Application.CompletedWork;
 using SalonOS.Domain.Appointments;
 using SalonOS.Domain.Availability;
 
@@ -10,7 +11,8 @@ public sealed class AppointmentScheduler(
     IAppointmentStore store,
     VisitQuery visits,
     TimeProvider clock,
-    AppointmentOptions options)
+    AppointmentOptions options,
+    WorkSchedule? pendingWork = null)
 {
     public async Task<OperationResult<CheckAppointmentResult>> CheckAsync(
         CheckAppointmentInput input,
@@ -166,7 +168,8 @@ public sealed class AppointmentScheduler(
                 command.RequestId,
                 command.ActorMemberId,
                 now,
-                command.ServiceIds);
+                command.ServiceIds,
+                command.BookingSourceId);
 
             var history = new AppointmentHistoryInsert(
                 command.OrganizationId,
@@ -188,21 +191,46 @@ public sealed class AppointmentScheduler(
         }, ct);
     }
 
-    public async Task<OperationResult<AppointmentView>> MoveAsync(
-        Guid actorMemberId,
-        MoveAppointmentInput input,
-        CancellationToken ct)
+    private async Task<OperationResult<AppointmentView>> ChangeAsync<T>(
+        Guid accountId, Guid actorMemberId, T input,
+        Func<IAppointmentTransaction, AppointmentRecord, Task<OperationResult<AppointmentView>>> change,
+        CancellationToken ct) where T : IScheduleChange
     {
-        if (input.ExpectedVersion <= 0)
-            return OperationResult<AppointmentView>.Failure(AppointmentErrors.StaleVersion);
-
         return await store.ExecuteBranchLockedAsync(input.OrganizationId, input.BranchId, async tx =>
         {
             var existing = await tx.GetForUpdateAsync(input.OrganizationId, input.BranchId, input.AppointmentId, ct);
             if (existing is null)
                 return OperationResult<AppointmentView>.Failure(AppointmentErrors.NotFound);
+            WorkRequest? workRequest = null;
+            if (existing.WorkRevision.HasValue)
+            {
+                if (pendingWork is null) return OperationResult<AppointmentView>.Failure(WorkErrors.Conflict);
+                var check = await pendingWork.PrepareAsync(accountId, actorMemberId, existing, input, ct);
+                if (!check.IsSuccess) return OperationResult<AppointmentView>.Failure(check.Error!);
+                workRequest = check.Value;
+                if (workRequest is null)
+                    return await pendingWork.ReplayAsync(existing, ct);
+            }
             if (existing.Version != input.ExpectedVersion)
                 return OperationResult<AppointmentView>.Failure(AppointmentErrors.StaleVersion);
+            var result = await change(tx, existing);
+            if (result.IsSuccess && workRequest is not null)
+                await pendingWork!.CopyAsync(result.Value!, actorMemberId, existing.WorkRevision!.Value, workRequest, ct);
+            return result;
+        }, ct);
+    }
+
+    public async Task<OperationResult<AppointmentView>> MoveAsync(
+        Guid actorMemberId,
+        MoveAppointmentInput input,
+        CancellationToken ct,
+        Guid accountId = default)
+    {
+        if (input.ExpectedVersion <= 0)
+            return OperationResult<AppointmentView>.Failure(AppointmentErrors.StaleVersion);
+
+        return await ChangeAsync(accountId, actorMemberId, input, async (tx, existing) =>
+        {
             if (!AppointmentTransitions.CanMove(existing.Status))
                 return OperationResult<AppointmentView>.Failure(AppointmentErrors.InvalidStatus);
 
@@ -279,21 +307,16 @@ public sealed class AppointmentScheduler(
     public async Task<OperationResult<AppointmentView>> AssignAsync(
         Guid actorMemberId,
         AssignAppointmentInput input,
-        CancellationToken ct)
+        CancellationToken ct,
+        Guid accountId = default)
     {
         if (input.ExpectedVersion <= 0)
             return OperationResult<AppointmentView>.Failure(AppointmentErrors.StaleVersion);
         if (input.EmployeeId == Guid.Empty)
             return OperationResult<AppointmentView>.Failure(AppointmentErrors.EmployeeUnavailable);
 
-        return await store.ExecuteBranchLockedAsync(input.OrganizationId, input.BranchId, async tx =>
+        return await ChangeAsync(accountId, actorMemberId, input, async (tx, existing) =>
         {
-            var existing = await tx.GetForUpdateAsync(input.OrganizationId, input.BranchId, input.AppointmentId, ct);
-            if (existing is null)
-                return OperationResult<AppointmentView>.Failure(AppointmentErrors.NotFound);
-            if (existing.Version != input.ExpectedVersion)
-                return OperationResult<AppointmentView>.Failure(AppointmentErrors.StaleVersion);
-
             var nextStatus = AppointmentTransitions.ForAssign(existing.Status, input.Confirm);
             if (nextStatus is null)
                 return OperationResult<AppointmentView>.Failure(AppointmentErrors.InvalidStatus);
@@ -436,6 +459,8 @@ public sealed class AppointmentScheduler(
                 return OperationResult<AppointmentView>.Failure(AppointmentErrors.NotFound);
             if (existing.Version != input.ExpectedVersion)
                 return OperationResult<AppointmentView>.Failure(AppointmentErrors.StaleVersion);
+            if (existing.WorkRevision.HasValue)
+                return OperationResult<AppointmentView>.Failure(WorkErrors.Cancellation);
             if (!AppointmentTransitions.CanCancel(existing.Status))
                 return OperationResult<AppointmentView>.Failure(AppointmentErrors.InvalidStatus);
 

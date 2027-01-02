@@ -6,6 +6,36 @@ namespace SalonOS.Application.Tests.Availability;
 
 public sealed class CheckVisitTests
 {
+    private sealed class OvernightReader(Guid employee, WorkingPeriod[]? replacement) : IVisitReader
+    {
+        public Task<VisitData?> LoadAsync(VisitInput input, CancellationToken ct)
+        {
+            VisitStaff staff = input.LocalStart.Day == 1
+                ? new(employee, input.ServiceIds, [new(1380, 1440)], null)
+                : new(employee, input.ServiceIds, [new(0, 30)], replacement);
+            return Task.FromResult<VisitData?>(new(TimeZoneInfo.Utc, [new(60, null, 10)], null, 0, [staff]));
+        }
+    }
+
+    [Fact]
+    public async Task OvernightWorkRequiresTheSameEmployeeWithContinuousEffectiveHours()
+    {
+        var employee = Guid.NewGuid();
+        var visit = new VisitInput(Guid.NewGuid(), Guid.NewGuid(), new(2027, 1, 1, 23, 30, 0), [Guid.NewGuid()], employee);
+        async Task<Guid[]> Eligible(WorkingPeriod[]? replacement)
+        {
+            var query = new VisitQuery(new OvernightReader(employee, replacement));
+            var result = await query.CheckAsync(visit, null, default);
+            Assert.True(result.IsSuccess);
+            return result.Value!.EmployeeIds;
+        }
+
+        Assert.Equal(employee, Assert.Single(await Eligible(null)));
+        Assert.Empty(await Eligible([]));
+        Assert.Empty(await Eligible([new(1, 30)]));
+        Assert.Empty(await Eligible([new(0, 29)]));
+    }
+
     [Fact]
     public void CannotSplitServicesAcrossEmployees()
     {

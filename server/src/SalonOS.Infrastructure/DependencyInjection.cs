@@ -14,6 +14,8 @@ using SalonOS.Infrastructure.Persistence.Customers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SalonOS.Application.Abstractions.Appointments;
+using SalonOS.Application.Abstractions.CompletedWork;
+using SalonOS.Infrastructure.Persistence.CompletedWork;
 using SalonOS.Application.Appointments;
 using SalonOS.Infrastructure.Persistence.Appointments;
 using SalonOS.Application.Abstractions.Authentication;
@@ -52,6 +54,7 @@ public static class DependencyInjection
         services.AddScoped<IVisitReader, VisitReader>();
         services.AddScoped<VisitQuery>();
         services.AddSingleton(new AppointmentOptions());
+        services.AddScoped<IWorkStore, WorkStore>();
         services.AddScoped<IAppointmentStore, AppointmentStore>();
         services.AddScoped<AppointmentScheduler>();
         services.AddScoped<IServiceStore, ServiceStore>();

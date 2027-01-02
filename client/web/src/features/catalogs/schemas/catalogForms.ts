@@ -1,11 +1,11 @@
+import { amountPattern } from '@/utils/amount'
 import { z } from 'zod'
 import type { CatalogInput } from '@/api/catalogs'
 
 const nameLimit = 64
 const noteLimit = 512
 const maximumPercent = 100
-// Validate the integer part as text to retain all 19 significant digits.
-const amountPattern = /^(?:0|[1-9]\d{0,14})(?:\.\d{1,4})?$/
+
 export const zeroFee = (value: string) => /^0(?:\.0{1,4})?$/.test(value.trim())
 const paymentMethodSchema = z.object({
     kind: z.literal('paymentMethods'),
