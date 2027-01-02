@@ -2,38 +2,31 @@ import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined'
 import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined'
 import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined'
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined'
-import { currencyLabel } from '@/utils/currency'
 import { Toast } from '@/components/Toast/Toast'
-import { useCallback, useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
 import { Button, Paper, Stack, Tab, Tabs, Typography } from '@mui/material'
 import { InvitationToken } from '@/features/employees/components/InvitationToken/InvitationToken'
 import { Controller, useForm, useWatch } from 'react-hook-form'
-import type { FieldValues, Path, UseFormReturn } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import type { Branch } from '@/api/access'
 import {
     changeEmployeeBranches,
-    changeEmployeeCompensation,
-    readEmployeeCompensation,
     resendEmployeeInvitation,
     terminateEmployee,
     updateEmployee,
     type Employee,
 } from '@/api/employees'
-import { readPayrollRates } from '@/api/payrollCodes'
 import { DateField } from '@/components/DateField/DateField'
-import { InputField } from '@/components/InputField/InputField'
 import { Modal } from '@/components/Modal/Modal'
 import { SelectField } from '@/components/SelectField/SelectField'
 import { ConfirmationDialog } from '@/features/administration/components/ConfirmationDialog/ConfirmationDialog'
 import type { AdminProps } from '@/features/administration/types/AdminProps'
 import { can, grants } from '@/features/access/utils/capabilities'
 import { useAdminWrite } from '@/hooks/useAdminWrite'
-import { AdminLoading, AdminReadFailure } from '@/features/administration/components/AdminState/AdminState'
-import { useActivePayrollCodes } from '@/hooks/useActivePayrollCodes'
 import { useEmployeeCopy } from '@/hooks/useEmployeeCopy'
-import { useScopedRead } from '@/hooks/useScopedRead'
+import { feedback, field } from './employeeFields'
+import { EmployeeCompensationPanel } from './EmployeeCompensationPanel'
 
 const profileSchema = z.object({
     fullName: z.string().trim().min(1, 'required').max(160, 'tooLong'),
@@ -50,15 +43,6 @@ const branchSchema = (branches: Branch[]) =>
             message: 'beforeToday',
         })
 type BranchChange = z.infer<ReturnType<typeof branchSchema>>
-const compensationSchema = z.object({
-    payrollCodeId: z.string().min(1, 'required'),
-    revisionId: z.string().min(1, 'required'),
-    effectiveFrom: z.string().min(1, 'required'),
-    travelAllowance: z
-        .string()
-        .trim()
-        .regex(/^\d+(\.\d{1,2})?$/, 'amountInvalid'),
-})
 const terminationSchema = z.object({ terminationDate: z.string().min(1, 'required') })
 
 type Props = AdminProps & { employee: Employee; branchOptions: Branch[]; onClose: () => void; reload: () => void }
@@ -74,22 +58,6 @@ export function EmployeeDetails({ employee, branchOptions, onClose, reload, ...p
     const mayViewCompensation =
         can(props.organizationAccess, grants.employeeCompensationView) &&
         props.organizationAccess.enabledFeatures.includes('payroll')
-    const mayEditCompensation =
-        mayViewCompensation &&
-        can(props.organizationAccess, grants.employeeCompensationEdit) &&
-        can(props.organizationAccess, grants.payrollCodes) &&
-        !employee.terminationDate
-    const loadCompensation = useCallback(
-        (signal: AbortSignal) =>
-            mayViewCompensation
-                ? readEmployeeCompensation(props.organizationId, employee.id, signal)
-                : Promise.resolve([]),
-        [employee.id, mayViewCompensation, props.organizationId]
-    )
-    const compensation = useScopedRead(
-        JSON.stringify([props.organizationId, employee.id, mayViewCompensation]),
-        loadCompensation
-    )
     const profile = useForm({
         resolver: zodResolver(profileSchema),
         defaultValues: { fullName: employee.fullName, phone: employee.phone },
@@ -118,50 +86,14 @@ export function EmployeeDetails({ employee, branchOptions, onClose, reload, ...p
         .sort()[0]
     const retainsTransfer =
         nextDate && !employee.branches.some(item => item.branchId === selectedId && item.effectiveFrom === nextDate)
-    const latestCompensation = compensation.state.status === 'ready' ? compensation.state.data[0] : undefined
-    const compensationForm = useForm({
-        resolver: zodResolver(compensationSchema),
-        values: {
-            payrollCodeId: latestCompensation?.payrollCodeId ?? '',
-            revisionId: latestCompensation?.revisionId ?? '',
-            effectiveFrom: '',
-            travelAllowance: String(latestCompensation?.travelAllowance ?? 0),
-        },
-    })
     const termination = useForm({ resolver: zodResolver(terminationSchema), defaultValues: { terminationDate: '' } })
-    const [payrollCodeId, revisionId] = useWatch({
-        control: compensationForm.control,
-        name: ['payrollCodeId', 'revisionId'],
-    })
     const [tab, setTab] = useState<EmployeeTab>('profile')
     const serverDateError = tab === 'branches' && write.fieldErrors?.effectiveFrom?.[0]
     const [terminateOpen, setTerminateOpen] = useState(false)
     const [invitationToken, setInvitationToken] = useState<string>()
-    const payroll = useActivePayrollCodes(props.organizationId, tab === 'compensation' && mayEditCompensation)
-    const activeCodeId = payroll.codes.find(code => code.id === payrollCodeId)?.id
-    const loadRates = useCallback(
-        (signal: AbortSignal) =>
-            activeCodeId ? readPayrollRates(props.organizationId, activeCodeId, signal) : Promise.resolve([]),
-        [props.organizationId, activeCodeId]
-    )
-    const revisions = useScopedRead(JSON.stringify([props.organizationId, activeCodeId]), loadRates)
-    const rates = revisions.state.status === 'ready' ? revisions.state.data : []
-    const selectedRate = rates.find(rate => rate.id === revisionId)
-    useEffect(() => {
-        if (!activeCodeId || revisions.state.status !== 'ready' || selectedRate) return
-        compensationForm.setValue('revisionId', revisions.state.data[0]?.id ?? '')
-    }, [activeCodeId, compensationForm, revisions.state, selectedRate])
     const saveAndReload = () => {
         reload()
         onClose()
-    }
-    const feedback = (
-        form: typeof profile | typeof assignment | typeof compensationForm | typeof termination,
-        name: string
-    ) => {
-        const message = (form.formState.errors as Record<string, { message?: string }>)[name]?.message
-        if (message === 'required' || message === 'tooLong' || message === 'amountInvalid') return t(message)
-        return undefined
     }
     function saveBranch(value: BranchChange, advanceStartDate = false) {
         if (value.effectiveFrom < employee.startDate && !advanceStartDate) {
@@ -185,7 +117,7 @@ export function EmployeeDetails({ employee, branchOptions, onClose, reload, ...p
             : serverDateError === 'employees.assignment_in_past' ||
                 assignment.formState.errors.effectiveFrom?.message === 'beforeToday'
               ? t('beforeToday').replace('{date}', formatDate(today))
-              : feedback(assignment, 'effectiveFrom')
+              : feedback(t, assignment, 'effectiveFrom')
     function saveError() {
         if (write.error === 'employees.assignment_overlap') return t('overlap')
         if (write.error === 'employees.stale_version') return t('stale')
@@ -195,9 +127,7 @@ export function EmployeeDetails({ employee, branchOptions, onClose, reload, ...p
     }
     const profileId = useId(),
         branchId = useId(),
-        compensationId = useId(),
         terminationId = useId()
-    const compensationItems = compensation.state.status === 'ready' ? compensation.state.data : []
     return (
         <>
             <Modal
@@ -256,11 +186,18 @@ export function EmployeeDetails({ employee, branchOptions, onClose, reload, ...p
                                         profile,
                                         'fullName',
                                         t('fullName'),
-                                        feedback(profile, 'fullName'),
+                                        feedback(t, profile, 'fullName'),
                                         'text',
                                         !mayEdit
                                     )}
-                                    {field(profile, 'phone', t('phone'), feedback(profile, 'phone'), 'text', !mayEdit)}
+                                    {field(
+                                        profile,
+                                        'phone',
+                                        t('phone'),
+                                        feedback(t, profile, 'phone'),
+                                        'text',
+                                        !mayEdit
+                                    )}
                                 </div>
                                 {mayEdit && (
                                     <Stack direction="row" spacing={1}>
@@ -345,8 +282,8 @@ export function EmployeeDetails({ employee, branchOptions, onClose, reload, ...p
                                                             )
                                                     }}
                                                     inputRef={control.ref}
-                                                    error={!!feedback(assignment, 'branchId')}
-                                                    helperText={feedback(assignment, 'branchId')}
+                                                    error={!!feedback(t, assignment, 'branchId')}
+                                                    helperText={feedback(t, assignment, 'branchId')}
                                                 />
                                             )}
                                         />
@@ -392,134 +329,14 @@ export function EmployeeDetails({ employee, branchOptions, onClose, reload, ...p
                             )}
                         </section>
                     )}
-                    {tab === 'compensation' && mayViewCompensation && (
-                        <section className="employee-tab-panel">
-                            <Typography component="h3" variant="subtitle1" fontWeight={700}>
-                                {t('compensation')}
-                            </Typography>
-                            {compensation.state.status === 'loading' && <Typography>{t('loading')}</Typography>}
-                            {compensation.state.status === 'failed' && (
-                                <Toast
-                                    event={compensation.state.error}
-                                    severity="error"
-                                    action={<Button onClick={compensation.retry}>{t('retry')}</Button>}
-                                >
-                                    {t('error')}
-                                </Toast>
-                            )}
-                            {compensation.state.status === 'ready' && (
-                                <Stack spacing={1} className="employee-history">
-                                    {compensationItems.length === 0 && <Typography>{t('noCompensation')}</Typography>}
-                                    {compensationItems.map(item => (
-                                        <Paper variant="outlined" key={item.id} className="employee-history-row">
-                                            <span>
-                                                <strong>{item.payrollCode}</strong> ·{' '}
-                                                {item.monthlyAmount ?? item.hourlyAmount} {item.currency}
-                                            </span>
-                                            <span>
-                                                {item.effectiveFrom} → {item.effectiveTo ?? t('noEndDate')} ·{' '}
-                                                {t('travelAllowance')}: {item.travelAllowance}{' '}
-                                                {currencyLabel(item.currency)}
-                                            </span>
-                                        </Paper>
-                                    ))}
-                                </Stack>
-                            )}
-                            {mayEditCompensation && payroll.state.status === 'loading' && <AdminLoading />}
-                            {mayEditCompensation && payroll.state.status === 'failed' && (
-                                <AdminReadFailure {...props} error={payroll.state.error} retry={payroll.retry} />
-                            )}
-                            {mayEditCompensation && payroll.state.status === 'ready' && (
-                                <Stack
-                                    id={compensationId}
-                                    component="form"
-                                    spacing={2}
-                                    className="employee-section"
-                                    onSubmit={compensationForm.handleSubmit(value => {
-                                        if (
-                                            value.payrollCodeId !== activeCodeId ||
-                                            !rates.some(rate => rate.id === value.revisionId)
-                                        )
-                                            return
-                                        void write.run(
-                                            () =>
-                                                changeEmployeeCompensation(props.organizationId, employee, {
-                                                    payrollCodeId: value.payrollCodeId,
-                                                    revisionId: value.revisionId,
-                                                    effectiveFrom: value.effectiveFrom,
-                                                    travelAllowance: Number(value.travelAllowance),
-                                                }),
-                                            saveAndReload
-                                        )
-                                    })}
-                                >
-                                    {revisions.state.status === 'failed' && (
-                                        <AdminReadFailure
-                                            {...props}
-                                            error={revisions.state.error}
-                                            retry={revisions.retry}
-                                        />
-                                    )}
-                                    <div className="employee-form-grid">
-                                        <Controller
-                                            control={compensationForm.control}
-                                            name="payrollCodeId"
-                                            render={({ field: control }) => (
-                                                <SelectField
-                                                    label={t('payrollCode')}
-                                                    options={payroll.codes.map(item => ({
-                                                        id: item.id,
-                                                        name: item.code,
-                                                    }))}
-                                                    value={control.value}
-                                                    onChange={id => {
-                                                        compensationForm.setValue('revisionId', '')
-                                                        control.onChange(id)
-                                                    }}
-                                                    inputRef={control.ref}
-                                                />
-                                            )}
-                                        />
-                                        <Controller
-                                            control={compensationForm.control}
-                                            name="revisionId"
-                                            render={({ field: control }) => (
-                                                <SelectField
-                                                    label={t('revision')}
-                                                    disabled={!rates.length}
-                                                    options={rates.map(item => ({
-                                                        id: item.id,
-                                                        name: `${item.effectiveFrom} · ${item.monthlyAmount ?? item.hourlyAmount} ${item.currency}`,
-                                                    }))}
-                                                    value={control.value}
-                                                    onChange={control.onChange}
-                                                    inputRef={control.ref}
-                                                />
-                                            )}
-                                        />
-                                        {field(
-                                            compensationForm,
-                                            'effectiveFrom',
-                                            t('effectiveFrom'),
-                                            feedback(compensationForm, 'effectiveFrom'),
-                                            'date'
-                                        )}
-                                        {field(
-                                            compensationForm,
-                                            'travelAllowance',
-                                            t('travelAllowance'),
-                                            feedback(compensationForm, 'travelAllowance'),
-                                            'text',
-                                            false,
-                                            selectedRate?.currency
-                                        )}
-                                    </div>
-                                    <Button type="submit" variant="contained" disabled={write.pending || !selectedRate}>
-                                        {t('applyCompensation')}
-                                    </Button>
-                                </Stack>
-                            )}
-                        </section>
+                    {mayViewCompensation && (
+                        <EmployeeCompensationPanel
+                            {...props}
+                            active={tab === 'compensation'}
+                            employee={employee}
+                            write={write}
+                            onSaved={saveAndReload}
+                        />
                     )}
                     {tab === 'account' && mayEdit && (
                         <section className="employee-tab-panel employee-account-actions">
@@ -562,7 +379,7 @@ export function EmployeeDetails({ employee, branchOptions, onClose, reload, ...p
                                     termination,
                                     'terminationDate',
                                     t('terminationDate'),
-                                    feedback(termination, 'terminationDate'),
+                                    feedback(t, termination, 'terminationDate'),
                                     'date'
                                 )}
                                 <Button type="submit" color="error" variant="contained">
@@ -617,49 +434,5 @@ export function EmployeeDetails({ employee, branchOptions, onClose, reload, ...p
                 </Modal>
             )}
         </>
-    )
-}
-
-function field<T extends FieldValues>(
-    form: UseFormReturn<T>,
-    name: Path<T>,
-    label: string,
-    helperText?: string,
-    type = 'text',
-    disabled = false,
-    currency?: string
-) {
-    if (type === 'date') {
-        return (
-            <Controller
-                control={form.control}
-                name={name}
-                render={({ field: dateField }) => (
-                    <DateField
-                        label={label}
-                        value={dateField.value ?? ''}
-                        onChange={dateField.onChange}
-                        onBlur={dateField.onBlur}
-                        inputRef={dateField.ref}
-                        disabled={disabled}
-                        error={!!helperText}
-                        helperText={helperText}
-                    />
-                )}
-            />
-        )
-    }
-    const { ref, ...input } = form.register(name)
-    return (
-        <InputField
-            {...input}
-            currency={currency}
-            inputRef={ref}
-            label={label}
-            type={type}
-            disabled={disabled}
-            error={!!helperText}
-            helperText={helperText}
-        />
     )
 }

@@ -12,8 +12,6 @@ import {
     Chip,
     CircularProgress,
     FormControlLabel,
-    Radio,
-    RadioGroup,
     Stack,
     Tab,
     Tabs,
@@ -21,12 +19,7 @@ import {
     ToggleButtonGroup,
     Typography,
 } from '@mui/material'
-import type {
-    AppointmentsApi,
-    AppointmentView,
-    CheckAppointmentResult,
-    CreateAppointmentRequest,
-} from '@/api/appointments'
+import type { AppointmentsApi, AppointmentView, CreateAppointmentRequest } from '@/api/appointments'
 import { customerApi } from '@/api/customers'
 import type { ServiceRow } from '@/api/services'
 import { DateField } from '@/components/DateField/DateField'
@@ -38,17 +31,20 @@ import { Toast } from '@/components/Toast/Toast'
 import {
     cancelAppointmentSchema,
     appointmentFormSchema,
-    appointmentScheduleSchema,
     type CancelAppointmentFormValues,
     type AppointmentFormValues,
 } from '@/features/appointments/schemas/appointment'
 import { appointmentErrorMessage, extractErrorCode, validationText } from '@/features/appointments/utils/errorMessage'
 import { statusColor } from '@/features/appointments/utils/statusColor'
 import { AppointmentReadStatus } from '@/features/appointments/components/AppointmentReadStatus/AppointmentReadStatus'
+import { useAppointmentAvailability } from '@/hooks/useAppointmentAvailability'
 import { useScopedRead } from '@/hooks/useScopedRead'
 import { useLanguage } from '@/hooks/useLanguage'
 import { appointmentMessages } from '@/locales/appointments'
-import { branchDate, formatBranchInstant, formatLocalRange, splitLocalDateTime } from '@/utils/branchDate'
+import { branchDate, formatLocalRange, splitLocalDateTime } from '@/utils/branchDate'
+import { EmployeeOptions } from './EmployeeOptions'
+import { AppointmentHistory } from './AppointmentHistory'
+import { AppointmentCancellation } from './AppointmentCancellation'
 import './AppointmentEditorModal.scss'
 
 type EditorSection = 'details' | 'cancel' | 'history'
@@ -79,112 +75,6 @@ type Props = {
     onClose: () => void
     onReconciled: (appointmentId: string) => void
     onMutated: (feedbackMessage: string) => void
-}
-
-function EmployeeOptions({
-    loading,
-    result,
-    error,
-    selectedEmployeeId,
-    onSelectEmployee,
-    allowUnassigned,
-    retry,
-    busy,
-}: {
-    loading: boolean
-    result: CheckAppointmentResult | null
-    error: string | null
-    selectedEmployeeId: string
-    onSelectEmployee: (id: string) => void
-    allowUnassigned: boolean
-    retry: () => void
-    busy: boolean
-}) {
-    const { language } = useLanguage()
-    const copy = appointmentMessages[language]
-
-    if (loading) {
-        return (
-            <div className="appointment-editor__availability">
-                <Stack direction="row" spacing={1} alignItems="center" className="appointment-editor__check-status">
-                    <CircularProgress size={16} />
-                    <Typography variant="body2" color="text.secondary">
-                        {copy.editor.checkingAvailability}
-                    </Typography>
-                </Stack>
-            </div>
-        )
-    }
-
-    if (error) {
-        return (
-            <Alert
-                severity="warning"
-                variant="outlined"
-                action={<Button onClick={retry}>{copy.actions.refresh}</Button>}
-            >
-                {error}
-            </Alert>
-        )
-    }
-
-    if (!result) return null
-
-    const durationMins = Math.round(
-        (Date.parse(result.window.serviceEndUtc) - Date.parse(result.window.startUtc)) / 60000
-    )
-    const cleanupMins = Math.round(
-        (Date.parse(result.window.cleanupEndUtc) - Date.parse(result.window.serviceEndUtc)) / 60000
-    )
-
-    return (
-        <div className="appointment-editor__availability">
-            <Typography variant="caption" color="text.secondary">
-                {copy.editor.durationSummary(durationMins, cleanupMins)}
-            </Typography>
-            {!allowUnassigned && result.eligibleEmployees.length === 1 && !selectedEmployeeId && (
-                <Alert severity="info" variant="outlined" className="appointment-editor__single-hint">
-                    {copy.editor.singleEligibleHint}
-                </Alert>
-            )}
-
-            {result.eligibleEmployees.length > 0 && (
-                <Typography variant="subtitle2" className="appointment-editor__group-title">
-                    {copy.editor.eligibleHeading}
-                </Typography>
-            )}
-
-            <RadioGroup
-                aria-label={copy.editor.eligibleHeading}
-                value={selectedEmployeeId}
-                onChange={event => onSelectEmployee(event.target.value)}
-            >
-                {allowUnassigned && result.hasUnassignedPlace && (
-                    <FormControlLabel
-                        value=""
-                        control={<Radio size="small" />}
-                        disabled={busy}
-                        label={copy.editor.leaveUnassigned}
-                    />
-                )}
-                {result.eligibleEmployees.length === 0 ? (
-                    <Typography variant="body2" color="text.secondary" className="appointment-editor__empty-note">
-                        {copy.editor.noEligibleEmployees}
-                    </Typography>
-                ) : (
-                    result.eligibleEmployees.map(emp => (
-                        <FormControlLabel
-                            key={emp.id}
-                            value={emp.id}
-                            disabled={busy}
-                            control={<Radio size="small" />}
-                            label={`${emp.fullName} (${emp.code})`}
-                        />
-                    ))
-                )}
-            </RadioGroup>
-        </div>
-    )
 }
 
 function appointmentValues(appointment: AppointmentView): AppointmentFormValues {
@@ -231,13 +121,6 @@ function AppointmentForm({
     const [requestId, setRequestId] = useState(() => crypto.randomUUID())
     const [uncertainBooking, setUncertainBooking] = useState<CreateAppointmentRequest>()
     const services = servicesRead.state.status === 'ready' ? servicesRead.state.data : []
-    const [checkAttempt, setCheckAttempt] = useState(0)
-    const retryCheck = () => setCheckAttempt(value => value + 1)
-    const [checkState, setCheckState] = useState<{
-        key: string
-        result: CheckAppointmentResult | null
-        error: string | null
-    } | null>(null)
     const {
         control,
         handleSubmit,
@@ -289,7 +172,6 @@ function AppointmentForm({
     const canConfirm = appointment?.status === 'pending_confirmation' && capabilities.canConfirm
     const readOnly = !!appointment && !canMove && !canAssign && !canCancel && !canConfirm
     const staleVersion = !creating && extractErrorCode(actionError) === 'appointments.stale_version'
-    const tz = appointment?.branchTimeZone || branchTimeZone
     const customerMode = useWatch({ control, name: 'customerMode' })
     const watchedServices = useWatch({ control, name: 'serviceIds' })
     const watchedDate = useWatch({ control, name: 'date' })
@@ -319,74 +201,17 @@ function AppointmentForm({
         : watchedEnd
           ? `${watchedDate}T${watchedEnd}:00`
           : null
-    const canRunCheck =
-        !uncertainBooking &&
-        (choosingEmployee || scheduleChanged) &&
-        appointmentScheduleSchema.safeParse({
-            date: watchedDate,
-            startTime: watchedStart,
-            endTime: watchedEnd,
-            serviceIds: watchedServices,
-        }).success
-    const checkKey = canRunCheck
-        ? JSON.stringify([
-              appointmentId,
-              appointment?.version,
-              checkAttempt,
-              watchedDate,
-              watchedStart,
-              localEnd,
-              watchedServices,
-              language,
-          ])
-        : ''
-
-    useEffect(() => {
-        if (!canRunCheck) return
-        const controller = new AbortController()
-        const timer = window.setTimeout(() => {
-            void api
-                .check(
-                    {
-                        localStart: `${watchedDate}T${watchedStart}:00`,
-                        localEnd,
-                        excludeAppointmentId: appointmentId,
-                        serviceIds: watchedServices,
-                    },
-                    controller.signal
-                )
-                .then(res => {
-                    if (!controller.signal.aborted) {
-                        setCheckState({ key: checkKey, result: res, error: null })
-                    }
-                })
-                .catch(err => {
-                    if (!controller.signal.aborted) {
-                        setCheckState({ key: checkKey, result: null, error: appointmentErrorMessage(err, language) })
-                    }
-                })
-        }, 180)
-
-        return () => {
-            window.clearTimeout(timer)
-            controller.abort()
-        }
-    }, [
+    const { canRunCheck, checkLoading, checkResult, checkError, retryCheck } = useAppointmentAvailability({
         api,
-        canRunCheck,
-        checkKey,
+        enabled: !uncertainBooking && (choosingEmployee || scheduleChanged),
         appointmentId,
-        appointment?.version,
-        watchedDate,
-        watchedStart,
+        version: appointment?.version,
+        date: watchedDate,
+        startTime: watchedStart,
+        endTime: watchedEnd,
+        serviceIds: watchedServices,
         localEnd,
-        watchedServices,
-        language,
-    ])
-
-    const checkLoading = canRunCheck && checkState?.key !== checkKey
-    const checkResult = canRunCheck && checkState?.key === checkKey ? (checkState?.result ?? null) : null
-    const checkError = canRunCheck && checkState?.key === checkKey ? checkState.error : null
+    })
 
     const customerOptions = useMemo(
         () =>
@@ -966,69 +791,13 @@ function AppointmentForm({
                         </div>
                     )}
                     {section === 'cancel' && canCancel && (
-                        <form className="appointment-editor__section" onSubmit={handleCancel} noValidate>
-                            <Typography variant="body2" color="text.secondary">
-                                {copy.editor.cancelHint}
-                            </Typography>
-                            <Controller
-                                control={cancelForm.control}
-                                name="reason"
-                                render={({ field }) => (
-                                    <InputField
-                                        {...field}
-                                        label={copy.editor.cancelReason}
-                                        multiline
-                                        minRows={2}
-                                        error={!!cancelForm.formState.errors.reason}
-                                        helperText={validationText(
-                                            cancelForm.formState.errors.reason?.message,
-                                            language
-                                        )}
-                                    />
-                                )}
-                            />
-                        </form>
+                        <AppointmentCancellation form={cancelForm} onSubmit={handleCancel} />
                     )}
                     {appointment && section === 'history' && (
-                        <div className="appointment-editor__section">
-                            {appointment.history.length === 0 ? (
-                                <Typography variant="body2" color="text.secondary">
-                                    {copy.editor.noHistory}
-                                </Typography>
-                            ) : (
-                                <ul className="appointment-editor__history">
-                                    {appointment.history.map(entry => (
-                                        <li key={entry.id} className="appointment-editor__history-item">
-                                            <div className="appointment-editor__history-head">
-                                                <strong>
-                                                    {copy.historyEvents[entry.eventType] ?? entry.eventType}
-                                                </strong>
-                                                <Typography variant="caption" color="text.secondary">
-                                                    {formatBranchInstant(entry.occurredAt, tz, language)}
-                                                </Typography>
-                                            </div>
-                                            <Typography variant="body2" color="text.secondary">
-                                                {entry.previousStartAt &&
-                                                entry.newStartAt &&
-                                                entry.previousStartAt !== entry.newStartAt
-                                                    ? `${formatBranchInstant(entry.previousStartAt, tz, language)} → ${formatBranchInstant(entry.newStartAt, tz, language)}`
-                                                    : entry.previousStatus && entry.previousStatus !== entry.newStatus
-                                                      ? `${copy.statuses[entry.previousStatus]} → ${copy.statuses[entry.newStatus]}`
-                                                      : copy.statuses[entry.newStatus]}
-                                            </Typography>
-                                            {entry.reason && (
-                                                <Typography
-                                                    variant="body2"
-                                                    className="appointment-editor__history-reason"
-                                                >
-                                                    {entry.reason}
-                                                </Typography>
-                                            )}
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </div>
+                        <AppointmentHistory
+                            history={appointment.history}
+                            timeZone={appointment.branchTimeZone || branchTimeZone}
+                        />
                     )}
                 </div>
             )}

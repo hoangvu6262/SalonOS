@@ -252,6 +252,10 @@ test('changing payroll code cannot submit a previous revision while loading or a
     const revision = page.getByRole('combobox', { name: 'Rate revision' })
     await expect(revision).toContainText('JPY')
     await page.getByLabel('Effective from').fill('2027-01-04')
+    await page.getByRole('tab', { name: 'Profile' }).click()
+    await page.getByRole('tab', { name: 'Compensation' }).click()
+    await expect(page.getByLabel('Effective from')).toHaveValue('2027-01-04')
+    await expect(revision).toContainText('JPY')
     const started = page.waitForRequest('**/payroll-codes/B/revisions')
     await chooseOption(page, 'Payroll code', 'B')
     await started
