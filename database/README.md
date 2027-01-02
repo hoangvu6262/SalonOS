@@ -4,10 +4,9 @@ PostgreSQL is the default database. SQL migrations define the schema. Update EF 
 
 ## Local
 
-Run these commands from the repository root.
+Complete the [local configuration](../README.md#local-configuration), then run these commands from the repository root.
 
 ```bash
-python3 scripts/setup-local.py
 docker compose up -d postgres
 docker compose run --build --rm migrator
 ```

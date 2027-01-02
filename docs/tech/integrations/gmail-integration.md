@@ -90,19 +90,24 @@ Gmail Watch publishes mailbox changes to the topic. The always-on Worker consume
 
 #### Local Docker on macOS and Windows
 
-Use Docker Desktop with Linux containers. Run Google Cloud CLI and Python in the same environment as Compose. For native Windows use PowerShell. Authenticate once on each computer with `gcloud auth application-default login`. The optional subscription creation command also requires `gcloud auth login` and permission to list and create subscriptions and attach them to the topic. The script does not grant IAM roles.
+Complete the [local configuration](../../../README.md#local-configuration). Use Docker Desktop with Linux containers and run `gcloud auth application-default login` on the host. Use an account with subscriber access as described above.
 
-On a fresh checkout, supply the full development topic. Replace PROJECT and TOPIC in the commands below. Omit `--create-subscription` when the subscription is already provisioned. Without that flag setup only changes local files.
+If the development subscription does not exist, sign in with `gcloud auth login` using an account with permission to create subscriptions and attach them to the topic. Replace PROJECT, TOPIC and SUBSCRIPTION with your identifiers and run the command once. Grant subscriber access to the Worker identity.
 
-```powershell
-python scripts/setup-local.py --topic projects/PROJECT/topics/TOPIC --create-subscription
+```sh
+gcloud pubsub subscriptions create projects/PROJECT/subscriptions/SUBSCRIPTION --topic=projects/PROJECT/topics/TOPIC
 ```
 
-```bash
-python3 scripts/setup-local.py --topic projects/PROJECT/topics/TOPIC --create-subscription
+In the root `.env`, set the topic and subscription to their full resource names and uncomment the two mount settings. For macOS, replace the example path with the absolute path to your ADC file under `$HOME/.config/gcloud/`.
+
+```dotenv
+GMAIL_TOPIC=projects/PROJECT/topics/TOPIC
+GMAIL_PULL_SUBSCRIPTION=projects/PROJECT/subscriptions/SUBSCRIPTION
+GMAIL_ADC_FILE=/Users/NAME/.config/gcloud/application_default_credentials.json
+COMPOSE_FILE=compose.yaml:compose.gmail-local.yaml
 ```
 
-Setup reads the topic from `.env` on subsequent runs. It uses TOPIC-local on macOS and TOPIC-windows on Windows. Set a unique custom `GMAIL_PULL_SUBSCRIPTION` for additional independent databases. Setup detects the ADC file in the standard gcloud directory under the home directory on macOS and under APPDATA on Windows. Compose file lists use a colon on macOS and a semicolon on native Windows. If ADC is missing, authenticate and rerun setup. Custom Compose file lists need to include the overlay manually.
+On native Windows, use the absolute path to `%APPDATA%\gcloud\application_default_credentials.json` with forward slashes and set `COMPOSE_FILE=compose.yaml;compose.gmail-local.yaml`. If you already use a custom Compose file list, append the overlay to that list. Run `docker compose config --quiet` to validate the configuration.
 
 Supply Gmail OAuth settings separately on a new machine. Keep local database passwords, ADC files and key rings private. For a fresh stack run `docker compose up -d --build` and connect the mailbox in SalonOS. For an existing stack use the Worker commands below.
 

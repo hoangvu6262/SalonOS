@@ -2,18 +2,24 @@
 
 The Operating System for Salons. SalonOS uses React, ASP.NET Core 10 with Clean Architecture, and PostgreSQL. The codebase follows a Database First approach and organizes features by use case.
 
+## Local configuration
+
+From the repository root, copy `.env.example` to `.env` if the file is missing. Use `cp .env.example .env` on macOS or Linux, or `Copy-Item .env.example .env` in PowerShell.
+
+Set `SALONOS_DB_PASSWORD` and `SALONOS_APP_PASSWORD` to two different random values. Use a password manager to generate at least 32 characters each using letters, digits, `-` and `_`. Keep the existing passwords if you reuse a PostgreSQL volume. Never commit `.env`.
+
 ## Getting started with Docker Compose
 
 Start Docker Engine or Docker Desktop. The first build requires access to the container image registry, npm, and NuGet.
 
 ```bash
-python3 scripts/setup-local.py
+docker compose config --quiet
 docker compose up --build
 ```
 
-On Windows PowerShell use `python scripts/setup-local.py`. For optional Gmail StreamingPull, follow the [per-machine setup](docs/tech/integrations/gmail-integration.md#local-docker-on-macos-and-windows).
+For optional Gmail StreamingPull, follow the [per-machine setup](docs/tech/integrations/gmail-integration.md#local-docker-on-macos-and-windows).
 
-Open the web app at http://localhost:3000. Check API liveness at http://localhost:5023/health/live and readiness at http://localhost:5023/health/ready. Local PostgreSQL runs at localhost:55432 with the database `salonos` and application account `salonos_app`. The generated local `.env` file contains the password. Never commit it.
+Open the web app at http://localhost:3000. Check API liveness at http://localhost:5023/health/live and readiness at http://localhost:5023/health/ready. Local PostgreSQL runs at localhost:55432 with the database `salonos` and application account `salonos_app`. Its password is `SALONOS_APP_PASSWORD` in `.env`.
 
 Compose starts PostgreSQL → SQL migrator → API → web. Liveness checks only the API. Readiness also checks database connectivity. The web app opens on the English/Vietnamese sign-in screen. [Provision an organization](server/README.md#provision-an-organization) and [set the account password](server/README.md#set-an-account-password) before signing in. The connection check remains available at [/status](http://localhost:3000/status).
 
@@ -21,13 +27,33 @@ Run `docker compose down` to stop the services and keep the data volume. Avoid v
 
 ## Local development with Node and .NET
 
-Use the Node version in `.nvmrc` and the .NET SDK version in `global.json`. Run these commands from the repository root.
+Use the Node version in `.nvmrc` and the .NET SDK version in `global.json`. Complete the [local configuration](#local-configuration) and run these commands from the repository root.
 
 ```bash
-python3 scripts/setup-local.py
 docker compose up --build -d postgres migrator
 dotnet restore server/SalonOS.sln
-python3 scripts/dev-api.py
+```
+
+Set `ConnectionStrings__SalonOS` in the API terminal using the database port and application password from `.env`. For Bash or Zsh, run
+
+```bash
+db_port=$(sed -n 's/^SALONOS_DB_PORT=//p' .env | tr -d '\r')
+app_password=$(sed -n 's/^SALONOS_APP_PASSWORD=//p' .env | tr -d '\r')
+export ConnectionStrings__SalonOS="Host=localhost;Port=$db_port;Database=salonos;Username=salonos_app;Password=$app_password"
+```
+
+For PowerShell, run
+
+```powershell
+$dbLines = Get-Content .env | Where-Object { $_ -match '^SALONOS_(DB_PORT|APP_PASSWORD)=' }
+$dbSettings = ConvertFrom-StringData ($dbLines -join "`n")
+$env:ConnectionStrings__SalonOS = "Host=localhost;Port=$($dbSettings.SALONOS_DB_PORT);Database=salonos;Username=salonos_app;Password=$($dbSettings.SALONOS_APP_PASSWORD)"
+```
+
+Start the API in that terminal. The launch profile uses port 5023 by default. Append `--urls http://localhost:PORT` to override it.
+
+```bash
+dotnet run --project server/src/SalonOS.Api --launch-profile SalonOS.Api
 ```
 
 Open a second terminal.

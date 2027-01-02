@@ -5,8 +5,8 @@ services:
     environment:
       POSTGRES_DB: salonos
       POSTGRES_USER: salonos_migrator
-      POSTGRES_PASSWORD: ${SALONOS_DB_PASSWORD:?Run python3 scripts/setup-local.py}
-      SALONOS_APP_PASSWORD: ${SALONOS_APP_PASSWORD:?Run python3 scripts/setup-local.py}
+      POSTGRES_PASSWORD: ${SALONOS_DB_PASSWORD:?Set SALONOS_DB_PASSWORD in the root .env file}
+      SALONOS_APP_PASSWORD: ${SALONOS_APP_PASSWORD:?Set SALONOS_APP_PASSWORD in the root .env file}
     ports:
       - "127.0.0.1:${SALONOS_DB_PORT:-55432}:5432"
     volumes:
