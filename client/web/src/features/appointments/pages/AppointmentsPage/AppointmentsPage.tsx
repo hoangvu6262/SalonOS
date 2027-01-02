@@ -213,6 +213,7 @@ export function AppointmentsPage({ organizationId, branch, access, overview = fa
                     canAddCustomer,
                 }}
                 onClose={() => setEditor(null)}
+                onReconciled={openAppointment}
                 onMutated={message => {
                     showNotice('success', message)
                     workspace.refresh()

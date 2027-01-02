@@ -1,5 +1,5 @@
 import { Toast } from '@/components/Toast/Toast'
-import { lazy, Suspense } from 'react'
+import { Activity, lazy, Suspense } from 'react'
 import { Button, CircularProgress, Stack, Typography } from '@mui/material'
 import { LanguageSwitch } from '@/components/LanguageSwitch/LanguageSwitch'
 import { useLanguage } from '@/hooks/useLanguage'
@@ -26,9 +26,29 @@ export function SessionPage() {
 
     if (state.status === 'authenticated')
         return (
-            <Suspense fallback={<CircularProgress aria-label={labels.checking} />}>
-                <AppShell key={state.session.accountId} session={state.session} logout={logout} restore={restore} />
-            </Suspense>
+            <>
+                <Activity mode={state.blocked ? 'hidden' : 'visible'}>
+                    <Suspense fallback={<CircularProgress aria-label={labels.checking} />}>
+                        <AppShell
+                            key={state.session.accountId}
+                            session={state.session}
+                            logout={logout}
+                            restore={restore}
+                            recoveryId={state.recoveryId}
+                        />
+                    </Suspense>
+                </Activity>
+                {state.blocked && (
+                    <main className="session-page">
+                        <Stack role="alert" spacing={2} alignItems="center">
+                            <Typography>{labels.unavailable}</Typography>
+                            <Button variant="outlined" onClick={() => void restore(true)}>
+                                {labels.retry}
+                            </Button>
+                        </Stack>
+                    </main>
+                )}
+            </>
         )
 
     return (

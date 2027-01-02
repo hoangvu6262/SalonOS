@@ -29,6 +29,7 @@ type AppointmentLocale = {
         assign: string
         confirm: string
         cancelAppointment: string
+        retryBooking: string
         reloadLatest: string
     }
     queue: { title: string; empty: string; count: (n: number) => string; helper: string }
@@ -46,6 +47,7 @@ type AppointmentLocale = {
     }
     statuses: Record<AppointmentStatus, string>
     editor: {
+        uncertainBooking: (start: string) => string
         createTitle: string
         editTitle: string
         customerModeExisting: string
@@ -93,6 +95,7 @@ type AppointmentLocale = {
         invalidDateRange: string
     }
     feedback: {
+        reconciled: string
         created: string
         moved: string
         assigned: string
@@ -133,6 +136,7 @@ export const appointmentMessages: Record<Language, AppointmentLocale> = {
             assign: 'Assign employee',
             confirm: 'Confirm appointment',
             cancelAppointment: 'Cancel appointment',
+            retryBooking: 'Retry original booking',
             reloadLatest: 'Reload latest',
         },
         queue: {
@@ -160,6 +164,8 @@ export const appointmentMessages: Record<Language, AppointmentLocale> = {
             cancelled: 'Cancelled',
         },
         editor: {
+            uncertainBooking: start =>
+                `We couldn't confirm the booking for ${start}. Retry the original request to retrieve or create it. If you close this window, check the calendar before booking again.`,
             createTitle: 'New appointment',
             editTitle: 'Appointment details',
             customerModeExisting: 'Existing customer',
@@ -214,6 +220,7 @@ export const appointmentMessages: Record<Language, AppointmentLocale> = {
             invalidDateRange: 'Start date must be on or before end date.',
         },
         feedback: {
+            reconciled: 'Booking verified. Check the saved appointment details.',
             created: 'Appointment created.',
             moved: 'Appointment rescheduled.',
             assigned: 'Employee assigned.',
@@ -269,6 +276,7 @@ export const appointmentMessages: Record<Language, AppointmentLocale> = {
             assign: 'Phân công nhân viên',
             confirm: 'Xác nhận lịch hẹn',
             cancelAppointment: 'Hủy lịch hẹn',
+            retryBooking: 'Gửi lại yêu cầu ban đầu',
             reloadLatest: 'Tải bản mới nhất',
         },
         queue: {
@@ -296,6 +304,8 @@ export const appointmentMessages: Record<Language, AppointmentLocale> = {
             cancelled: 'Đã hủy',
         },
         editor: {
+            uncertainBooking: start =>
+                `Chưa xác định được lịch hẹn lúc ${start} đã lưu hay chưa. Gửi lại yêu cầu ban đầu để xem lịch đã lưu hoặc tạo lịch nếu chưa có. Nếu đóng cửa sổ này, hãy kiểm tra lịch trước khi đặt lại.`,
             createTitle: 'Tạo lịch hẹn mới',
             editTitle: 'Chi tiết lịch hẹn',
             customerModeExisting: 'Khách hàng sẵn có',
@@ -350,6 +360,7 @@ export const appointmentMessages: Record<Language, AppointmentLocale> = {
             invalidDateRange: 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.',
         },
         feedback: {
+            reconciled: 'Đã đối chiếu lịch hẹn. Vui lòng kiểm tra thông tin đã lưu.',
             created: 'Đã tạo lịch hẹn.',
             moved: 'Đã đổi giờ lịch hẹn.',
             assigned: 'Đã phân công nhân viên.',

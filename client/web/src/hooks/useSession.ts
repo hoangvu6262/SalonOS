@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { HttpStatusCode, isAxiosError } from 'axios'
+import { isTransientRequestError } from '@/api/client'
 import { sessionApi, type Session } from '@/api/session'
 import type { Credentials } from '@/features/authentication/schemas/signIn'
 
 type State =
     | { status: 'checking' | 'unavailable' | 'signingOut' | 'logoutFailed' }
     | { status: 'anonymous'; notice?: 'expired' }
-    | { status: 'authenticated'; session: Session }
+    | { status: 'authenticated'; session: Session; blocked?: boolean; recoveryId?: number }
 
 const channelName = 'salonos.auth'
 const refreshIntervalMs = 60_000
@@ -26,13 +27,25 @@ export function useSession() {
         request.current = controller
         try {
             const data = await sessionApi.restore(controller.signal)
-            if (!controller.signal.aborted) setState({ status: 'authenticated', session: data })
+            if (controller.signal.aborted) return
+            setState(previous => ({
+                status: 'authenticated',
+                session: data,
+                recoveryId:
+                    previous.status === 'authenticated' && previous.session.accountId === data.accountId
+                        ? (previous.recoveryId ?? 0) + (previous.blocked ? 1 : 0)
+                        : 0,
+            }))
         } catch (error) {
             if (controller.signal.aborted) return
             if (isAxiosError(error) && error.response?.status === HttpStatusCode.Unauthorized) {
                 setState({ status: 'anonymous', notice: wasSignedIn ? 'expired' : undefined })
             } else {
-                setState({ status: 'unavailable' })
+                setState(previous =>
+                    wasSignedIn && isTransientRequestError(error) && previous.status === 'authenticated'
+                        ? { ...previous, blocked: true }
+                        : { status: 'unavailable' }
+                )
             }
         }
     }, [])

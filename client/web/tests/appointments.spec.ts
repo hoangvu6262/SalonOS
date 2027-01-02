@@ -676,3 +676,161 @@ test('one mobile dialog edits a booking, shows its history and cancels with the 
     await dialog.getByRole('tab', { name: 'Change history' }).click()
     await expect(dialog.getByText('Customer request')).toBeVisible()
 })
+
+async function openDraft(page: Page) {
+    await setupTokyoBranch(page, managerPermissions)
+    await page.route('**/appointments/calendar?*', r => ok(r, { items: [], branchTimeZone: 'Asia/Tokyo' }))
+    await page.goto('/')
+    await chooseOption(page, 'Branch', 'Tokyo Flagship')
+    await page.getByRole('button', { name: 'New appointment' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('Notes').fill('draft')
+    return dialog
+}
+
+async function allowBooking(page: Page, day: string) {
+    await page.route('**/appointments/check', r =>
+        ok(r, {
+            eligibleEmployees: [{ id: 'emp-1', code: 'E01', fullName: 'Linh' }],
+            hasUnassignedPlace: true,
+            window: {
+                startUtc: day + 'T01:00:00Z',
+                serviceEndUtc: day + 'T02:00:00Z',
+                cleanupEndUtc: day + 'T02:00:00Z',
+            },
+        })
+    )
+}
+
+test('a rejected booking keeps the editable form and allows a corrected request', async ({ page }) => {
+    await allowBooking(page, todayTokyo())
+    const submitted: { requestId: string; localStart: string }[] = []
+    await page.route('**/branches/*/appointments', r => {
+        submitted.push(r.request().postDataJSON())
+        if (submitted.length === 1)
+            return r.fulfill({ status: 409, json: { success: false, error: { code: 'appointments.slot_conflict' } } })
+        return ok(r, { id: 'corrected' })
+    })
+    const dialog = await openDraft(page)
+    await chooseOption(page, 'Customer', 'Aiko Tanaka (#101)')
+    await dialog.getByLabel('Linh (E01)').check()
+    const create = dialog.getByRole('button', { name: 'Create appointment' })
+    await create.click()
+    await expect(dialog.getByRole('alert')).toBeVisible()
+    await expect(dialog.getByLabel('Notes')).toHaveValue('draft')
+    await dialog.getByLabel('Start time').fill('11:30')
+    await dialog.getByLabel('Notes').click()
+    await dialog.getByLabel('Linh (E01)').check()
+    await create.click()
+    await expect(dialog).toBeHidden()
+    expect(submitted[1].localStart).toContain('11:30')
+    expect(submitted[1].requestId).not.toBe(submitted[0].requestId)
+})
+
+for (const savedFirst of [true, false]) {
+    test('retry sends the original booking after a lost response, saved first: ' + savedFirst, async ({ page }) => {
+        const day = todayTokyo()
+        const booking = {
+            id: 'apt-retry',
+            customerId: 'cust-1',
+            customerName: 'Aiko Tanaka',
+            customerCode: '101',
+            status: 'confirmed',
+            employeeId: 'emp-1',
+            employeeName: 'Linh',
+            employeeCode: 'E01',
+            serviceIds: ['svc-1'],
+            services: [{ id: 'svc-1', name: 'Gel Nail' }],
+            localStart: day + 'T10:00',
+            localServiceEnd: day + 'T11:00',
+            notes: 'draft',
+            version: 1,
+            history: [],
+            branchTimeZone: 'Asia/Tokyo',
+        }
+        await allowBooking(page, day)
+        const submitted: unknown[] = []
+        const saved = new Set<string>()
+        await page.route('**/branches/*/appointments', r => {
+            const body = r.request().postDataJSON()
+            submitted.push(body)
+            if (savedFirst || submitted.length > 1) saved.add(body.requestId)
+            if (submitted.length === 1) return savedFirst ? r.abort('failed') : r.fulfill({ status: 503 })
+            return ok(r, { ...booking, requestId: body.requestId })
+        })
+        await page.route('**/appointments/apt-retry', r => ok(r, booking))
+        const dialog = await openDraft(page)
+        await chooseOption(page, 'Customer', 'Aiko Tanaka (#101)')
+        await dialog.getByLabel('Linh (E01)').check()
+        await dialog.getByRole('button', { name: 'Create appointment' }).click()
+        await expect(dialog.getByRole('alert')).toContainText('10:00')
+        await expect(dialog.getByLabel('Start time')).toBeHidden()
+        await dialog.getByRole('button', { name: 'Retry original booking' }).click()
+        await expect(page.getByRole('dialog', { name: /Appointment details/ }).getByLabel('Notes')).toHaveValue('draft')
+        expect(submitted).toHaveLength(2)
+        expect(submitted[1]).toEqual(submitted[0])
+        expect(saved.size).toBe(1)
+    })
+}
+
+test('a failed background session check protects the draft until access is verified', async ({ page }) => {
+    const dialog = await openDraft(page)
+    await page.route('**/api/auth/session', r => r.fulfill({ status: 503 }), { times: 1 })
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    const retry = page.getByRole('button', { name: 'Try again' })
+    await expect(retry).toBeVisible()
+    await expect(dialog.getByLabel('Notes')).toBeHidden()
+    await retry.click()
+    await expect(dialog.getByLabel('Notes')).toHaveValue('draft')
+    await page.route('**/api/auth/session', r => r.fulfill({ status: 401 }))
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await expect(page.locator('#email')).toBeVisible()
+    await expect(dialog).toHaveCount(0)
+})
+
+test('periodic session recovery waits for branch access and discards a draft after revocation', async ({ page }) => {
+    await page.clock.install()
+    const dialog = await openDraft(page)
+    await page.route('**/api/auth/session', r => r.fulfill({ status: 503 }), { times: 1 })
+    await page.clock.fastForward(60_000)
+    const retry = page.getByRole('button', { name: 'Try again' })
+    await expect(retry).toBeVisible()
+    let release!: () => void
+    const pending = new Promise<void>(resolve => {
+        release = resolve
+    })
+    await page.route('**/organizations/*/access?branchId=A', async r => {
+        await pending
+        return ok(r, {
+            organizationId: 'salon',
+            memberId: 'member',
+            branchId: 'A',
+            enabledFeatures: allAppointmentFeatures,
+            permissions: managerPermissions.filter(code => code !== 'appointments_tasks.create'),
+            sources: [],
+        })
+    })
+    const verifying = page.waitForRequest('**/organizations/*/access?branchId=A')
+    await retry.click()
+    await verifying
+    await expect(dialog.getByLabel('Notes')).toBeHidden()
+    release()
+    await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'New appointment' })).toHaveCount(0)
+})
+
+test('a sign-out in another tab clears a protected draft', async ({ page }) => {
+    await openDraft(page)
+    await page.route('**/api/auth/session', r => r.fulfill({ status: 503 }), { times: 1 })
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+    await page.route('**/api/auth/session', r => r.fulfill({ status: 401 }))
+    await page.evaluate(() => {
+        const channel = new BroadcastChannel('salonos.auth')
+        channel.postMessage(null)
+        channel.close()
+    })
+    await expect(page.locator('#email')).toBeVisible()
+    await expect(page.getByRole('dialog', { includeHidden: true })).toHaveCount(0)
+})

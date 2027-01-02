@@ -1,6 +1,6 @@
 import { NotificationBell } from '@/app/components/NotificationBell/NotificationBell'
 import { Toast } from '@/components/Toast/Toast'
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
+import { Activity, useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import {
     Avatar,
     Button,
@@ -73,6 +73,7 @@ import '@/assets/scss/AppShell.scss'
 
 export type ShellProps = {
     session: Session
+    recoveryId?: number
     logout: () => Promise<void>
     restore: (wasSignedIn?: boolean) => Promise<void>
 }
@@ -168,6 +169,7 @@ export function AppShell(props: ShellProps) {
 function OrganizationWorkspace({
     organization,
     session,
+    recoveryId = 0,
     restore,
     selector,
     logout,
@@ -178,22 +180,28 @@ function OrganizationWorkspace({
     const [preferred, setPreferred] = useState(() => ({ id: gmailReturnBranch(orgId), revision: 0 }))
     const [refreshId, refresh] = useReducer((id: number) => id + 1, 0)
     const loadOrg = useCallback(
-        (signal: AbortSignal) => Promise.all([branches(orgId, signal), access(orgId, null, signal)]),
-        [orgId]
+        async (signal: AbortSignal) => {
+            const [items, org] = await Promise.all([branches(orgId, signal), access(orgId, null, signal)])
+            return { items, org, recoveryId }
+        },
+        [orgId, recoveryId]
     )
     const directory = useScopedRead(orgId, loadOrg, session, refreshId)
     const retryDirectory = directory.retry
     const rejectedBranch = useRef('')
     const checkedMissingOrganization = useRef(false)
     const data = directory.state.status === 'ready' ? directory.state.data : undefined
-    const branchId = resolved(data?.[0] ?? [], preferred.id)
+    const branchId = resolved(data?.items ?? [], preferred.id)
     const branchKey = JSON.stringify([orgId, branchId, preferred.revision])
     const loadBranch = useCallback(
-        (signal: AbortSignal) => (branchId ? access(orgId, branchId, signal) : Promise.resolve(undefined)),
-        [orgId, branchId]
+        async (signal: AbortSignal) => ({
+            access: branchId ? await access(orgId, branchId, signal) : undefined,
+            recoveryId,
+        }),
+        [orgId, branchId, recoveryId]
     )
     const branch = useScopedRead(branchKey, loadBranch, session, refreshId)
-    const org = data?.[1]
+    const org = data?.org
     const recheck = useCallback(() => {
         void restore(true)
     }, [restore])
@@ -232,7 +240,8 @@ function OrganizationWorkspace({
         window.addEventListener('hashchange', sync)
         return () => window.removeEventListener('hashchange', sync)
     }, [])
-    const branchAccess = branch.state.status === 'ready' ? branch.state.data : undefined
+    const branchSnapshot = branch.state.status === 'ready' ? branch.state.data : undefined
+    const branchAccess = branchSnapshot?.access
     const waitingForBranch = !!branchId && branch.state.status === 'loading'
     const page = permitted(hash, org, branchAccess)
     const scrollRegion = useRef<HTMLDivElement>(null)
@@ -302,7 +311,7 @@ function OrganizationWorkspace({
     })
     const customerAction = can(branchAccess, grants.customersView) ? grants.customersView : grants.customersAdd
     const schedulingKey = JSON.stringify([branchKey, org, branchAccess])
-    const selectedBranch = data?.[0].find(b => b.id === branchId)
+    const selectedBranch = data?.items.find(b => b.id === branchId)
     const adminProps = org && {
         organizationId: orgId,
         organizationName: organization.name,
@@ -311,7 +320,7 @@ function OrganizationWorkspace({
         recheck,
     }
     const today = selectedBranch && branchDate(selectedBranch.timeZone)
-    return (
+    const content = (
         <div className="app-shell">
             <Drawer
                 variant={desktop ? 'permanent' : 'temporary'}
@@ -369,10 +378,10 @@ function OrganizationWorkspace({
                                     /
                                 </span>
                                 <ScopeSelect
-                                    items={data[0]}
+                                    items={data.items}
                                     value={branchId}
                                     label={copy.branch}
-                                    placeholder={data[0].length ? copy.pickBranch : copy.emptyBranches}
+                                    placeholder={data.items.length ? copy.pickBranch : copy.emptyBranches}
                                     onChange={id => setPreferred(previous => ({ id, revision: previous.revision + 1 }))}
                                 />
                             </>
@@ -410,7 +419,7 @@ function OrganizationWorkspace({
                     )}
                     {!org && !failure && <Typography role="status">{copy.loading}</Typography>}
                     {org && (
-                        <div key={branchKey} className="app-shell__page">
+                        <div key={schedulingKey} className="app-shell__page">
                             {page === routes.overview && (
                                 <>
                                     <header className="app-shell__page-heading">
@@ -432,7 +441,7 @@ function OrganizationWorkspace({
                                     ) : (
                                         <>
                                             {!branchId && (
-                                                <p>{data?.[0].length ? copy.pickBranch : copy.emptyBranches}</p>
+                                                <p>{data?.items.length ? copy.pickBranch : copy.emptyBranches}</p>
                                             )}
                                             <div className="app-shell__overview" key={schedulingKey}>
                                                 {selectedBranch && branchAccess && hasAgenda && (
@@ -540,7 +549,7 @@ function OrganizationWorkspace({
                                     ])}
                                     branchAccess={branchAccess}
                                     {...adminProps}
-                                    branches={data[0]}
+                                    branches={data.items}
                                     branchId={branchId || null}
                                 />
                             )}
@@ -554,6 +563,17 @@ function OrganizationWorkspace({
                 </div>
             </main>
         </div>
+    )
+    // Keep drafts hidden until both access snapshots belong to the restored session.
+    const verifying =
+        recoveryId > 0 &&
+        ((data && data.recoveryId !== recoveryId) ||
+            (branchId && branch.state.status !== 'failed' && branchSnapshot?.recoveryId !== recoveryId))
+    return (
+        <>
+            {verifying && <Typography role="status">{copy.loading}</Typography>}
+            <Activity mode={verifying ? 'hidden' : 'visible'}>{content}</Activity>
+        </>
     )
 }
 

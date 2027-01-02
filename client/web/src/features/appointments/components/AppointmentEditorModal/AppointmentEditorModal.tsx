@@ -1,6 +1,7 @@
 import HistoryRounded from '@mui/icons-material/HistoryRounded'
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined'
 import InfoOutlined from '@mui/icons-material/InfoOutlined'
+import { isTransientRequestError } from '@/api/client'
 import { useEffect, useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -20,7 +21,12 @@ import {
     ToggleButtonGroup,
     Typography,
 } from '@mui/material'
-import type { AppointmentsApi, AppointmentView, CheckAppointmentResult } from '@/api/appointments'
+import type {
+    AppointmentsApi,
+    AppointmentView,
+    CheckAppointmentResult,
+    CreateAppointmentRequest,
+} from '@/api/appointments'
 import { customerApi, type Customer } from '@/api/customers'
 import type { ServiceRow } from '@/api/services'
 import { DateField } from '@/components/DateField/DateField'
@@ -69,6 +75,7 @@ type Props = {
     services: readonly ServiceRow[]
     capabilities: Capabilities
     onClose: () => void
+    onReconciled: (appointmentId: string) => void
     onMutated: (feedbackMessage: string) => void
 }
 
@@ -207,6 +214,7 @@ function AppointmentForm({
     capabilities,
     onClose,
     onMutated,
+    onReconciled,
 }: Omit<Props, 'open' | 'target'> & { target: EditorTarget }) {
     const { language } = useLanguage()
     const copy = appointmentMessages[language]
@@ -218,7 +226,8 @@ function AppointmentForm({
     const [reloadTick, setReloadTick] = useState(0)
     const [actionError, setActionError] = useState<unknown>(null)
     const [busy, setBusy] = useState(false)
-    const [requestId] = useState(() => crypto.randomUUID())
+    const [requestId, setRequestId] = useState(() => crypto.randomUUID())
+    const [uncertainBooking, setUncertainBooking] = useState<CreateAppointmentRequest>()
     const [customers, setCustomers] = useState<Customer[]>([])
     const [checkAttempt, setCheckAttempt] = useState(0)
     const retryCheck = () => setCheckAttempt(value => value + 1)
@@ -277,7 +286,7 @@ function AppointmentForm({
     const canCancel = active && capabilities.canCancel
     const canConfirm = appointment?.status === 'pending_confirmation' && capabilities.canConfirm
     const readOnly = !!appointment && !canMove && !canAssign && !canCancel && !canConfirm
-    const staleVersion = extractErrorCode(actionError) === 'appointments.stale_version'
+    const staleVersion = !creating && extractErrorCode(actionError) === 'appointments.stale_version'
     const tz = appointment?.branchTimeZone || branchTimeZone
     const customerMode = useWatch({ control, name: 'customerMode' })
     const watchedServices = useWatch({ control, name: 'serviceIds' })
@@ -312,6 +321,7 @@ function AppointmentForm({
           ? `${watchedDate}T${watchedEnd}:00`
           : null
     const canRunCheck =
+        !uncertainBooking &&
         (choosingEmployee || scheduleChanged) &&
         appointmentScheduleSchema.safeParse({
             date: watchedDate,
@@ -410,19 +420,38 @@ function AppointmentForm({
         ? [...services, ...(appointment?.services ?? []).filter(s => !services.some(option => option.id === s.id))]
         : (appointment?.services ?? services.filter(s => watchedServices.includes(s.id)))
 
+    async function createBooking(body: CreateAppointmentRequest) {
+        if (busy || !capabilities.canCreate) return
+        setBusy(true)
+        setActionError(null)
+        try {
+            const saved = await api.create(body)
+            if (uncertainBooking) onReconciled(saved.id)
+            else onClose()
+            onMutated(uncertainBooking ? copy.feedback.reconciled : copy.feedback.created)
+        } catch (error) {
+            // A rejected retry cannot disprove an earlier commit. Keep the original request locked.
+            if (isTransientRequestError(error)) {
+                setUncertainBooking(body)
+            } else {
+                if (!uncertainBooking) setRequestId(crypto.randomUUID())
+                setActionError(error)
+            }
+        } finally {
+            setBusy(false)
+        }
+    }
+
     async function mutate(request: () => Promise<AppointmentView>, feedback: string) {
         if (busy || staleVersion) return
         setBusy(true)
         setActionError(null)
         try {
             const updated = await request()
-            if (creating) onClose()
-            else {
-                reset(appointmentValues(updated))
-                setAppointment(updated)
-                cancelForm.reset()
-                setSection('details')
-            }
+            reset(appointmentValues(updated))
+            setAppointment(updated)
+            cancelForm.reset()
+            setSection('details')
             onMutated(feedback)
         } catch (err) {
             setActionError(err)
@@ -431,33 +460,29 @@ function AppointmentForm({
         }
     }
     const onSubmit = handleSubmit(async values => {
-        if (!canSave || section !== 'details') return
+        if (uncertainBooking || !canSave || section !== 'details') return
         const schedule = {
             localStart: `${values.date}T${values.startTime}:00`,
             localEnd,
             serviceIds: values.serviceIds,
         }
         if (creating) {
-            await mutate(
-                () =>
-                    api.create({
-                        ...schedule,
-                        requestId,
-                        customerId: values.customerMode === 'existing' ? values.customerId : null,
-                        customer:
-                            values.customerMode === 'new'
-                                ? {
-                                      fullName: values.customerFullName.trim(),
-                                      phone: values.customerPhone.trim() || null,
-                                      email: values.customerEmail.trim() || null,
-                                  }
-                                : null,
-                        employeeId: values.employeeId || null,
-                        confirm: !!values.employeeId && capabilities.canConfirm && values.confirm,
-                        notes: values.notes.trim() || null,
-                    }),
-                copy.feedback.created
-            )
+            await createBooking({
+                ...schedule,
+                requestId,
+                customerId: values.customerMode === 'existing' ? values.customerId : null,
+                customer:
+                    values.customerMode === 'new'
+                        ? {
+                              fullName: values.customerFullName.trim(),
+                              phone: values.customerPhone.trim() || null,
+                              email: values.customerEmail.trim() || null,
+                          }
+                        : null,
+                employeeId: values.employeeId || null,
+                confirm: !!values.employeeId && capabilities.canConfirm && values.confirm,
+                notes: values.notes.trim() || null,
+            })
         } else if (appointment && scheduleChanged) {
             await mutate(
                 () => api.move(appointment.id, { expectedVersion: appointment.version, ...schedule }),
@@ -483,6 +508,7 @@ function AppointmentForm({
             )
     })
 
+    const originalStart = uncertainBooking && splitLocalDateTime(uncertainBooking.localStart)
     return (
         <Modal
             open
@@ -531,7 +557,16 @@ function AppointmentForm({
                     <Button onClick={onClose} disabled={busy}>
                         {copy.actions.close}
                     </Button>
-                    {section === 'details' && showSave && (
+                    {uncertainBooking && (
+                        <Button
+                            variant="contained"
+                            disabled={busy || !capabilities.canCreate}
+                            onClick={() => void createBooking(uncertainBooking)}
+                        >
+                            {copy.actions.retryBooking}
+                        </Button>
+                    )}
+                    {!uncertainBooking && section === 'details' && showSave && (
                         <Button
                             variant="contained"
                             disabled={busy || !canSave || staleVersion}
@@ -567,7 +602,12 @@ function AppointmentForm({
                 </>
             }
         >
-            {loadError ? (
+            {originalStart ? (
+                <Alert severity="warning">
+                    {copy.editor.uncertainBooking(originalStart.date + ' · ' + originalStart.time)}
+                    {!!actionError && <Typography>{appointmentErrorMessage(actionError, language)}</Typography>}
+                </Alert>
+            ) : loadError ? (
                 <Alert severity="error">{appointmentErrorMessage(loadError, language)}</Alert>
             ) : !creating && !appointment ? (
                 <Stack alignItems="center" py={4}>
